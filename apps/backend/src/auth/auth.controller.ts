@@ -16,12 +16,19 @@ import { AccessTokenDto, LoginDto } from './dto/login.dto.js';
 
 export const REFRESH_COOKIE = 'refresh_token';
 
-/** Cookie del refresh token (ADR-005): il JavaScript della pagina non può leggerlo. */
-export const refreshCookieOptions: CookieOptions = {
+/**
+ * Cookie del refresh token (ADR-005): il JavaScript della pagina non può leggerlo.
+ * Senza durata: è anche il formato che serve a `clearCookie` per cancellarlo.
+ */
+const refreshCookieBase: CookieOptions = {
   httpOnly: true, // invisibile al JavaScript: un attacco XSS non può rubarlo
   secure: true, // viaggia solo su HTTPS (i browser accettano anche http://localhost)
   sameSite: 'strict', // non parte da richieste fatte da altri siti
   path: '/api/auth', // il browser lo manda solo alle rotte di auth (refresh e logout)
+};
+
+export const refreshCookieOptions: CookieOptions = {
+  ...refreshCookieBase,
   maxAge: 7 * 24 * 60 * 60 * 1000, // 7 giorni, in millisecondi
 };
 
@@ -82,8 +89,6 @@ export class AuthController {
 
   /** Il browser cancella un cookie solo se nome e path sono gli stessi con cui è stato creato. */
   private clearRefreshCookie(res: Response) {
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
-    const { maxAge, ...options } = refreshCookieOptions; // maxAge non va passato a clearCookie
-    res.clearCookie(REFRESH_COOKIE, options);
+    res.clearCookie(REFRESH_COOKIE, refreshCookieBase);
   }
 }
