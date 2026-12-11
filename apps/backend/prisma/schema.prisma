@@ -1,4 +1,4 @@
-// Nido (Incubatore ITS) (Incubatore ITS). ID UUID, date in UTC (timestamptz).
+// Nido (Incubatore ITS). ID UUID, date in UTC (timestamptz).
 generator client {
   provider = "prisma-client-js"
 }
@@ -87,9 +87,13 @@ enum NotificationType {
   CANDIDATURA_RICEVUTA
   CANDIDATURA_ACCETTATA
   CANDIDATURA_RIFIUTATA
+  CANDIDATURA_SCADUTA
+  CANDIDATURA_ANNULLATA
   INVITO_RICEVUTO
   INVITO_ACCETTATO
   INVITO_RIFIUTATO
+  INVITO_SCADUTO
+  INVITO_ANNULLATO
   MEMBRO_RIMOSSO
   MEMBRO_USCITO
   PROPRIETA_PASSATA
@@ -149,6 +153,7 @@ model User {
   emailVerifiedAt  DateTime?     @db.Timestamptz(3)
   bio              String?
   avatarPath       String? // percorso nel volume Docker
+  profileHiddenAt  DateTime?     @db.Timestamptz(3) // profilo nascosto dalla moderazione
   studyPathId      String?       @db.Uuid
   onboardingDoneAt DateTime?     @db.Timestamptz(3)
 
@@ -161,22 +166,22 @@ model User {
   createdAt DateTime @default(now()) @db.Timestamptz(3)
   updatedAt DateTime @updatedAt @db.Timestamptz(3)
 
-  studyPath       StudyPath?      @relation(fields: [studyPathId], references: [id])
+  studyPath       StudyPath?                @relation(fields: [studyPathId], references: [id])
   skills          UserSkill[]
   refreshTokens   RefreshToken[]
   authTokens      AuthToken[]
-  ownedProjects   Project[]       @relation("ProjectOwner")
+  ownedProjects   Project[]                 @relation("ProjectOwner")
   memberships     ProjectMember[]
   applications    Application[]
-  invitesSent     Invitation[]    @relation("Inviter")
-  invitesReceived Invitation[]    @relation("Invitee")
-  logsAsActor     ProjectLog[]    @relation("LogActor")
-  logsAsTarget    ProjectLog[]    @relation("LogTarget")
+  invitesSent     Invitation[]              @relation("Inviter")
+  invitesReceived Invitation[]              @relation("Invitee")
+  logsAsActor     ProjectLog[]              @relation("LogActor")
+  logsAsTarget    ProjectLog[]              @relation("LogTarget")
   notifications   Notification[]
-  reportsMade     Report[]        @relation("Reporter")
-  reportsReceived Report[]        @relation("ReportedUser")
-  reportsHandled  Report[]        @relation("ReportHandler")
-  skillsProposed  Skill[]         @relation("SkillProposer")
+  reportsMade     Report[]                  @relation("Reporter")
+  reportsReceived Report[]                  @relation("ReportedUser")
+  reportsHandled  Report[]                  @relation("ReportHandler")
+  skillsProposed  Skill[]                   @relation("SkillProposer")
   adminActions    AdminAuditLog[]
   conversations   ConversationParticipant[]
   messagesSent    Message[]
@@ -499,7 +504,7 @@ model Message {
   hiddenAt       DateTime? @db.Timestamptz(3) // nascosto dalla moderazione
   createdAt      DateTime  @default(now()) @db.Timestamptz(3)
 
-  conversation Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  conversation Conversation        @relation(fields: [conversationId], references: [id], onDelete: Cascade)
   sender       User                @relation(fields: [senderId], references: [id])
   attachments  MessageAttachment[]
   reports      Report[]
