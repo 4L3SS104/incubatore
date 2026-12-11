@@ -55,8 +55,8 @@ Branch: `feat/rf-04-login`. Documento: `docs/rf/RF-04-login-logout-password.md`.
 1. `validateLogin`: credenziali e stato dell'account. **Fatto.**
 2. `issueTokens`: access JWT + refresh token salvato come hash. **Fatto.**
 3. `refresh`: rotazione del refresh token, riuso = furto. **Fatto.**
-4. Logout. *Prossimo.*
-5. Guard: `JwtAuthGuard`, `@Public()`, `@Roles()`, `@CurrentUser()`.
+4. `logout`: revoca del token della sessione corrente. **Fatto.**
+5. Guard: `JwtAuthGuard`, `@Public()`, `@Roles()`, `@CurrentUser()`. *Prossimo.*
 6. Controller e cookie: `login`, `refresh`, `logout`, `me` (test HTTP con supertest).
 7. Cambio password.
 8. Password dimenticata e reset (serve il `MailModule` di RF-01, parte B: **da coordinare con Russo**).
@@ -139,6 +139,21 @@ File: `auth.service.ts`, `auth.service.spec.ts`.
 **Limite noto (da dire se chiedono):** se due schede del browser fanno il refresh nello stesso istante con lo stesso token, la seconda sembra un riuso e chiude tutte le sessioni. Per una demo di scuola è accettabile; la soluzione sarebbe un piccolo periodo di tolleranza dopo la rotazione.
 
 **Test (6):** rotazione riuscita; token sconosciuto; token scaduto; riuso di un token ruotato (tutte le sessioni revocate); token revocato dal logout (le altre sessioni restano); utente sospeso dopo il login.
+
+### Giro 4 · `logout`
+
+Commit: `d59fe03` (test rosso), `64b9f35` (codice).
+File: `auth.service.ts`, `auth.service.spec.ts`.
+
+**Cosa fa:** riceve il refresh token della sessione (dal cookie) e lo revoca: `revokedAt` = adesso, `replacedById` resta vuoto. L'access token non si può "spegnere" (è un JWT, vive da solo), ma dura al massimo 15 minuti e il frontend lo butta via subito dalla memoria.
+
+**Da saper spiegare:**
+- **Solo la sessione corrente**: chi esce dal PC resta dentro dal telefono. Per chiudere tutte le sessioni c'è `revokeAllSessions` (riuso del token, e più avanti cambio/reset della password).
+- **Il logout riesce sempre**: con un token sconosciuto, già revocato o senza cookie non lancia errori. Dal punto di vista dell'utente il risultato è comunque "sono uscito"; un errore lo confonderebbe e basta.
+- **`updateMany` invece di `update`**: `update` lancia un errore se non trova il record; `updateMany` con il filtro `revokedAt: null` aggiorna 0 o 1 righe senza errori, e non riscrive la data di un token già revocato.
+- **Perché senza `replacedById`**: così il giro 3 distingue un logout (token rifiutato e basta) da un furto (tutte le sessioni chiuse).
+
+**Test (3):** dopo il logout il refresh con quel token dà 401; le altre sessioni restano valide; token sconosciuto, già revocato o assente non dà errori e non cambia la data della prima revoca.
 
 ---
 
