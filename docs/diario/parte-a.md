@@ -67,9 +67,9 @@ Branch: `feat/rf-04-login`. Documento: `docs/rf/RF-04-login-logout-password.md`.
 7. Cambio password, diviso in due:
    - 7a. Regole condivise della password (`auth/password.rules.ts`). **Fatto.**
    - 7b. `POST /api/auth/change-password`. **Fatto.**
-8. *Prossimo (da decidere con Russo, vedi punti aperti).* Password dimenticata e reset (serve il `MailModule` di RF-01, parte B: **da coordinare con Russo**).
-9. Limite ai tentativi di login (throttler).
-10. Frontend: client API, store, guard del router, pagine.
+8. *Rimandato finché Russo non ha il `MailModule`.* Password dimenticata e reset (serve il `MailModule` di RF-01, parte B: **da coordinare con Russo**).
+9. Limite ai tentativi di login (throttler). **Fatto.**
+10. Frontend: client API, store, guard del router, pagine. *Prossimo.*
 
 ### Giro 1 · `validateLogin` (credenziali e stato dell'account)
 
@@ -368,11 +368,44 @@ File: `auth/auth.service.ts` (`changePassword`), `auth/auth.controller.ts`, `aut
 
 **Test (3 + 5):** servizio: password attuale sbagliata → 400 e nulla cambia; nuovo hash valido e vecchio no; tutte le sessioni chiuse e una sola nuova attiva. Controller: senza token → 401; nuova password debole → 400 senza chiamare il servizio; password attuale mancante → 400; ok → 200 con nuovo token e cookie, id preso dal token; errore del servizio passa al client.
 
+### Giro 8 · rimandato
+
+Password dimenticata e reset devono **inviare un'email**, e il `MailModule` fa parte di RF-01 (Russo). Decisione: lo facciamo quando il `MailModule` è pronto, per non scrivere lo stesso modulo in due e avere conflitti.
+
+### Giro 9 · Limite ai tentativi di login
+
+Commit: `f6c1f7b` (dipendenza `@nestjs/throttler`), `01af03c` (test rosso), `28f16a6` (codice).
+File: `auth/login-throttler.guard.ts`, `auth/login-throttler.guard.spec.ts`, `auth/auth.controller.ts` (`@UseGuards`), `auth/auth.module.ts` (`ThrottlerModule`), `setup.ts` (`trust proxy`), `auth/auth.controller.spec.ts`.
+
+**Regola:** al massimo **5 tentativi di login al minuto per ogni coppia IP + email**. Al sesto → **429** `TROPPI_TENTATIVI`, con l'header `Retry-After: <secondi>` che dice quanto aspettare.
+
+**Cosa fa:**
+- **`@nestjs/throttler`**: libreria ufficiale di Nest che conta le richieste in una finestra di tempo e blocca quando si supera il limite.
+- **`LoginThrottlerGuard`**: estende la guard della libreria e cambia due cose:
+  - `getTracker` → la **chiave** del contatore è `IP|email` (email ripulita da spazi e maiuscole, perché la guard gira **prima** della validazione del DTO);
+  - `throwThrottlingException` → l'errore ha il nostro formato `{ code: 'TROPPI_TENTATIVI' }`.
+- Applicata **solo al login** con `@UseGuards(LoginThrottlerGuard)`: le altre rotte non sono limitate.
+- **`trust proxy`** in `setup.ts`: davanti al backend c'è nginx. Senza questa riga Express vedrebbe come IP di tutti quello di nginx; con `trust proxy = 1` prende l'IP vero dall'header `X-Forwarded-For` che nginx aggiunge.
+
+**Da saper spiegare:**
+- **A cosa serve**: chi prova a indovinare una password (attacco "brute force") può fare al massimo 5 prove al minuto invece di migliaia.
+- **Perché IP + email** e non uno solo dei due:
+  - **solo IP**: a scuola molti escono su Internet con lo stesso IP; 5 studenti che sbagliano bloccherebbero tutti gli altri;
+  - **solo email**: chiunque potrebbe bloccare l'account di un altro sbagliando apposta 5 volte con la sua email.
+- **Perché `Retry-After` e niente nome al limite**: con un nome (`name: 'login'`) la libreria chiama l'header `Retry-After-login`; senza nome usa lo standard `Retry-After`, che il frontend può leggere per dire "riprova tra 60 secondi". L'abbiamo scoperto perché il test sull'header falliva.
+- **Il contatore sta in memoria**: si azzera se il backend riparte, e con più copie del backend ognuna avrebbe il suo. Per un solo server di demo va bene.
+- **Conta anche i login riusciti**: 5 login giusti di fila in un minuto bloccano il sesto. Nell'uso normale non succede.
+- **Perché il test del controller ha un limite alto (1000)**: quei test fanno molti login di fila con la stessa email. Il limite vero ha il suo spec separato.
+
+**Prova dal vivo (Docker, attraverso nginx):** 5 login sbagliati con `docente@itsincom.it` → 401 `CREDENZIALI_ERRATE`; il sesto → **429** `TROPPI_TENTATIVI` con `Retry-After: 60`; subito dopo, login dell'admin → 200.
+
+**Test (4):** al sesto tentativo 429 con `Retry-After`; altra email dallo stesso IP passa; stessa email da un altro IP passa; maiuscole e spazi non aggirano il limite.
+
 ---
 
 ## Punti aperti
 
 - [ ] Correggere l'ADR-005: path del cookie `/api/auth` (non `/api/auth/refresh`).
-- [ ] RF-04 passo 8 (password dimenticata) usa il `MailModule` di RF-01: decidere con Russo chi lo scrive e quando.
+- [ ] RF-04 giro 8 (password dimenticata e reset) **rimandato**: aspetta il `MailModule` di RF-01 (Russo). Chiedergli quando è pronto. Il reset dovrà usare `@PasswordRules()` e chiudere tutte le sessioni (`revokeAllSessions`).
 - [ ] Dire a Russo: per la password della registrazione (RF-01) usare `@PasswordRules()` da `apps/backend/src/auth/password.rules.ts` (8 caratteri, maiuscola, numero, simbolo).
 - [ ] In sviluppo locale (`pnpm dev`) Mailpit non espone la porta SMTP 1025 sul PC: servirà aggiungerla all'override quando useremo le email.
