@@ -58,8 +58,8 @@ Branch: `feat/rf-04-login`. Documento: `docs/rf/RF-04-login-logout-password.md`.
 4. `logout`: revoca del token della sessione corrente. **Fatto.**
 5. Guard, divisa in due:
    - 5a. `JwtAuthGuard` globale + `@Public()` + `@CurrentUser()`. **Fatto.**
-   - 5b. `RolesGuard` + `@Roles()`. *Prossimo.*
-6. Controller e cookie: `login`, `refresh`, `logout`, `me` (test HTTP con supertest).
+   - 5b. `RolesGuard` + `@Roles()`. **Fatto.**
+6. Controller e cookie: `login`, `refresh`, `logout`, `me` (test HTTP con supertest). *Prossimo.*
 7. Cambio password.
 8. Password dimenticata e reset (serve il `MailModule` di RF-01, parte B: **da coordinare con Russo**).
 9. Limite ai tentativi di login (throttler).
@@ -182,6 +182,25 @@ File: `auth/jwt-auth.guard.ts`, `auth/decorators/public.decorator.ts`, `auth/dec
 **Test (7):** rotta pubblica senza token → 200; rotta protetta senza token → 401; token firmato con un altro segreto → 401; token scaduto → 401; token valido → `@CurrentUser()` dà id, email, ruolo e niente hash; utente sospeso con token ancora valido → 401; ruolo cambiato nel DB → vale subito.
 
 **Nota per il giro 6:** quando registriamo la guard globale, la rotta `/api/health` dovrà avere `@Public()`, altrimenti Docker e la CI riceverebbero 401.
+
+### Giro 5b · `RolesGuard` e `@Roles()`
+
+Commit: `3a1847a` (test rosso), `3e3da27` (codice).
+File: `auth/roles.guard.ts`, `auth/decorators/roles.decorator.ts`, `auth/roles.guard.spec.ts`.
+
+**Cosa fa:**
+- **`@Roles('ADMIN')`** su un metodo o su un intero controller: etichetta la rotta con i ruoli ammessi.
+- **`RolesGuard`** legge l'etichetta: se c'è e il ruolo di `request.user` non è tra quelli → 403 `PERMESSO_NEGATO`. Se l'etichetta non c'è, lascia passare.
+
+**Da saper spiegare:**
+- **Due guard, due domande**: `JwtAuthGuard` risponde a "chi sei?" (**autenticazione**, errore 401); `RolesGuard` risponde a "cosa puoi fare?" (**autorizzazione**, errore 403). Girano in quest'ordine: senza token si riceve 401, non 403.
+- **Senza `@Roles` basta il login**: quasi tutte le rotte sono per qualsiasi utente loggato; solo l'area admin usa `@Roles('ADMIN')`.
+- **Docente = Studente**: non c'è nessun caso speciale. Il ruolo DOCENTE è solo un tag; nessuna rotta usa `@Roles('DOCENTE')`.
+- **`@Roles` sul controller**: tutta l'area admin (RF-02, RF-03, RF-05, RF-16) potrà avere un solo `@Roles('ADMIN')` sulla classe, invece di ripeterlo su ogni metodo.
+- **I permessi sui progetti** (proprietario, membro) non sono ruoli: li controllerà la policy `ProjectAccess` negli RF dei progetti (parte B e RF-10/11).
+- **Il ruolo usato è quello del DB**: lo mette `JwtAuthGuard` in `request.user` (giro 5a), quindi un cambio di ruolo vale subito.
+
+**Test (6):** admin → 200; studente → 403 `PERMESSO_NEGATO`; docente → 403; rotta senza `@Roles` → 200 per studente e docente; `@Roles` sul controller vale per tutti i metodi; senza token → 401.
 
 ---
 
