@@ -26,12 +26,14 @@ export class RegisterDto {
   @MaxLength(254)
   email: string;
 
-  @ApiProperty({ example: 'Prova123!', description: 'Almeno 8 caratteri, con almeno una lettera e un numero' })
+  @ApiProperty({ example: 'Prova123!', description: 'Almeno 8 caratteri, con almeno una lettera, un numero e un carattere speciale (es. ! ? # @)' })
   @IsString()
   @MinLength(8)
   @MaxLength(128)
-  @Matches(/[A-Za-z]/, { message: 'password must contain a letter' })
-  @Matches(/\d/, { message: 'password must contain a number' })
+  @Matches(/\p{L}/u, { message: 'password must contain a letter' })
+  @Matches(/\p{N}/u, { message: 'password must contain a number' })
+  // Speciale = né lettera, né numero, né spazio (es. ! ? # @ . _ -).
+  @Matches(/[^\p{L}\p{N}\s]/u, { message: 'password must contain a special character' })
   password: string;
 
   @ApiPropertyOptional({ format: 'uuid', description: 'Percorso di studio (facoltativo)' })

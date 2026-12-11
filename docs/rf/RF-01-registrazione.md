@@ -7,6 +7,7 @@ Ci si registra solo con un'email di un **dominio ammesso** (tabella `allowed_ema
 
 ## Decisioni già prese
 - Campi: nome, cognome, email, password, conferma password, percorso di studio (facoltativo).
+- Password: **8–128 caratteri**, con almeno **una lettera, un numero e un carattere speciale** (né lettera, né numero, né spazio: es. `! ? # @ . _ -`). Stessa regola per il reset della password (RF-04). Controllata nel backend (`RegisterDto`) e nel form.
 - Password con **argon2**. Ruolo iniziale `STUDENTE` (il Docente lo assegna l'admin, RF-03).
 - Email di verifica con token monouso (`auth_tokens`, tipo `VERIFICA_EMAIL`), salvato come **hash**, con scadenza (24 h).
 - In sviluppo le email arrivano su **Mailpit** (http://localhost:8025).

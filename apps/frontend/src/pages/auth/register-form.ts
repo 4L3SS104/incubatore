@@ -14,8 +14,16 @@ export type RegisterErrors = Partial<Record<RegisterField, string>>;
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
+/** Stessa regola del backend: 8–128 caratteri, almeno una lettera, un numero e un carattere speciale. */
 export function isValidPassword(password: string): boolean {
-  return password.length >= 8 && password.length <= 128 && /[A-Za-z]/.test(password) && /\d/.test(password);
+  return (
+    password.length >= 8 &&
+    password.length <= 128 &&
+    /\p{L}/u.test(password) &&
+    /\p{N}/u.test(password) &&
+    // Speciale = né lettera, né numero, né spazio (es. ! ? # @ . _ -).
+    /[^\p{L}\p{N}\s]/u.test(password)
+  );
 }
 
 export function validateRegister(form: RegisterForm): RegisterErrors {

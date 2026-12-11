@@ -48,10 +48,12 @@ describe('API auth (RF-01)', () => {
   });
 
   it('POST /api/auth/register: 400 se la password è debole o manca un campo', async () => {
-    await request(app.getHttpServer())
-      .post('/api/auth/register')
-      .send({ ...valid, password: 'solalettere' })
-      .expect(400);
+    for (const password of ['solalettere!', 'Prova1234', 'Pr1!']) {
+      await request(app.getHttpServer())
+        .post('/api/auth/register')
+        .send({ ...valid, password })
+        .expect(400);
+    }
     await request(app.getHttpServer())
       .post('/api/auth/register')
       .send({ ...valid, firstName: '   ' })
