@@ -76,8 +76,20 @@ function makeService(users: User[]) {
         const record = savedTokens.find((t) => t.id === where.id)!;
         return Object.assign(record, data);
       },
-      updateMany: async ({ where, data }: { where: { userId: string; revokedAt: null }; data: Partial<SavedRefreshToken> }) => {
-        const records = savedTokens.filter((t) => t.userId === where.userId && t.revokedAt === null);
+      // Filtra per `userId` o `tokenHash` (quelli presenti), sempre solo tra i token non revocati.
+      updateMany: async ({
+        where,
+        data,
+      }: {
+        where: { userId?: string; tokenHash?: string; revokedAt: null };
+        data: Partial<SavedRefreshToken>;
+      }) => {
+        const records = savedTokens.filter(
+          (t) =>
+            t.revokedAt === null &&
+            (where.userId === undefined || t.userId === where.userId) &&
+            (where.tokenHash === undefined || t.tokenHash === where.tokenHash),
+        );
         records.forEach((t) => Object.assign(t, data));
         return { count: records.length };
       },
@@ -262,5 +274,44 @@ describe('AuthService.refresh', () => {
 
     const err = await catchHttpError(() => service.refresh(refreshToken));
     expect(err).toEqual({ status: 401, body: { code: 'REFRESH_NON_VALIDO' } });
+  });
+});
+
+describe('AuthService.logout', () => {
+  it('revoca il token senza sostituto: dopo il logout il refresh non funziona più', async () => {
+    const user = makeUser();
+    const service = makeService([user]);
+    const { refreshToken } = await service.issueTokens(user);
+
+    await service.logout(refreshToken);
+
+    expect(service.savedTokens[0].revokedAt).toBeInstanceOf(Date);
+    expect(service.savedTokens[0].replacedById).toBeNull();
+    const err = await catchHttpError(() => service.refresh(refreshToken));
+    expect(err).toEqual({ status: 401, body: { code: 'REFRESH_NON_VALIDO' } });
+  });
+
+  it('chiude solo la sessione corrente: le altre restano valide', async () => {
+    const user = makeUser();
+    const service = makeService([user]);
+    const pc = await service.issueTokens(user);
+    const phone = await service.issueTokens(user);
+
+    await service.logout(pc.refreshToken);
+
+    await expect(service.refresh(phone.refreshToken)).resolves.toHaveProperty('accessToken');
+  });
+
+  it('token sconosciuto, già revocato o assente: nessun errore (il logout riesce sempre)', async () => {
+    const user = makeUser();
+    const service = makeService([user]);
+    const { refreshToken } = await service.issueTokens(user);
+    await service.logout(refreshToken);
+    const firstRevokedAt = service.savedTokens[0].revokedAt;
+
+    await expect(service.logout('token-inventato')).resolves.toBeUndefined();
+    await expect(service.logout(refreshToken)).resolves.toBeUndefined();
+    await expect(service.logout(undefined)).resolves.toBeUndefined();
+    expect(service.savedTokens[0].revokedAt).toBe(firstRevokedAt); // la data del primo logout non cambia
   });
 });
