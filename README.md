@@ -61,7 +61,21 @@ apps/
   frontend/    Vue 3 + Vite + PrimeVue + Vue Router + Pinia + vue-i18n
 e2e/           Playwright: registrazione → approvazione → progetto → candidatura → accettazione
 docs/adr/      decisioni architetturali (una per scelta)
+docs/rf/       un file per requisito RF-01…RF-16, con i passi per implementarlo
+docs/wireframe/ schermate esportate da Figma (chiaro e notte)
 ```
+
+## Documentazione di progetto
+
+| Documento | Contenuto |
+|---|---|
+| [`docs/piano-di-lavoro.md`](docs/piano-di-lavoro.md) | i passi del Gantt fino alla consegna |
+| [`docs/rf/`](docs/rf/README.md) | un file per requisito con passi, test e "fatto quando" |
+| [`docs/mappa-pagine.md`](docs/mappa-pagine.md) | pagine, rotte e componenti |
+| [`docs/modello-dati-e-permessi.md`](docs/modello-dati-e-permessi.md) | ER, stati, permessi, notifiche |
+| [`docs/idee-progetto.md`](docs/idee-progetto.md) | idee approvate e decisioni |
+| [`docs/wireframe/`](docs/wireframe/README.md) | wireframe esportati da Figma |
+| [`CONTRIBUTING.md`](CONTRIBUTING.md) · [`CLAUDE.md`](CLAUDE.md) | come lavoriamo in due, regole per Claude |
 
 ## Scelte tecniche
 
