@@ -62,8 +62,8 @@ Branch: `feat/rf-04-login`. Documento: `docs/rf/RF-04-login-logout-password.md`.
    - 5b. `RolesGuard` + `@Roles()`. **Fatto.**
 6. Controller e cookie, diviso in tre:
    - 6a. `POST /api/auth/login` + `AuthModule` + guard globali attive. **Fatto.**
-   - 6b. `POST /api/auth/refresh` e `POST /api/auth/logout` (leggono il cookie). *Prossimo.*
-   - 6c. `GET /api/auth/me`.
+   - 6b. `POST /api/auth/refresh` e `POST /api/auth/logout` (leggono il cookie). **Fatto.**
+   - 6c. `GET /api/auth/me`. *Prossimo.*
 7. Cambio password.
 8. Password dimenticata e reset (serve il `MailModule` di RF-01, parte B: **da coordinare con Russo**).
 9. Limite ai tentativi di login (throttler).
@@ -247,6 +247,42 @@ File cambiati: `app.module.ts`, `setup.ts` (cookie-parser), `health/health.contr
 **Prova dal vivo (Docker):** `POST /api/auth/login` con `Admin@itsincom.it` (maiuscola apposta) e `Admin123!` → 200, cookie `refresh_token` con `HttpOnly; Secure; SameSite=Strict; Path=/api/auth; Max-Age=604800`, e nella tabella `refresh_tokens` una riga con l'hash. Con la password sbagliata → `{"code":"CREDENZIALI_ERRATE"}`.
 
 **Test (6 + 1):** login giusto → 200 con solo l'access token; cookie con tutte le opzioni; email ripulita; email non valida o password mancante → 400 senza chiamare il servizio; campi in più → 400; errori del servizio passano così come sono e senza cookie. In più: health resta aperta con la guard globale.
+
+### Giro 6b · `POST /api/auth/refresh` e `POST /api/auth/logout`
+
+Commit: `212730d` (test rosso), `aaff4bf` (codice), `f820ecc` (refactor).
+File: `auth/auth.controller.ts`, `auth/auth.controller.spec.ts`.
+
+**Cosa fa:**
+- **`POST /api/auth/refresh`**: legge `req.cookies.refresh_token` (grazie a `cookie-parser`).
+  - Senza cookie → 401 `REFRESH_NON_VALIDO`, senza nemmeno chiamare il servizio.
+  - Con il cookie → `auth.refresh` (giro 3) → 200 con il nuovo access token nel body e il **nuovo** refresh token nel cookie (rotazione).
+  - Se il servizio rifiuta il token → 401 e il controller **cancella il cookie**, così il browser smette di rimandare un token morto.
+- **`POST /api/auth/logout`**: chiama `auth.logout` (giro 4) con il cookie (anche se manca) e **cancella il cookie**. Risponde sempre **204 No Content**.
+
+**Da saper spiegare:**
+- **Perché `@Public()` su refresh e logout**: il refresh serve proprio quando l'access token è scaduto, e uscire deve essere possibile anche con l'access token scaduto. Queste rotte non usano l'access token: usano il cookie.
+- **Come si cancella un cookie**: il server non può cancellarlo direttamente nel browser. Manda lo stesso cookie, vuoto e con una scadenza nel passato (`Expires=Thu, 01 Jan 1970`); il browser allora lo butta. Deve avere lo **stesso nome e lo stesso path** (`/api/auth`), altrimenti il browser lo considera un cookie diverso.
+- **204 No Content**: "fatto, non ho niente da restituire". Giusto per il logout.
+- **`try/catch` con `throw err`**: catturiamo l'errore solo per cancellare il cookie, poi lo rilanciamo così com'è; Nest lo trasforma nella risposta 401.
+- **Refactor**: prima, per cancellare il cookie, toglievamo `maxAge` dalle opzioni con un trucco che richiedeva di spegnere una regola di ESLint. Ora ci sono le opzioni base (`refreshCookieBase`, senza durata) usate da `clearCookie`, e `refreshCookieOptions` = base + 7 giorni usate da `cookie`. Test ancora verdi: il comportamento non è cambiato, il codice è più pulito. Questo è il passo **refactor** del TDD.
+
+**Prova dal vivo (Docker), tutto il ciclo dei token:**
+
+| # | Azione | Risultato |
+|---|---|---|
+| 1 | login admin | 200, cookie con T1 |
+| 2 | refresh con T1 | 200, nuovo token T2 diverso da T1 |
+| 3 | refresh di nuovo con T1 (simula il furto) | 401 `REFRESH_NON_VALIDO` |
+| 4 | refresh con T2 | 401: il riuso ha revocato **tutte** le sessioni |
+| 5 | nuovo login (T3), poi logout | 204 e cookie cancellato (`Expires=1970`) |
+| 6 | refresh con T3 | 401 |
+
+Nel DB, alla fine: 4 token, 0 attivi, 1 con `replacedById` (T1, ruotato in T2).
+
+Nota pratica: con `curl` su `http://` il cookie `Secure` va passato a mano nell'header `Cookie` (il "cookie jar" di curl non rimanda i cookie Secure su http). Il browser invece fa un'eccezione per `localhost`.
+
+**Test (5):** refresh con cookie → 200, nuovo access token e nuovo cookie; refresh senza cookie → 401 senza chiamare il servizio; refresh rifiutato → 401 e cookie cancellato; logout con cookie → 204, token revocato, cookie cancellato; logout senza cookie → 204 lo stesso.
 
 ---
 
