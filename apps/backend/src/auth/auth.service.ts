@@ -9,6 +9,12 @@ import { PrismaService } from '../prisma/prisma.service.js';
 const ACCESS_TOKEN_TTL = '15m';
 const REFRESH_TOKEN_TTL_MS = 7 * 24 * 60 * 60 * 1000; // 7 giorni
 
+/** Utente corrente per il frontend (`GET /auth/me`): mai l'hash della password. */
+export type Me = Pick<
+  User,
+  'id' | 'email' | 'firstName' | 'lastName' | 'role' | 'status' | 'onboardingDoneAt'
+>;
+
 /** Coppia di token restituita dopo login e refresh. */
 export interface AuthTokens {
   accessToken: string;
@@ -90,6 +96,16 @@ export class AuthService {
       data: { revokedAt: new Date(), replacedById: refreshTokenId },
     });
     return tokens;
+  }
+
+  /** Dati dell'utente loggato: il frontend li usa per decidere onboarding, area admin e menu. */
+  async getMe(userId: string): Promise<Me> {
+    const user = await this.prisma.user.findUnique({ where: { id: userId } });
+    if (!user) throw new UnauthorizedException({ code: 'NON_AUTENTICATO' });
+
+    // Copiamo i campi uno per uno: un campo nuovo dello schema non finisce nella risposta per sbaglio.
+    const { id, email, firstName, lastName, role, status, onboardingDoneAt } = user;
+    return { id, email, firstName, lastName, role, status, onboardingDoneAt };
   }
 
   /**

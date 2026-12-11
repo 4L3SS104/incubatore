@@ -1,6 +1,7 @@
-import { Body, Controller, HttpCode, Post, Req, Res, UnauthorizedException } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, Post, Req, Res, UnauthorizedException } from '@nestjs/common';
 import {
   ApiBadRequestResponse,
+  ApiBearerAuth,
   ApiCookieAuth,
   ApiForbiddenResponse,
   ApiNoContentResponse,
@@ -10,9 +11,11 @@ import {
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
 import type { CookieOptions, Request, Response } from 'express';
-import { AuthService } from './auth.service.js';
+import { AuthService, type Me } from './auth.service.js';
+import { CurrentUser, type AuthUser } from './decorators/current-user.decorator.js';
 import { Public } from './decorators/public.decorator.js';
 import { AccessTokenDto, LoginDto } from './dto/login.dto.js';
+import { MeDto } from './dto/me.dto.js';
 
 export const REFRESH_COOKIE = 'refresh_token';
 
@@ -85,6 +88,15 @@ export class AuthController {
   async logout(@Req() req: Request, @Res({ passthrough: true }) res: Response): Promise<void> {
     await this.auth.logout(req.cookies?.[REFRESH_COOKIE]);
     this.clearRefreshCookie(res);
+  }
+
+  @Get('me')
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Utente loggato: ruolo, stato e onboarding (RF-04)' })
+  @ApiOkResponse({ type: MeDto })
+  @ApiUnauthorizedResponse({ description: '`NON_AUTENTICATO`' })
+  me(@CurrentUser() user: AuthUser): Promise<Me> {
+    return this.auth.getMe(user.id);
   }
 
   /** Il browser cancella un cookie solo se nome e path sono gli stessi con cui è stato creato. */
