@@ -42,11 +42,18 @@ const config = {
   jwtRefreshSecret: 'test-refresh-secret',
 } as AppConfig;
 
-type SavedRefreshToken = { userId: string; tokenHash: string; expiresAt: Date };
+type SavedRefreshToken = {
+  id: string;
+  userId: string;
+  tokenHash: string;
+  expiresAt: Date;
+  revokedAt: Date | null;
+  replacedById: string | null;
+};
 
 /**
  * Finto PrismaService: utenti e refresh token in liste in memoria, senza database.
- * `savedTokens` permette al test di vedere cosa il servizio ha salvato.
+ * `savedTokens` permette al test di vedere (e cambiare) cosa il servizio ha salvato.
  */
 function makeService(users: User[]) {
   const savedTokens: SavedRefreshToken[] = [];
@@ -56,9 +63,23 @@ function makeService(users: User[]) {
         users.find((u) => u.email === where.email) ?? null,
     },
     refreshToken: {
-      create: async ({ data }: { data: SavedRefreshToken }) => {
-        savedTokens.push(data);
-        return data;
+      create: async ({ data }: { data: Pick<SavedRefreshToken, 'userId' | 'tokenHash' | 'expiresAt'> }) => {
+        const record = { id: `token-${savedTokens.length + 1}`, revokedAt: null, replacedById: null, ...data };
+        savedTokens.push(record);
+        return record;
+      },
+      findUnique: async ({ where }: { where: { tokenHash: string } }) => {
+        const record = savedTokens.find((t) => t.tokenHash === where.tokenHash);
+        return record ? { ...record, user: users.find((u) => u.id === record.userId)! } : null;
+      },
+      update: async ({ where, data }: { where: { id: string }; data: Partial<SavedRefreshToken> }) => {
+        const record = savedTokens.find((t) => t.id === where.id)!;
+        return Object.assign(record, data);
+      },
+      updateMany: async ({ where, data }: { where: { userId: string; revokedAt: null }; data: Partial<SavedRefreshToken> }) => {
+        const records = savedTokens.filter((t) => t.userId === where.userId && t.revokedAt === null);
+        records.forEach((t) => Object.assign(t, data));
+        return { count: records.length };
       },
     },
   } as unknown as PrismaService;
@@ -173,5 +194,73 @@ describe('AuthService.issueTokens', () => {
     const service = makeService([]);
     const other = new AuthService({} as PrismaService, new JwtService(), { ...config, jwtRefreshSecret: 'altro' });
     expect(service.hashRefreshToken('abc')).not.toBe(other.hashRefreshToken('abc'));
+  });
+});
+
+describe('AuthService.refresh', () => {
+  it('ruota il token: restituisce una coppia nuova e segna il vecchio come sostituito', async () => {
+    const user = makeUser();
+    const service = makeService([user]);
+    const first = await service.issueTokens(user);
+
+    const second = await service.refresh(first.refreshToken);
+
+    expect(second.refreshToken).not.toBe(first.refreshToken);
+    const payload = await new JwtService().verifyAsync(second.accessToken, { secret: config.jwtAccessSecret });
+    expect(payload.sub).toBe(user.id);
+
+    const [oldRecord, newRecord] = service.savedTokens;
+    expect(oldRecord.revokedAt).toBeInstanceOf(Date);
+    expect(oldRecord.replacedById).toBe(newRecord.id);
+    expect(newRecord.revokedAt).toBeNull();
+  });
+
+  it('token sconosciuto: 401 REFRESH_NON_VALIDO', async () => {
+    const err = await catchHttpError(() => makeService([]).refresh('token-inventato'));
+    expect(err).toEqual({ status: 401, body: { code: 'REFRESH_NON_VALIDO' } });
+  });
+
+  it('token scaduto: 401 REFRESH_NON_VALIDO', async () => {
+    const user = makeUser();
+    const service = makeService([user]);
+    const { refreshToken } = await service.issueTokens(user);
+    service.savedTokens[0].expiresAt = new Date(Date.now() - 1000);
+
+    const err = await catchHttpError(() => service.refresh(refreshToken));
+    expect(err).toEqual({ status: 401, body: { code: 'REFRESH_NON_VALIDO' } });
+  });
+
+  it('riuso di un token già ruotato (furto): 401 e revoca di tutte le sessioni dell\'utente', async () => {
+    const user = makeUser();
+    const service = makeService([user]);
+    const stolen = await service.issueTokens(user);
+    await service.issueTokens(user); // un'altra sessione, es. dal telefono
+    await service.refresh(stolen.refreshToken); // l'utente vero ruota il token
+
+    const err = await catchHttpError(() => service.refresh(stolen.refreshToken)); // il ladro lo riusa
+    expect(err).toEqual({ status: 401, body: { code: 'REFRESH_NON_VALIDO' } });
+    expect(service.savedTokens.every((t) => t.revokedAt !== null)).toBe(true);
+  });
+
+  it('token revocato dal logout: 401, ma le altre sessioni restano valide', async () => {
+    const user = makeUser();
+    const service = makeService([user]);
+    const loggedOut = await service.issueTokens(user);
+    await service.issueTokens(user);
+    service.savedTokens[0].revokedAt = new Date(); // logout: revocato senza sostituto
+
+    const err = await catchHttpError(() => service.refresh(loggedOut.refreshToken));
+    expect(err).toEqual({ status: 401, body: { code: 'REFRESH_NON_VALIDO' } });
+    expect(service.savedTokens[1].revokedAt).toBeNull();
+  });
+
+  it('utente sospeso dopo il login: 401 REFRESH_NON_VALIDO', async () => {
+    const user = makeUser();
+    const service = makeService([user]);
+    const { refreshToken } = await service.issueTokens(user);
+    user.status = 'SOSPESO';
+
+    const err = await catchHttpError(() => service.refresh(refreshToken));
+    expect(err).toEqual({ status: 401, body: { code: 'REFRESH_NON_VALIDO' } });
   });
 });
