@@ -1,13 +1,15 @@
-import { Body, Controller, HttpCode, Post, Res } from '@nestjs/common';
+import { Body, Controller, HttpCode, Post, Req, Res, UnauthorizedException } from '@nestjs/common';
 import {
   ApiBadRequestResponse,
+  ApiCookieAuth,
   ApiForbiddenResponse,
+  ApiNoContentResponse,
   ApiOkResponse,
   ApiOperation,
   ApiTags,
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
-import type { CookieOptions, Response } from 'express';
+import type { CookieOptions, Request, Response } from 'express';
 import { AuthService } from './auth.service.js';
 import { Public } from './decorators/public.decorator.js';
 import { AccessTokenDto, LoginDto } from './dto/login.dto.js';
@@ -43,5 +45,45 @@ export class AuthController {
     const { accessToken, refreshToken } = await this.auth.issueTokens(user);
     res.cookie(REFRESH_COOKIE, refreshToken, refreshCookieOptions);
     return { accessToken };
+  }
+
+  @Public() // serve proprio quando l'access token è scaduto
+  @Post('refresh')
+  @HttpCode(200)
+  @ApiCookieAuth(REFRESH_COOKIE)
+  @ApiOperation({ summary: 'Nuovo access token dal cookie del refresh token, che viene ruotato (RF-04)' })
+  @ApiOkResponse({ type: AccessTokenDto, description: 'Nuovo access token nel body, nuovo refresh token nel cookie' })
+  @ApiUnauthorizedResponse({ description: '`REFRESH_NON_VALIDO`: cookie mancante, scaduto, revocato o riusato' })
+  async refresh(@Req() req: Request, @Res({ passthrough: true }) res: Response): Promise<AccessTokenDto> {
+    const oldToken: string | undefined = req.cookies?.[REFRESH_COOKIE];
+    if (!oldToken) throw new UnauthorizedException({ code: 'REFRESH_NON_VALIDO' });
+
+    try {
+      const { accessToken, refreshToken } = await this.auth.refresh(oldToken);
+      res.cookie(REFRESH_COOKIE, refreshToken, refreshCookieOptions);
+      return { accessToken };
+    } catch (err) {
+      // Il token non vale più: togliamolo dal browser, così non viene rimandato.
+      this.clearRefreshCookie(res);
+      throw err;
+    }
+  }
+
+  @Public() // si deve poter uscire anche con l'access token scaduto
+  @Post('logout')
+  @HttpCode(204)
+  @ApiCookieAuth(REFRESH_COOKIE)
+  @ApiOperation({ summary: 'Logout: revoca il refresh token della sessione e cancella il cookie (RF-04)' })
+  @ApiNoContentResponse({ description: 'Sempre, anche senza cookie' })
+  async logout(@Req() req: Request, @Res({ passthrough: true }) res: Response): Promise<void> {
+    await this.auth.logout(req.cookies?.[REFRESH_COOKIE]);
+    this.clearRefreshCookie(res);
+  }
+
+  /** Il browser cancella un cookie solo se nome e path sono gli stessi con cui è stato creato. */
+  private clearRefreshCookie(res: Response) {
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+    const { maxAge, ...options } = refreshCookieOptions; // maxAge non va passato a clearCookie
+    res.clearCookie(REFRESH_COOKIE, options);
   }
 }
