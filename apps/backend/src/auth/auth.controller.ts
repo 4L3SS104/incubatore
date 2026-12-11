@@ -1,4 +1,4 @@
-import { Body, Controller, Get, HttpCode, Post, Req, Res, UnauthorizedException } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, Post, Req, Res, UnauthorizedException, UseGuards } from '@nestjs/common';
 import {
   ApiBadRequestResponse,
   ApiBearerAuth,
@@ -8,6 +8,7 @@ import {
   ApiOkResponse,
   ApiOperation,
   ApiTags,
+  ApiTooManyRequestsResponse,
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
 import type { CookieOptions, Request, Response } from 'express';
@@ -17,6 +18,7 @@ import { Public } from './decorators/public.decorator.js';
 import { ChangePasswordDto } from './dto/change-password.dto.js';
 import { AccessTokenDto, LoginDto } from './dto/login.dto.js';
 import { MeDto } from './dto/me.dto.js';
+import { LoginThrottlerGuard } from './login-throttler.guard.js';
 
 export const REFRESH_COOKIE = 'refresh_token';
 
@@ -42,9 +44,11 @@ export class AuthController {
   constructor(private readonly auth: AuthService) {}
 
   @Public()
+  @UseGuards(LoginThrottlerGuard)
   @Post('login')
   @HttpCode(200)
   @ApiOperation({ summary: 'Login con email e password (RF-04)' })
+  @ApiTooManyRequestsResponse({ description: '`TROPPI_TENTATIVI`: più di 5 tentativi in un minuto' })
   @ApiOkResponse({ type: AccessTokenDto, description: 'Access token nel body, refresh token nel cookie httpOnly' })
   @ApiBadRequestResponse({ description: 'Email non valida, password mancante o campi in più' })
   @ApiUnauthorizedResponse({ description: '`CREDENZIALI_ERRATE`' })

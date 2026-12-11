@@ -2,6 +2,7 @@ import { BadRequestException, ForbiddenException, INestApplication, Unauthorized
 import { APP_GUARD } from '@nestjs/core';
 import { JwtService } from '@nestjs/jwt';
 import { Test } from '@nestjs/testing';
+import { ThrottlerModule } from '@nestjs/throttler';
 import request from 'supertest';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { APP_CONFIG, type AppConfig } from '../config/env.js';
@@ -70,6 +71,8 @@ describe('AuthController', () => {
 
   beforeAll(async () => {
     const moduleRef = await Test.createTestingModule({
+      // Limite alto: questi test fanno molti login di fila; il limite vero ha il suo spec.
+      imports: [ThrottlerModule.forRoot([{ ttl: 60_000, limit: 1000 }])],
       controllers: [AuthController],
       providers: [
         { provide: AuthService, useValue: fakeAuth },
