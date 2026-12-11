@@ -5,8 +5,8 @@ Già fatto: 1.1 idee e requisiti · 1.2 mappa pagine e modello dati · 1.3 wiref
 
 | # | WBS | Passo | Cosa produce | RF / file |
 |---|---|---|---|---|
-| 1 | 2.2 | Unire la PR di setup; Prisma: migrazioni, admin, dati demo | `docker compose up` parte con admin e utenti demo; schema allineato al modello v4 (`profileHiddenAt`, notifiche scadute/annullate) | tutti |
-| 2 | 2.3 | CI: build, lint, test | GitHub Actions verde su `main` **e `develop`** | — |
+| 1 | 2.2 | Unire la PR di setup; Prisma: migrazioni, admin, dati demo | `docker compose up` parte con admin e utenti demo (schema già allineato al modello v4) | tutti |
+| 2 | 2.3 | CI: build, lint, test | GitHub Actions verde su `main` e `develop` (già attiva su entrambi) | — |
 | 3 | 3.1 | Auth JWT e account | login, refresh, logout, registrazione, verifica email, reset password, guard dei ruoli | RF-01, RF-04 |
 | 4 | 3.2 | Admin: approvazioni, utenti, cataloghi | API admin + log admin | RF-02, RF-03, RF-05 |
 | 5 | 3.3 | Profilo, competenze, disponibilità | API profilo, prove, onboarding | RF-06, RF-07 |

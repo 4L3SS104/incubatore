@@ -16,7 +16,7 @@ Gli utenti ricevono notifiche dentro l'app sugli eventi che li riguardano.
 ## Dati (Prisma)
 `Notification` (userId, type, payload, readAt, createdAt).
 
-> ⚠️ Allo schema attuale mancano i tipi `CANDIDATURA_SCADUTA`, `CANDIDATURA_ANNULLATA`, `INVITO_SCADUTO`, `INVITO_ANNULLATO` (decisi l'11/12). Vanno aggiunti all'enum `NotificationType` con una migrazione (`pnpm db:migrate`). C'è già una patch pronta: `setup/docs-schema-ci.patch` nei file di progetto.
+I tipi `CANDIDATURA_SCADUTA`, `CANDIDATURA_ANNULLATA`, `INVITO_SCADUTO`, `INVITO_ANNULLATO` sono già nell'enum `NotificationType` (migrazione `20261211140000_notifiche_scadenze_profilo_nascosto`).
 
 ## Backend · passi
 1. `src/notifications/`: `NotificationsService.notify(userIds, type, payload)` chiamato dagli altri servizi (meglio dentro la stessa transazione dell'evento).

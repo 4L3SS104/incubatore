@@ -16,7 +16,7 @@ Gli utenti segnalano contenuti inappropriati; l'admin li gestisce.
 ## Dati (Prisma)
 `Report` (targetType, targetId, reporterId, reason, details, status), `hiddenAt` su `Project`, `SkillProof`, `Message`, `AdminAuditLog`.
 
-> ⚠️ Allo schema attuale manca `User.profileHiddenAt` (deciso l'11/12). Va aggiunto con una migrazione; è nella patch `setup/docs-schema-ci.patch` nei file di progetto.
+`User.profileHiddenAt` è già nello schema (migrazione `20261211140000_notifiche_scadenze_profilo_nascosto`).
 
 ## Backend · passi
 1. `src/reports/`: `POST /api/reports` `{ targetType, targetId, reason, details? }` con i controlli (non proprio, non doppia).
