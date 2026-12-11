@@ -37,6 +37,15 @@ describe('PasswordRules: almeno 8 caratteri, una maiuscola, un numero e un simbo
     expect(await errorsFor('Demo12345')).toContain('PASSWORD_TOO_WEAK');
   });
 
+  it('lo spazio non conta come simbolo', async () => {
+    expect(await errorsFor('Demo 12345')).toContain('PASSWORD_TOO_WEAK');
+  });
+
+  it('accetta maiuscole accentate e qualsiasi simbolo (stessa regola del form nel browser)', async () => {
+    expect(await errorsFor('Èlite2026_')).toEqual([]);
+    expect(await errorsFor('Perché2026€')).toEqual([]);
+  });
+
   it(`rifiuta una password più lunga di ${PASSWORD_MAX_LENGTH} caratteri`, async () => {
     const tooLong = 'Aa1!' + 'x'.repeat(PASSWORD_MAX_LENGTH);
     expect(await errorsFor(tooLong)).toContain('PASSWORD_TOO_LONG');

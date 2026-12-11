@@ -63,7 +63,8 @@ describe('API auth (RF-01)', () => {
   });
 
   it('POST /api/auth/register: 400 se la password è debole o manca un campo', async () => {
-    for (const password of ['solalettere!', 'Prova1234', 'Pr1!']) {
+    // 'prova1234!': senza maiuscola (regola comune di password.rules.ts).
+    for (const password of ['solalettere!', 'Prova1234', 'Pr1!', 'prova1234!']) {
       await request(app.getHttpServer())
         .post('/api/auth/register')
         .send({ ...valid, password })
