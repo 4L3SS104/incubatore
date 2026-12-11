@@ -1,7 +1,9 @@
 import { HttpException } from '@nestjs/common';
+import { JwtService } from '@nestjs/jwt';
 import type { User } from '@prisma/client';
 import * as argon2 from 'argon2';
 import { beforeAll, describe, expect, it } from 'vitest';
+import type { AppConfig } from '../config/env.js';
 import type { PrismaService } from '../prisma/prisma.service.js';
 import { AuthService } from './auth.service.js';
 
@@ -35,15 +37,33 @@ function makeUser(overrides: Partial<User> = {}): User {
   };
 }
 
-/** Finto PrismaService: cerca l'utente per email in una lista in memoria, senza database. */
+const config = {
+  jwtAccessSecret: 'test-access-secret',
+  jwtRefreshSecret: 'test-refresh-secret',
+} as AppConfig;
+
+type SavedRefreshToken = { userId: string; tokenHash: string; expiresAt: Date };
+
+/**
+ * Finto PrismaService: utenti e refresh token in liste in memoria, senza database.
+ * `savedTokens` permette al test di vedere cosa il servizio ha salvato.
+ */
 function makeService(users: User[]) {
+  const savedTokens: SavedRefreshToken[] = [];
   const prisma = {
     user: {
       findUnique: async ({ where }: { where: { email: string } }) =>
         users.find((u) => u.email === where.email) ?? null,
     },
+    refreshToken: {
+      create: async ({ data }: { data: SavedRefreshToken }) => {
+        savedTokens.push(data);
+        return data;
+      },
+    },
   } as unknown as PrismaService;
-  return new AuthService(prisma);
+  const jwt = new JwtService({ secret: config.jwtAccessSecret });
+  return Object.assign(new AuthService(prisma, jwt, config), { savedTokens });
 }
 
 /** Esegue la funzione e restituisce l'errore HTTP lanciato (stato + corpo). */
@@ -107,5 +127,51 @@ describe('AuthService.validateLogin', () => {
     const user = makeUser({ status: 'IN_ATTESA' });
     const err = await catchHttpError(() => makeService([user]).validateLogin(user.email, PASSWORD));
     expect(err).toEqual({ status: 403, body: { code: 'ACCOUNT_IN_ATTESA' } });
+  });
+});
+
+describe('AuthService.issueTokens', () => {
+  const SEVEN_DAYS_MS = 7 * 24 * 60 * 60 * 1000;
+
+  it('crea un access token JWT con id e ruolo, valido 15 minuti', async () => {
+    const user = makeUser({ role: 'DOCENTE' });
+    const { accessToken } = await makeService([user]).issueTokens(user);
+
+    const payload = await new JwtService().verifyAsync(accessToken, { secret: config.jwtAccessSecret });
+    expect(payload.sub).toBe(user.id);
+    expect(payload.role).toBe('DOCENTE');
+    expect(payload.exp - payload.iat).toBe(15 * 60);
+  });
+
+  it('crea un refresh token casuale e lungo, diverso a ogni chiamata', async () => {
+    const user = makeUser();
+    const service = makeService([user]);
+    const first = await service.issueTokens(user);
+    const second = await service.issueTokens(user);
+
+    expect(first.refreshToken.length).toBeGreaterThanOrEqual(43); // 32 byte in base64url
+    expect(first.refreshToken).not.toBe(second.refreshToken);
+  });
+
+  it('salva nel DB solo l\'hash del refresh token, con scadenza a 7 giorni', async () => {
+    const user = makeUser();
+    const service = makeService([user]);
+    const { refreshToken } = await service.issueTokens(user);
+
+    expect(service.savedTokens).toHaveLength(1);
+    const saved = service.savedTokens[0];
+    expect(saved.userId).toBe(user.id);
+    expect(saved.tokenHash).not.toContain(refreshToken);
+    expect(saved.tokenHash).toBe(service.hashRefreshToken(refreshToken));
+
+    const msUntilExpiry = saved.expiresAt.getTime() - Date.now();
+    expect(msUntilExpiry).toBeGreaterThan(SEVEN_DAYS_MS - 5000);
+    expect(msUntilExpiry).toBeLessThanOrEqual(SEVEN_DAYS_MS);
+  });
+
+  it('l\'hash dipende dal segreto: senza JWT_REFRESH_SECRET non si può ricalcolare', () => {
+    const service = makeService([]);
+    const other = new AuthService({} as PrismaService, new JwtService(), { ...config, jwtRefreshSecret: 'altro' });
+    expect(service.hashRefreshToken('abc')).not.toBe(other.hashRefreshToken('abc'));
   });
 });
