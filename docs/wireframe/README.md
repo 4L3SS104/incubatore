@@ -27,5 +27,4 @@ Mobile 375×812, desktop 1440×960. Le schermate mobili lunghe sono tagliate all
 
 Stesse schermate in `notte/` (modalità scura).
 
-> **Da completare:** per ora ci sono 14 schermate della versione chiara. Mancano `08`, `D1`–`D4` e tutta la cartella `notte/`: l'esportazione automatica si è fermata per il limite del piano Figma gratuito. Si esportano da Figma selezionando i frame › Export › PNG 2x, con i nomi della tabella.
-Non disegnate: pagine di accesso (A1–A5), onboarding, modifica profilo, area admin oltre la dashboard. Seguite lo stile della palette e la descrizione in `docs/mappa-pagine.md`.
+> Le immagini PNG vanno messe in `chiaro/` e `notte/` con i nomi della tabella.
