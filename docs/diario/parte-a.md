@@ -44,12 +44,12 @@ Ogni RF viene fatto completo (backend + frontend) da chi lo prende: una PR conti
 
 ## RF-04 · Login, logout e password
 
-Branch: `feat/rf-04-login`. Documento: `docs/rf/RF-04-login-logout-password.md`. ADR: `docs/adr/005-autenticazione-jwt.md`.
+Branch: `feat/rf-04-login` (pubblicato su GitHub l'11/12 con `git push -u origin feat/rf-04-login`; la PR verso `develop` si apre a RF-04 finito). Documento: `docs/rf/RF-04-login-logout-password.md`. ADR: `docs/adr/005-autenticazione-jwt.md`.
 
 ### Decisioni prese prima di partire
 
 - **Guard JWT scritta da noi con `JwtService`**, senza Passport. Il documento RF-04 nominava `@nestjs/passport`, ma non è installato: una guard nostra è una sola classe, senza 3 dipendenze in più, ed è più facile da spiegare e testare.
-- **Path del cookie di refresh: `/api/auth`**. L'ADR-005 diceva `/api/auth/refresh`, ma così il cookie non arriverebbe al logout, che deve leggerlo per revocare il token nel DB. **Da correggere l'ADR-005 in questa PR.**
+- **Path del cookie di refresh: `/api/auth`**. L'ADR-005 diceva `/api/auth/refresh`, ma così il cookie non arriverebbe al logout, che deve leggerlo per revocare il token nel DB. ADR-005 corretto (commit `7c273b3`).
 
 ### Piano dei giri TDD
 
@@ -69,7 +69,12 @@ Branch: `feat/rf-04-login`. Documento: `docs/rf/RF-04-login-logout-password.md`.
    - 7b. `POST /api/auth/change-password`. **Fatto.**
 8. *Rimandato finché Russo non ha il `MailModule`.* Password dimenticata e reset (serve il `MailModule` di RF-01, parte B: **da coordinare con Russo**).
 9. Limite ai tentativi di login (throttler). **Fatto.**
-10. Frontend: client API, store, guard del router, pagine. *Prossimo.*
+10. Frontend, diviso in cinque:
+    - 10a. Client API (`api/client.ts`). **Fatto.**
+    - 10b. Store `auth` (login, logout, refresh all'avvio, `me`). *Prossimo.*
+    - 10c. Guard del router (ospiti, loggati, ruoli, onboarding, admin → `/admin`).
+    - 10d. Pagina di login.
+    - 10e. Cambio password in Modifica profilo › Account.
 
 ### Giro 1 · `validateLogin` (credenziali e stato dell'account)
 
@@ -400,6 +405,32 @@ File: `auth/login-throttler.guard.ts`, `auth/login-throttler.guard.spec.ts`, `au
 **Prova dal vivo (Docker, attraverso nginx):** 5 login sbagliati con `docente@itsincom.it` → 401 `CREDENZIALI_ERRATE`; il sesto → **429** `TROPPI_TENTATIVI` con `Retry-After: 60`; subito dopo, login dell'admin → 200.
 
 **Test (4):** al sesto tentativo 429 con `Retry-After`; altra email dallo stesso IP passa; stessa email da un altro IP passa; maiuscole e spazi non aggirano il limite.
+
+### Giro 10a · Client API del frontend (`apps/frontend/src/api/client.ts`)
+
+Commit: `f7e2e06` (test rosso), `eb14dfe` (codice).
+File: `apps/frontend/src/api/client.ts`, `apps/frontend/src/api/client.spec.ts`.
+
+**Cosa fa `api(path, init)`:** è la funzione che tutte le pagine useranno per parlare con il backend.
+1. Chiama `/api` + `path` con `fetch`, con `credentials: 'include'` (così il browser manda il cookie del refresh token).
+2. Se c'è un access token nello store, aggiunge `Authorization: Bearer …`.
+3. Se la risposta è **401** su una rotta normale → chiama **una volta** `auth.refresh()`; se riesce, ripete la richiesta con il token nuovo.
+4. Se la risposta non è ok → lancia un **`ApiError`** con `status`, `code`, `codes` e `reason`.
+
+**Cosa abbiamo corretto** (lo scheletro iniziale c'era già, i test hanno trovato 3 problemi):
+- **Login sbagliato e refresh**: prima un 401 su `/auth/login` faceva partire il refresh. Ma lì 401 vuol dire "credenziali errate", non "sessione scaduta". Ora su `/auth/login` e `/auth/refresh` il refresh non si prova (`NO_REFRESH_PATHS`).
+- **Codici di errore**: prima `ApiError` teneva solo il testo grezzo. Ora legge i **due formati** del backend (vedi giro 7b):
+  - errori dei servizi `{ code: 'ACCOUNT_SOSPESO', reason: '…' }` → `code = 'ACCOUNT_SOSPESO'`, `reason = '…'`;
+  - errori di validazione `{ message: ['PASSWORD_DEBOLE', …] }` → `codes = ['PASSWORD_DEBOLE', …]`, `code` = il primo.
+- **Errori senza JSON**: un 502 di nginx (pagina HTML) → `code = 'ERRORE_SCONOSCIUTO'`; rete assente o server spento (`fetch` fallisce) → `status = 0`, `code = 'RETE_NON_DISPONIBILE'`. Così la pagina può sempre mostrare un messaggio tradotto.
+
+**Da saper spiegare:**
+- **Un solo punto per tutte le chiamate**: token, refresh ed errori sono gestiti qui; le pagine scrivono solo `await api('/projects')` e, in caso di errore, `t('errors.' + err.code)`.
+- **Perché il refresh si prova una volta sola** (`retry = false` alla seconda chiamata): se anche dopo il refresh arriva 401, insistere creerebbe un ciclo infinito. C'è un test apposta.
+- **Perché `credentials: 'include'`**: senza, il browser non manderebbe il cookie `refresh_token`.
+- **Test con `fetch` finto**: `vi.stubGlobal('fetch', …)` sostituisce `fetch` con una funzione che restituisce risposte preparate; `vi.spyOn(store, 'refresh')` sostituisce il refresh dello store. Così il client si prova senza backend.
+
+**Test (11):** URL, Bearer e cookie; niente Authorization senza token; 204 → undefined; 401 → refresh e ripetizione con il token nuovo; refresh fallito → 401 senza ripetere; niente secondo refresh (no ciclo infinito); niente refresh su `/auth/login`; errore `{ code, reason }`; errori di validazione con più codici; risposta non JSON → `ERRORE_SCONOSCIUTO`; rete assente → `RETE_NON_DISPONIBILE`.
 
 ---
 
