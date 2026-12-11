@@ -64,7 +64,9 @@ Branch: `feat/rf-04-login`. Documento: `docs/rf/RF-04-login-logout-password.md`.
    - 6a. `POST /api/auth/login` + `AuthModule` + guard globali attive. **Fatto.**
    - 6b. `POST /api/auth/refresh` e `POST /api/auth/logout` (leggono il cookie). **Fatto.**
    - 6c. `GET /api/auth/me`. **Fatto.**
-7. Cambio password.
+7. Cambio password, diviso in due:
+   - 7a. Regole condivise della password (`auth/password.rules.ts`). **Fatto.**
+   - 7b. `POST /api/auth/change-password`. *Prossimo.*
 8. Password dimenticata e reset (serve il `MailModule` di RF-01, parte B: **da coordinare con Russo**).
 9. Limite ai tentativi di login (throttler).
 10. Frontend: client API, store, guard del router, pagine.
@@ -311,10 +313,33 @@ Il frontend la chiama dopo il login e quando si ricarica la pagina (dopo il refr
 
 **Test (3 + 2):** servizio: risposta con esattamente i 7 campi; `onboardingDoneAt` null se l'onboarding non è fatto; utente non trovato → 401. Controller: senza token → 401; con token → 200 con le date in ISO 8601 UTC.
 
+### Giro 7a · Regole della password
+
+Commit: `7fad8b6` (test rosso), `4fa18ad` (codice).
+File: `auth/password.rules.ts`, `auth/password.rules.spec.ts`.
+
+**Decisione (non era scritta nei documenti):** una password nuova deve avere **almeno 8 caratteri, una maiuscola, un numero e un simbolo**, e al massimo 128 caratteri. Scelta da me (Testi) tra tre proposte: solo lunghezza, lettera + numero, oppure questa (la più severa). Le password demo del seed (`Demo123!`, `Admin123!`) la rispettano.
+
+**Cosa fa:** `@PasswordRules()` è un **decoratore composto**: con `applyDecorators` mette insieme in uno solo:
+- `ApiProperty` → documentazione Swagger (esempio, lunghezze, descrizione);
+- `IsString` → deve essere una stringa;
+- `IsStrongPassword` di `class-validator` con le nostre soglie → altrimenti errore `PASSWORD_DEBOLE`;
+- `MaxLength(128)` → altrimenti errore `PASSWORD_TROPPO_LUNGA`.
+
+**Da saper spiegare:**
+- **Perché un file condiviso**: la stessa regola serve al cambio password (7b), al reset (giro 8) e alla **registrazione di Russo (RF-01)**. Scritta una volta sola, non può succedere che la registrazione accetti una password che il cambio password rifiuta. Nei DTO basta scrivere `@PasswordRules() password: string`.
+- **Perché un massimo di 128**: argon2 è lento apposta; una "password" di un megabyte costerebbe molto tempo al server. È un piccolo freno contro chi vuole rallentarlo.
+- **Messaggi come codici** (`PASSWORD_DEBOLE`, `PASSWORD_TROPPO_LUNGA`): il frontend li traduce con `it.json`, come per gli errori del login.
+- **Il controllo vero è nel backend**: il frontend mostrerà le regole e controllerà mentre scrivi, ma solo per comodità; chi chiama l'API direttamente passa comunque da qui.
+- **Come si testa un decoratore**: il test crea una classe finta `ProvaDto` con un solo campo decorato e la valida con `validate` di `class-validator`, la stessa funzione che usa il `ValidationPipe` di Nest.
+
+**Test (7):** accetta le password demo; rifiuta: troppo corta, senza maiuscola, senza numero, senza simbolo, più lunga di 128, non stringa.
+
 ---
 
 ## Punti aperti
 
 - [ ] Correggere l'ADR-005: path del cookie `/api/auth` (non `/api/auth/refresh`).
 - [ ] RF-04 passo 8 (password dimenticata) usa il `MailModule` di RF-01: decidere con Russo chi lo scrive e quando.
+- [ ] Dire a Russo: per la password della registrazione (RF-01) usare `@PasswordRules()` da `apps/backend/src/auth/password.rules.ts` (8 caratteri, maiuscola, numero, simbolo).
 - [ ] In sviluppo locale (`pnpm dev`) Mailpit non espone la porta SMTP 1025 sul PC: servirà aggiungerla all'override quando useremo le email.
