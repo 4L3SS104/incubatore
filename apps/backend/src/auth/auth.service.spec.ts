@@ -62,6 +62,8 @@ function makeService(users: User[]) {
       // Cerca per email (login) o per id (me).
       findUnique: async ({ where }: { where: { email?: string; id?: string } }) =>
         users.find((u) => (where.id ? u.id === where.id : u.email === where.email)) ?? null,
+      update: async ({ where, data }: { where: { id: string }; data: Partial<User> }) =>
+        Object.assign(users.find((u) => u.id === where.id)!, data),
     },
     refreshToken: {
       create: async ({ data }: { data: Pick<SavedRefreshToken, 'userId' | 'tokenHash' | 'expiresAt'> }) => {
@@ -343,5 +345,45 @@ describe('AuthService.getMe', () => {
   it('utente non trovato (es. cancellato nel frattempo): 401 NON_AUTENTICATO', async () => {
     const err = await catchHttpError(() => makeService([]).getMe('id-inesistente'));
     expect(err).toEqual({ status: 401, body: { code: 'NON_AUTENTICATO' } });
+  });
+});
+
+describe('AuthService.changePassword', () => {
+  const NEW_PASSWORD = 'NuovaPass1!';
+
+  it('password attuale sbagliata: 400 PASSWORD_ATTUALE_ERRATA, nulla cambia', async () => {
+    const user = makeUser();
+    const service = makeService([user]);
+    await service.issueTokens(user);
+
+    const err = await catchHttpError(() => service.changePassword(user.id, 'sbagliata', NEW_PASSWORD));
+
+    expect(err).toEqual({ status: 400, body: { code: 'PASSWORD_ATTUALE_ERRATA' } });
+    expect(user.passwordHash).toBe(passwordHash);
+    expect(service.savedTokens[0].revokedAt).toBeNull();
+  });
+
+  it('salva il nuovo hash: la nuova password funziona, la vecchia no', async () => {
+    const user = makeUser();
+    const service = makeService([user]);
+
+    await service.changePassword(user.id, PASSWORD, NEW_PASSWORD);
+
+    expect(await argon2.verify(user.passwordHash, NEW_PASSWORD)).toBe(true);
+    expect(await argon2.verify(user.passwordHash, PASSWORD)).toBe(false);
+  });
+
+  it('chiude tutte le sessioni e ne apre una nuova solo per questo dispositivo', async () => {
+    const user = makeUser();
+    const service = makeService([user]);
+    await service.issueTokens(user); // PC
+    await service.issueTokens(user); // telefono
+
+    const tokens = await service.changePassword(user.id, PASSWORD, NEW_PASSWORD);
+
+    const active = service.savedTokens.filter((t) => t.revokedAt === null);
+    expect(active).toHaveLength(1);
+    expect(active[0].tokenHash).toBe(service.hashRefreshToken(tokens.refreshToken));
+    expect(tokens.accessToken).toBeTruthy();
   });
 });

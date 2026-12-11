@@ -1,4 +1,4 @@
-import { ForbiddenException, INestApplication, UnauthorizedException } from '@nestjs/common';
+import { BadRequestException, ForbiddenException, INestApplication, UnauthorizedException } from '@nestjs/common';
 import { APP_GUARD } from '@nestjs/core';
 import { JwtService } from '@nestjs/jwt';
 import { Test } from '@nestjs/testing';
@@ -38,6 +38,12 @@ const fakeAuth = {
   logoutCalls: [] as (string | undefined)[],
   async logout(token: string | undefined) {
     this.logoutCalls.push(token);
+  },
+  changeCalls: [] as string[][],
+  async changePassword(userId: string, currentPassword: string, newPassword: string) {
+    this.changeCalls.push([userId, currentPassword, newPassword]);
+    if (this.error) throw this.error;
+    return { accessToken: 'access-dopo-cambio', refreshToken: 'refresh-dopo-cambio' };
   },
   meCalls: [] as string[],
   async getMe(userId: string) {
@@ -93,6 +99,7 @@ describe('AuthController', () => {
     fakeAuth.refreshCalls = [];
     fakeAuth.logoutCalls = [];
     fakeAuth.meCalls = [];
+    fakeAuth.changeCalls = [];
     fakeAuth.error = null;
   });
 
@@ -208,6 +215,46 @@ describe('AuthController', () => {
       expect(fakeAuth.meCalls).toEqual(['u-1']);
       expect(res.body).toMatchObject({ id: 'u-1', role: 'STUDENTE', status: 'ATTIVO' });
       expect(res.body.onboardingDoneAt).toBe('2026-12-02T08:30:00.000Z');
+    });
+  });
+
+  describe('POST /api/auth/change-password', () => {
+    const changePassword = async (body: object, withToken = true) => {
+      const req = request(app.getHttpServer()).post('/api/auth/change-password').send(body);
+      if (!withToken) return req;
+      const token = await new JwtService().signAsync({ sub: 'u-1' }, { secret: config.jwtAccessSecret });
+      return req.set('Authorization', `Bearer ${token}`);
+    };
+
+    it('senza token: 401 (rotta protetta)', async () => {
+      const res = await changePassword({ currentPassword: 'Demo123!', newPassword: 'NuovaPass1!' }, false);
+      expect(res.status).toBe(401);
+    });
+
+    it('nuova password debole: 400 PASSWORD_DEBOLE senza chiamare il servizio', async () => {
+      const res = await changePassword({ currentPassword: 'Demo123!', newPassword: 'debole' });
+      expect(res.status).toBe(400);
+      expect(res.body.message).toContain('PASSWORD_DEBOLE');
+      expect(fakeAuth.changeCalls).toHaveLength(0);
+    });
+
+    it('password attuale mancante: 400', async () => {
+      expect((await changePassword({ newPassword: 'NuovaPass1!' })).status).toBe(400);
+    });
+
+    it('ok: 200 con il nuovo access token e il nuovo cookie; il servizio riceve l\'id dal token', async () => {
+      const res = await changePassword({ currentPassword: 'Demo123!', newPassword: 'NuovaPass1!' });
+      expect(res.status).toBe(200);
+      expect(res.body).toEqual({ accessToken: 'access-dopo-cambio' });
+      expect(refreshCookieOf(res)).toContain('refresh_token=refresh-dopo-cambio');
+      expect(fakeAuth.changeCalls).toEqual([['u-1', 'Demo123!', 'NuovaPass1!']]);
+    });
+
+    it('password attuale sbagliata: l\'errore 400 del servizio arriva al client', async () => {
+      fakeAuth.error = new BadRequestException({ code: 'PASSWORD_ATTUALE_ERRATA' });
+      const res = await changePassword({ currentPassword: 'Sbagliata1!', newPassword: 'NuovaPass1!' });
+      expect(res.status).toBe(400);
+      expect(res.body).toEqual({ code: 'PASSWORD_ATTUALE_ERRATA' });
     });
   });
 });
