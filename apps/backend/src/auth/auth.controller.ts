@@ -14,6 +14,7 @@ import type { CookieOptions, Request, Response } from 'express';
 import { AuthService, type Me } from './auth.service.js';
 import { CurrentUser, type AuthUser } from './decorators/current-user.decorator.js';
 import { Public } from './decorators/public.decorator.js';
+import { ChangePasswordDto } from './dto/change-password.dto.js';
 import { AccessTokenDto, LoginDto } from './dto/login.dto.js';
 import { MeDto } from './dto/me.dto.js';
 
@@ -97,6 +98,27 @@ export class AuthController {
   @ApiUnauthorizedResponse({ description: '`NON_AUTENTICATO`' })
   me(@CurrentUser() user: AuthUser): Promise<Me> {
     return this.auth.getMe(user.id);
+  }
+
+  @Post('change-password')
+  @HttpCode(200)
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Cambio password: chiude le altre sessioni, questa resta aperta (RF-04)' })
+  @ApiOkResponse({ type: AccessTokenDto, description: 'Nuovo access token nel body, nuovo refresh token nel cookie' })
+  @ApiBadRequestResponse({ description: '`PASSWORD_ATTUALE_ERRATA`, oppure nuova password che non rispetta le regole' })
+  @ApiUnauthorizedResponse({ description: '`NON_AUTENTICATO`' })
+  async changePassword(
+    @CurrentUser() user: AuthUser,
+    @Body() dto: ChangePasswordDto,
+    @Res({ passthrough: true }) res: Response,
+  ): Promise<AccessTokenDto> {
+    const { accessToken, refreshToken } = await this.auth.changePassword(
+      user.id,
+      dto.currentPassword,
+      dto.newPassword,
+    );
+    res.cookie(REFRESH_COOKIE, refreshToken, refreshCookieOptions);
+    return { accessToken };
   }
 
   /** Il browser cancella un cookie solo se nome e path sono gli stessi con cui è stato creato. */

@@ -1,4 +1,4 @@
-import { ForbiddenException, Inject, Injectable, UnauthorizedException } from '@nestjs/common';
+import { BadRequestException, ForbiddenException, Inject, Injectable, UnauthorizedException } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import type { User } from '@prisma/client';
 import * as argon2 from 'argon2';
@@ -106,6 +106,28 @@ export class AuthService {
     // Copiamo i campi uno per uno: un campo nuovo dello schema non finisce nella risposta per sbaglio.
     const { id, email, firstName, lastName, role, status, onboardingDoneAt } = user;
     return { id, email, firstName, lastName, role, status, onboardingDoneAt };
+  }
+
+  /**
+   * Cambio password da utente loggato (RF-04): serve quella attuale.
+   * Chiude tutte le sessioni (chi conosceva la vecchia password resta fuori)
+   * e ne apre una nuova solo per il dispositivo da cui si è fatto il cambio.
+   */
+  async changePassword(userId: string, currentPassword: string, newPassword: string): Promise<AuthTokens> {
+    const user = await this.prisma.user.findUnique({ where: { id: userId } });
+    if (!user) throw new UnauthorizedException({ code: 'NON_AUTENTICATO' });
+
+    // 400 e non 401: con un 401 il frontend penserebbe alla sessione scaduta e proverebbe il refresh.
+    if (!(await argon2.verify(user.passwordHash, currentPassword))) {
+      throw new BadRequestException({ code: 'PASSWORD_ATTUALE_ERRATA' });
+    }
+
+    await this.prisma.user.update({
+      where: { id: user.id },
+      data: { passwordHash: await argon2.hash(newPassword) },
+    });
+    await this.revokeAllSessions(user.id);
+    return this.issueTokens(user);
   }
 
   /**
