@@ -92,6 +92,19 @@ export class AuthService {
     return tokens;
   }
 
+  /**
+   * Chiude la sessione corrente: revoca solo questo refresh token, senza sostituto.
+   * Non lancia mai errori: anche con un token sconosciuto, già revocato o assente
+   * l'utente deve risultare uscito.
+   */
+  async logout(refreshToken: string | undefined): Promise<void> {
+    if (!refreshToken) return;
+    await this.prisma.refreshToken.updateMany({
+      where: { tokenHash: this.hashRefreshToken(refreshToken), revokedAt: null },
+      data: { revokedAt: new Date() },
+    });
+  }
+
   /** Revoca tutti i refresh token ancora attivi dell'utente (tutte le sessioni). */
   private async revokeAllSessions(userId: string) {
     await this.prisma.refreshToken.updateMany({
