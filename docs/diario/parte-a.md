@@ -63,7 +63,7 @@ Branch: `feat/rf-04-login`. Documento: `docs/rf/RF-04-login-logout-password.md`.
 6. Controller e cookie, diviso in tre:
    - 6a. `POST /api/auth/login` + `AuthModule` + guard globali attive. **Fatto.**
    - 6b. `POST /api/auth/refresh` e `POST /api/auth/logout` (leggono il cookie). **Fatto.**
-   - 6c. `GET /api/auth/me`. *Prossimo.*
+   - 6c. `GET /api/auth/me`. **Fatto.**
 7. Cambio password.
 8. Password dimenticata e reset (serve il `MailModule` di RF-01, parte B: **da coordinare con Russo**).
 9. Limite ai tentativi di login (throttler).
@@ -283,6 +283,33 @@ Nel DB, alla fine: 4 token, 0 attivi, 1 con `replacedById` (T1, ruotato in T2).
 Nota pratica: con `curl` su `http://` il cookie `Secure` va passato a mano nell'header `Cookie` (il "cookie jar" di curl non rimanda i cookie Secure su http). Il browser invece fa un'eccezione per `localhost`.
 
 **Test (5):** refresh con cookie → 200, nuovo access token e nuovo cookie; refresh senza cookie → 401 senza chiamare il servizio; refresh rifiutato → 401 e cookie cancellato; logout con cookie → 204, token revocato, cookie cancellato; logout senza cookie → 204 lo stesso.
+
+### Giro 6c · `GET /api/auth/me`
+
+Commit: `a4f6c32` (test rosso), `77639a3` (codice).
+File: `auth/auth.service.ts` (`getMe`, tipo `Me`), `auth/auth.controller.ts`, `auth/dto/me.dto.ts`, i due spec.
+
+**Cosa fa:** rotta **protetta** (niente `@Public()`): senza token → 401. Con il token restituisce l'utente loggato:
+
+```json
+{ "id": "…", "email": "…", "firstName": "Giulia", "lastName": "Bianchi",
+  "role": "STUDENTE", "status": "ATTIVO", "onboardingDoneAt": "2026-12-11T14:46:24.264Z" }
+```
+
+Il frontend la chiama dopo il login e quando si ricarica la pagina (dopo il refresh), e decide dove mandare l'utente: `onboardingDoneAt: null` → onboarding (primo accesso), `role: "ADMIN"` → area admin.
+
+**Da saper spiegare:**
+- **Controller sottilissimo**: `@CurrentUser()` dà l'id preso dal token (verificato dalla guard), il servizio legge il resto dal DB.
+- **Campi copiati uno per uno**: non restituiamo l'oggetto `User` intero. Così `passwordHash` non esce mai, e se domani lo schema avrà un campo nuovo, non finirà nella risposta per sbaglio. Il test lo controlla con `toEqual` (uguaglianza esatta: nessun campo in più).
+- **Date in UTC ISO 8601** (vincolo del progetto): Prisma restituisce oggetti `Date`; quando Nest li trasforma in JSON diventano stringhe tipo `2026-12-02T08:30:00.000Z` (la `Z` finale vuol dire UTC). Il test del controller lo verifica.
+- **`MeDto`**: classe usata solo da Swagger per documentare la risposta (`type: MeDto`), con `role` e `status` come enum.
+- **Utente non trovato → 401**: caso raro (la guard l'ha appena trovato), ma se l'utente sparisse tra un passo e l'altro la risposta resta coerente.
+
+**Prova dal vivo (Docker):** senza token → 401; admin → `role: ADMIN`, `onboardingDoneAt: null`; studentessa demo → `role: STUDENTE`, `onboardingDoneAt` con la data.
+
+**Da ricordare per il frontend:** l'admin ha `onboardingDoneAt: null` ma **non** deve finire nell'onboarding: deve andare in `/admin`. La regola va nella guard del router (`guard.ts`).
+
+**Test (3 + 2):** servizio: risposta con esattamente i 7 campi; `onboardingDoneAt` null se l'onboarding non è fatto; utente non trovato → 401. Controller: senza token → 401; con token → 200 con le date in ISO 8601 UTC.
 
 ---
 
