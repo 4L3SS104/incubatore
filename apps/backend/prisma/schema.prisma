@@ -1,0 +1,573 @@
+// Nido (Incubatore ITS) (Incubatore ITS). ID UUID, date in UTC (timestamptz).
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ─── Enum ─────────────────────────────────────────────
+
+enum UserRole {
+  STUDENTE
+  DOCENTE // stessi permessi di STUDENTE: è solo un tag
+  ADMIN
+}
+
+enum AccountStatus {
+  IN_ATTESA
+  ATTIVO
+  RIFIUTATO
+  SOSPESO
+}
+
+enum Availability {
+  DISPONIBILE // 🟢
+  POCO_DISPONIBILE // 🟡
+  NON_DISPONIBILE // 🔴
+  DA_AGGIORNARE // stato scaduto
+}
+
+enum AvailabilityPurpose {
+  SCOLASTICI
+  PERSONALI
+  STARTUP
+}
+
+enum SkillLevel {
+  BASE
+  INTERMEDIO
+  AVANZATO
+}
+
+enum SkillStatus {
+  PROPOSTA
+  APPROVATA
+  RIFIUTATA
+}
+
+enum ProjectStatus {
+  APERTO
+  IN_LAVORAZIONE
+  CONCLUSO
+}
+
+enum ProjectRoleStatus {
+  APERTO
+  CHIUSO
+}
+
+enum RequestStatus {
+  IN_ATTESA
+  ACCETTATA
+  RIFIUTATA
+  RITIRATA
+  SCADUTA
+  ANNULLATA // posti esauriti, ruolo chiuso, progetto concluso o eliminato
+}
+
+enum ProjectLogAction {
+  INGRESSO
+  RIMOZIONE
+  USCITA
+  PASSAGGIO_PROPRIETA
+  CAMBIO_STATO
+  POSTI_MODIFICATI
+  ELIMINAZIONE
+}
+
+enum AuthTokenType {
+  VERIFICA_EMAIL
+  RESET_PASSWORD
+}
+
+enum NotificationType {
+  CANDIDATURA_RICEVUTA
+  CANDIDATURA_ACCETTATA
+  CANDIDATURA_RIFIUTATA
+  INVITO_RICEVUTO
+  INVITO_ACCETTATO
+  INVITO_RIFIUTATO
+  MEMBRO_RIMOSSO
+  MEMBRO_USCITO
+  PROPRIETA_PASSATA
+  STATO_PROGETTO_CAMBIATO
+  PROGETTO_ELIMINATO
+  ACCOUNT_APPROVATO
+  ACCOUNT_RIFIUTATO
+  COMPETENZA_APPROVATA
+  COMPETENZA_RIFIUTATA
+}
+
+enum ReportTarget {
+  PROGETTO
+  PROFILO
+  PROVA
+  MESSAGGIO
+}
+
+enum AttachmentKind {
+  IMMAGINE
+  FILE
+}
+
+enum ReportStatus {
+  APERTA
+  ARCHIVIATA
+  CONTENUTO_NASCOSTO
+  AUTORE_SOSPESO
+}
+
+enum AdminAction {
+  ACCOUNT_APPROVATO
+  ACCOUNT_RIFIUTATO
+  RUOLO_CAMBIATO
+  ACCOUNT_SOSPESO
+  ACCOUNT_RIATTIVATO
+  DOMINIO_MODIFICATO
+  CATALOGO_MODIFICATO
+  COMPETENZA_APPROVATA
+  COMPETENZA_RIFIUTATA
+  SEGNALAZIONE_GESTITA
+  CONTENUTO_NASCOSTO
+  CONTENUTO_RIPRISTINATO
+}
+
+// ─── Utenti e autenticazione ──────────────────────────
+
+model User {
+  id               String        @id @default(uuid()) @db.Uuid
+  email            String        @unique
+  passwordHash     String
+  firstName        String
+  lastName         String
+  role             UserRole      @default(STUDENTE)
+  status           AccountStatus @default(IN_ATTESA)
+  statusReason     String? // motivo rifiuto/sospensione
+  emailVerifiedAt  DateTime?     @db.Timestamptz(3)
+  bio              String?
+  avatarPath       String? // percorso nel volume Docker
+  studyPathId      String?       @db.Uuid
+  onboardingDoneAt DateTime?     @db.Timestamptz(3)
+
+  // Disponibilità (RF-07), 1:1 → tenuta nella stessa tabella
+  availability         Availability          @default(DA_AGGIORNARE)
+  availableUntil       DateTime?             @db.Timestamptz(3)
+  hoursPerWeek         Int?
+  availabilityPurposes AvailabilityPurpose[]
+
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+
+  studyPath       StudyPath?      @relation(fields: [studyPathId], references: [id])
+  skills          UserSkill[]
+  refreshTokens   RefreshToken[]
+  authTokens      AuthToken[]
+  ownedProjects   Project[]       @relation("ProjectOwner")
+  memberships     ProjectMember[]
+  applications    Application[]
+  invitesSent     Invitation[]    @relation("Inviter")
+  invitesReceived Invitation[]    @relation("Invitee")
+  logsAsActor     ProjectLog[]    @relation("LogActor")
+  logsAsTarget    ProjectLog[]    @relation("LogTarget")
+  notifications   Notification[]
+  reportsMade     Report[]        @relation("Reporter")
+  reportsReceived Report[]        @relation("ReportedUser")
+  reportsHandled  Report[]        @relation("ReportHandler")
+  skillsProposed  Skill[]         @relation("SkillProposer")
+  adminActions    AdminAuditLog[]
+  conversations   ConversationParticipant[]
+  messagesSent    Message[]
+
+  @@index([status])
+  @@map("users")
+}
+
+model AllowedEmailDomain {
+  id        String   @id @default(uuid()) @db.Uuid
+  domain    String   @unique // es. "itsincom.it"
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+
+  @@map("allowed_email_domains")
+}
+
+model RefreshToken {
+  id           String    @id @default(uuid()) @db.Uuid
+  userId       String    @db.Uuid
+  tokenHash    String    @unique
+  expiresAt    DateTime  @db.Timestamptz(3)
+  revokedAt    DateTime? @db.Timestamptz(3)
+  replacedById String?   @db.Uuid // rotazione: riuso → revoca di tutto
+  createdAt    DateTime  @default(now()) @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("refresh_tokens")
+}
+
+model AuthToken {
+  id        String        @id @default(uuid()) @db.Uuid
+  userId    String        @db.Uuid
+  type      AuthTokenType
+  tokenHash String        @unique
+  expiresAt DateTime      @db.Timestamptz(3)
+  usedAt    DateTime?     @db.Timestamptz(3)
+  createdAt DateTime      @default(now()) @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, type])
+  @@map("auth_tokens")
+}
+
+// ─── Cataloghi (RF-05) ────────────────────────────────
+
+model StudyPath {
+  id     String  @id @default(uuid()) @db.Uuid
+  name   String  @unique
+  active Boolean @default(true) // si disattiva, mai cancellare
+
+  users User[]
+
+  @@map("study_paths")
+}
+
+model SkillArea {
+  id     String  @id @default(uuid()) @db.Uuid
+  name   String  @unique // design, frontend, backend, marketing…
+  active Boolean @default(true)
+
+  skills Skill[]
+
+  @@map("skill_areas")
+}
+
+model Skill {
+  id           String      @id @default(uuid()) @db.Uuid
+  name         String      @unique
+  areaId       String      @db.Uuid
+  status       SkillStatus @default(APPROVATA)
+  active       Boolean     @default(true)
+  proposedById String?     @db.Uuid // valorizzato se proposta da un utente
+  reviewedAt   DateTime?   @db.Timestamptz(3)
+  createdAt    DateTime    @default(now()) @db.Timestamptz(3)
+
+  area       SkillArea          @relation(fields: [areaId], references: [id])
+  proposedBy User?              @relation("SkillProposer", fields: [proposedById], references: [id])
+  users      UserSkill[]
+  roles      ProjectRoleSkill[]
+
+  @@index([areaId])
+  @@map("skills")
+}
+
+// ─── Profilo: competenze e prove (RF-06) ──────────────
+
+model UserSkill {
+  id      String     @id @default(uuid()) @db.Uuid
+  userId  String     @db.Uuid
+  skillId String     @db.Uuid
+  level   SkillLevel
+
+  user   User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  skill  Skill        @relation(fields: [skillId], references: [id])
+  proofs SkillProof[] // 0–3, controllo lato applicazione; ≥1 → badge "dimostrata"
+
+  @@unique([userId, skillId])
+  @@index([skillId, level])
+  @@map("user_skills")
+}
+
+model SkillProof {
+  id          String    @id @default(uuid()) @db.Uuid
+  userSkillId String    @db.Uuid
+  title       String
+  url         String?
+  imagePath   String?
+  hiddenAt    DateTime? @db.Timestamptz(3) // moderazione
+  createdAt   DateTime  @default(now()) @db.Timestamptz(3)
+
+  userSkill UserSkill @relation(fields: [userSkillId], references: [id], onDelete: Cascade)
+  reports   Report[]
+
+  @@map("skill_proofs")
+}
+
+// ─── Progetti, ruoli, membri (RF-08, 09, 12) ──────────
+
+model Project {
+  id             String        @id @default(uuid()) @db.Uuid
+  ownerId        String        @db.Uuid
+  title          String
+  description    String
+  imagePath      String?
+  status         ProjectStatus @default(APERTO)
+  hiddenAt       DateTime?     @db.Timestamptz(3) // moderazione
+  deletedAt      DateTime?     @db.Timestamptz(3) // eliminazione logica da parte del proprietario
+  deletionReason String? // obbligatoria, comunicata ai membri
+  concludedAt    DateTime?     @db.Timestamptz(3)
+  createdAt      DateTime      @default(now()) @db.Timestamptz(3)
+  updatedAt      DateTime      @updatedAt @db.Timestamptz(3)
+
+  owner   User            @relation("ProjectOwner", fields: [ownerId], references: [id])
+  roles   ProjectRole[]
+  members ProjectMember[]
+  logs    ProjectLog[]
+  reports Report[]
+
+  @@index([status, createdAt])
+  @@map("projects")
+}
+
+model ProjectRole {
+  id          String            @id @default(uuid()) @db.Uuid
+  projectId   String            @db.Uuid
+  title       String // es. "Sviluppatore frontend"
+  description String?
+  seats       Int               @default(1) // posti totali, modificabili in corso d'opera (mai sotto i posti già occupati)
+  status      ProjectRoleStatus @default(APERTO) // CHIUSO in automatico quando i posti sono tutti occupati
+  createdAt   DateTime          @default(now()) @db.Timestamptz(3)
+
+  project      Project            @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  skills       ProjectRoleSkill[]
+  applications Application[]
+  invitations  Invitation[]
+  members      ProjectMember[]
+
+  @@index([projectId, status])
+  @@map("project_roles")
+}
+
+model ProjectRoleSkill {
+  roleId   String      @db.Uuid
+  skillId  String      @db.Uuid
+  minLevel SkillLevel?
+
+  role  ProjectRole @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  skill Skill       @relation(fields: [skillId], references: [id])
+
+  @@id([roleId, skillId])
+  @@index([skillId])
+  @@map("project_role_skills")
+}
+
+model ProjectMember {
+  id        String    @id @default(uuid()) @db.Uuid
+  projectId String    @db.Uuid
+  userId    String    @db.Uuid
+  roleId    String?   @db.Uuid // null per il proprietario fondatore
+  joinedAt  DateTime  @default(now()) @db.Timestamptz(3)
+  leftAt    DateTime? @db.Timestamptz(3) // null = membro attivo; storico per la scheda "Progetti"
+
+  project Project      @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  user    User         @relation(fields: [userId], references: [id])
+  role    ProjectRole? @relation(fields: [roleId], references: [id])
+
+  // "un solo membro attivo per persona e progetto": indice unico parziale
+  // (WHERE left_at IS NULL) da aggiungere a mano nella migrazione SQL
+  @@index([projectId, leftAt])
+  @@index([userId])
+  @@map("project_members")
+}
+
+model ProjectLog {
+  id           String           @id @default(uuid()) @db.Uuid
+  projectId    String           @db.Uuid
+  action       ProjectLogAction
+  actorId      String           @db.Uuid
+  targetUserId String?          @db.Uuid
+  reason       String? // obbligatoria (validazione) per RIMOZIONE, USCITA, PASSAGGIO_PROPRIETA, ELIMINAZIONE
+  fromStatus   ProjectStatus?
+  toStatus     ProjectStatus?
+  oldSeats     Int?
+  newSeats     Int?
+  createdAt    DateTime         @default(now()) @db.Timestamptz(3)
+
+  project    Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  actor      User    @relation("LogActor", fields: [actorId], references: [id])
+  targetUser User?   @relation("LogTarget", fields: [targetUserId], references: [id])
+
+  @@index([projectId, createdAt])
+  @@map("project_logs")
+}
+
+// ─── Candidature e inviti (RF-10, 11) ─────────────────
+
+model Application {
+  id              String        @id @default(uuid()) @db.Uuid
+  roleId          String        @db.Uuid
+  applicantId     String        @db.Uuid
+  message         String
+  status          RequestStatus @default(IN_ATTESA)
+  responseMessage String?
+  expiresAt       DateTime      @db.Timestamptz(3) // creazione + 14 giorni
+  respondedAt     DateTime?     @db.Timestamptz(3)
+  createdAt       DateTime      @default(now()) @db.Timestamptz(3)
+
+  role      ProjectRole @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  applicant User        @relation(fields: [applicantId], references: [id])
+
+  // una sola candidatura IN_ATTESA per persona e ruolo: indice unico parziale in migrazione
+  @@index([applicantId, status])
+  @@index([roleId, status])
+  @@map("applications")
+}
+
+model Invitation {
+  id              String        @id @default(uuid()) @db.Uuid
+  roleId          String        @db.Uuid
+  inviterId       String        @db.Uuid
+  inviteeId       String        @db.Uuid
+  message         String?
+  status          RequestStatus @default(IN_ATTESA)
+  responseMessage String?
+  expiresAt       DateTime      @db.Timestamptz(3)
+  respondedAt     DateTime?     @db.Timestamptz(3)
+  createdAt       DateTime      @default(now()) @db.Timestamptz(3)
+
+  role    ProjectRole @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  inviter User        @relation("Inviter", fields: [inviterId], references: [id])
+  invitee User        @relation("Invitee", fields: [inviteeId], references: [id])
+
+  // niente inviti doppi IN_ATTESA per persona e ruolo: indice unico parziale in migrazione
+  @@index([inviteeId, status])
+  @@index([inviterId, status])
+  @@index([roleId, status])
+  @@map("invitations")
+}
+
+// ─── Notifiche (RF-15) ────────────────────────────────
+
+model Notification {
+  id          String           @id @default(uuid()) @db.Uuid
+  recipientId String           @db.Uuid
+  type        NotificationType
+  // dati per comporre il testo lato frontend con vue-i18n
+  // es. { projectId, projectTitle, roleTitle, actorName, reason }
+  payload     Json
+  readAt      DateTime?        @db.Timestamptz(3)
+  createdAt   DateTime         @default(now()) @db.Timestamptz(3)
+
+  recipient User @relation(fields: [recipientId], references: [id], onDelete: Cascade)
+
+  @@index([recipientId, readAt, createdAt])
+  @@map("notifications")
+}
+
+// ─── Chat (idea 8) ────────────────────────────────────
+
+model Conversation {
+  id            String    @id @default(uuid()) @db.Uuid
+  directKey     String    @unique // "<idMinore>_<idMaggiore>": una sola chat per coppia
+  lastMessageAt DateTime? @db.Timestamptz(3) // per ordinare la lista chat
+  createdAt     DateTime  @default(now()) @db.Timestamptz(3)
+
+  participants ConversationParticipant[]
+  messages     Message[]
+
+  @@index([lastMessageAt])
+  @@map("conversations")
+}
+
+model ConversationParticipant {
+  conversationId String    @db.Uuid
+  userId         String    @db.Uuid
+  joinedAt       DateTime  @default(now()) @db.Timestamptz(3)
+  lastReadAt     DateTime? @db.Timestamptz(3) // non letti = messaggi più recenti di questa data
+  mutedAt        DateTime? @db.Timestamptz(3) // niente badge né notifiche push
+  archivedAt     DateTime? @db.Timestamptz(3) // nascosta dalla lista finché non arriva un messaggio
+
+  conversation Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([conversationId, userId])
+  @@index([userId])
+  @@map("conversation_participants")
+}
+
+model Message {
+  id             String    @id @default(uuid()) @db.Uuid
+  conversationId String    @db.Uuid
+  senderId       String    @db.Uuid
+  body           String? // max 2000 caratteri; può mancare se ci sono allegati
+  editedAt       DateTime? @db.Timestamptz(3)
+  deletedAt      DateTime? @db.Timestamptz(3) // cancellato dall'autore: "Messaggio eliminato"
+  hiddenAt       DateTime? @db.Timestamptz(3) // nascosto dalla moderazione
+  createdAt      DateTime  @default(now()) @db.Timestamptz(3)
+
+  conversation Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  sender       User                @relation(fields: [senderId], references: [id])
+  attachments  MessageAttachment[]
+  reports      Report[]
+
+  @@index([conversationId, createdAt])
+  @@map("messages")
+}
+
+model MessageAttachment {
+  id           String         @id @default(uuid()) @db.Uuid
+  messageId    String         @db.Uuid
+  kind         AttachmentKind
+  path         String // percorso nel volume Docker, nome = UUID
+  originalName String // nome mostrato e usato al download
+  mimeType     String
+  sizeBytes    Int
+  width        Int? // solo immagini, per riservare lo spazio nella bolla
+  height       Int?
+  createdAt    DateTime       @default(now()) @db.Timestamptz(3)
+
+  message Message @relation(fields: [messageId], references: [id], onDelete: Cascade)
+
+  @@index([messageId])
+  @@map("message_attachments")
+}
+
+// ─── Segnalazioni e moderazione (RF-16) ───────────────
+
+model Report {
+  id             String       @id @default(uuid()) @db.Uuid
+  reporterId     String       @db.Uuid
+  targetType     ReportTarget
+  // uno solo dei tre è valorizzato, coerente con targetType (CHECK in migrazione)
+  projectId      String?      @db.Uuid
+  reportedUserId String?      @db.Uuid
+  proofId        String?      @db.Uuid
+  messageId      String?      @db.Uuid
+  reason         String
+  status         ReportStatus @default(APERTA)
+  handledById    String?      @db.Uuid
+  handledAt      DateTime?    @db.Timestamptz(3)
+  resolutionNote String?
+  createdAt      DateTime     @default(now()) @db.Timestamptz(3)
+
+  reporter     User        @relation("Reporter", fields: [reporterId], references: [id])
+  project      Project?    @relation(fields: [projectId], references: [id])
+  reportedUser User?       @relation("ReportedUser", fields: [reportedUserId], references: [id])
+  proof        SkillProof? @relation(fields: [proofId], references: [id])
+  message      Message?    @relation(fields: [messageId], references: [id])
+  handledBy    User?       @relation("ReportHandler", fields: [handledById], references: [id])
+
+  @@index([status, createdAt])
+  @@map("reports")
+}
+
+model AdminAuditLog {
+  id         String      @id @default(uuid()) @db.Uuid
+  adminId    String      @db.Uuid
+  action     AdminAction
+  targetType String // "user", "skill", "report", "project", "domain"…
+  targetId   String      @db.Uuid
+  reason     String?
+  details    Json?
+  createdAt  DateTime    @default(now()) @db.Timestamptz(3)
+
+  admin User @relation(fields: [adminId], references: [id])
+
+  @@index([targetType, targetId])
+  @@index([createdAt])
+  @@map("admin_audit_logs")
+}

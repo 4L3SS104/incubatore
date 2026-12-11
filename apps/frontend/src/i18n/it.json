@@ -1,0 +1,30 @@
+{
+  "app": {
+    "name": "nido",
+    "tagline": "Dove le idee dei progetti nascono e crescono"
+  },
+  "nav": {
+    "home": "Home",
+    "explore": "Esplora",
+    "newProject": "Nuovo progetto",
+    "chat": "Chat",
+    "profile": "Profilo",
+    "inbox": "Casella",
+    "admin": "Area admin",
+    "logout": "Esci"
+  },
+  "auth": {
+    "login": "Accedi",
+    "register": "Registrati",
+    "email": "Email",
+    "password": "Password"
+  },
+  "home": {
+    "empty": "Il nido è ancora vuoto: crea il primo progetto"
+  },
+  "common": {
+    "todo": "Pagina in costruzione: {page}",
+    "notFound": "Pagina non trovata",
+    "backHome": "Torna alla home"
+  }
+}

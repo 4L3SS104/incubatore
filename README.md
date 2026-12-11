@@ -1,0 +1,93 @@
+# Nido
+
+**Nido** è la piattaforma dell'Incubatore ITS: studenti e docenti si trovano per competenze e formano team attorno a progetti e start-up. È uno spazio chiuso, riservato alla scuola.
+
+Project Work di Laboratorio 5, ITS INCOM · Testi & Russo · Licenza [AGPL-3.0](#licenza)
+
+## Avvio rapido (Docker)
+
+Serve solo Docker con Docker Compose.
+
+```bash
+cp .env.example .env          # poi cambiate password e segreti JWT
+docker compose up --build
+```
+
+| Cosa | Indirizzo |
+|---|---|
+| App | http://localhost:8080 |
+| Documentazione API (OpenAPI / Swagger) | http://localhost:8080/api/docs |
+| Email di prova (Mailpit) | http://localhost:8025 |
+
+All'avvio il backend applica le migrazioni e lancia il seed (idempotente: si può riavviare senza duplicare dati).
+
+### Account demo
+
+| Ruolo | Email | Password |
+|---|---|---|
+| Amministratore | `admin@itsincom.it` | `Admin123!` |
+| Docente | `docente@itsincom.it` | `Demo123!` |
+| Studente | `studente@studenti.itsincom.it` | `Demo123!` |
+| Studente | `studente2@studenti.itsincom.it` | `Demo123!` |
+
+Le password si cambiano in `.env` (`SEED_ADMIN_PASSWORD`, `SEED_DEMO_PASSWORD`). In produzione mettete `SEED_DEMO=false`: il seed crea solo admin, domini ammessi e cataloghi.
+
+## Sviluppo in locale
+
+Requisiti: Node 22 (`.nvmrc`), pnpm 10 (`corepack enable`), PostgreSQL 16 (anche solo il servizio `db` di Docker).
+
+```bash
+pnpm install
+docker compose up -d db                      # solo il database
+cp .env.example apps/backend/.env            # DATABASE_URL con host localhost, UPLOAD_DIR=./uploads
+pnpm db:migrate                              # migrazioni
+pnpm db:seed                                 # admin + dati demo
+pnpm dev                                     # backend :3000 + frontend :5173 (proxy /api)
+```
+
+| Comando | Cosa fa |
+|---|---|
+| `pnpm lint` | ESLint su tutto il monorepo |
+| `pnpm build` | type check + build di frontend e backend |
+| `pnpm test` | test unitari (Vitest) |
+| `pnpm e2e` | test end-to-end Playwright (con l'app avviata su :8080) |
+
+## Struttura
+
+```
+apps/
+  backend/     NestJS + Prisma (API REST su /api, WebSocket della chat su /chat)
+    prisma/    schema, migrazioni, seed
+  frontend/    Vue 3 + Vite + PrimeVue + Vue Router + Pinia + vue-i18n
+e2e/           Playwright: registrazione → approvazione → progetto → candidatura → accettazione
+docs/adr/      decisioni architetturali (una per scelta)
+```
+
+## Scelte tecniche
+
+Ogni scelta è motivata in un ADR in [`docs/adr`](docs/adr):
+
+| Area | Scelta |
+|---|---|
+| Repository | monorepo pnpm (frontend + backend + e2e) |
+| Frontend | Vue 3, Vite, TypeScript, PrimeVue, vue-i18n (testi in italiano separati dal codice) |
+| Backend | NestJS, OpenAPI con `@nestjs/swagger`, WebSocket (Socket.IO) per la chat |
+| Database | PostgreSQL 16 con Prisma; ID UUID, date `timestamptz` esposte in UTC ISO 8601 |
+| Autenticazione | JWT: access token 15 min in memoria, refresh token 7 giorni in cookie httpOnly, ruotato e salvato come hash; password con argon2 |
+| File e immagini | volume Docker `uploads`; nel DB solo il percorso relativo; allegati della chat scaricabili solo dai partecipanti |
+| Test | Vitest (unitari) e Playwright (E2E); CI su GitHub Actions (lint, build, test, E2E) |
+
+## Uso dell'intelligenza artificiale
+
+> Dichiarazione richiesta dal regolamento del Project Work. **Da completare e tenere aggiornata.**
+
+Nel progetto abbiamo usato strumenti di IA generativa come supporto, sempre con revisione umana:
+
+- **Claude (Anthropic)**: discussione delle idee e dei requisiti, bozza del modello dati e della matrice dei permessi, setup iniziale del repository (struttura del monorepo, Docker Compose, CI, seed, scheletro dei test E2E).
+- _Altri strumenti usati (es. Copilot, generatori di immagini): …_
+
+Tutto il codice generato è stato letto, verificato e, dove serviva, modificato da noi. Le scelte di progetto e la responsabilità del risultato sono nostre.
+
+## Licenza
+
+Distribuito con licenza **GNU Affero General Public License v3.0** (AGPL-3.0-only): chi offre una versione modificata come servizio online deve renderne disponibile il codice sorgente. Il testo completo è nel file [`LICENSE`](LICENSE).

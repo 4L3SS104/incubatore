@@ -1,0 +1,11 @@
+node_modules/
+dist/
+coverage/
+.env
+*.local
+uploads/
+!apps/backend/uploads/.gitkeep
+playwright-report/
+test-results/
+.DS_Store
+*.log
