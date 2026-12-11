@@ -27,4 +27,4 @@ Mobile 375×812, desktop 1440×960. Le schermate mobili lunghe sono tagliate all
 
 Stesse schermate in `notte/` (modalità scura).
 
-> Le immagini PNG vanno messe in `chiaro/` e `notte/` con i nomi della tabella.
+> Per ora c'è solo la **modalità notte** (`notte/`), ritagliata dall'esportazione della pagina intera (`notte/pagina-intera-notte.png`). La versione chiara va aggiunta in `chiaro/` con gli stessi nomi.
