@@ -1,4 +1,4 @@
-import { ForbiddenException, INestApplication } from '@nestjs/common';
+import { ForbiddenException, INestApplication, UnauthorizedException } from '@nestjs/common';
 import { APP_GUARD } from '@nestjs/core';
 import { JwtService } from '@nestjs/jwt';
 import { Test } from '@nestjs/testing';
@@ -29,9 +29,24 @@ const fakeAuth = {
   async issueTokens() {
     return { accessToken: 'access-di-prova', refreshToken: 'refresh-di-prova' };
   },
+  refreshCalls: [] as string[],
+  async refresh(token: string) {
+    this.refreshCalls.push(token);
+    if (this.error) throw this.error;
+    return { accessToken: 'access-nuovo', refreshToken: 'refresh-nuovo' };
+  },
+  logoutCalls: [] as (string | undefined)[],
+  async logout(token: string | undefined) {
+    this.logoutCalls.push(token);
+  },
 };
 
-describe('AuthController · POST /api/auth/login', () => {
+/** Restituisce l'header Set-Cookie del refresh token, se la risposta ne ha uno. */
+function refreshCookieOf(res: request.Response) {
+  return ([] as string[]).concat(res.headers['set-cookie'] ?? []).find((c) => c.startsWith('refresh_token='));
+}
+
+describe('AuthController', () => {
   let app: INestApplication;
 
   beforeAll(async () => {
@@ -53,6 +68,8 @@ describe('AuthController · POST /api/auth/login', () => {
 
   beforeEach(() => {
     fakeAuth.calls = [];
+    fakeAuth.refreshCalls = [];
+    fakeAuth.logoutCalls = [];
     fakeAuth.error = null;
   });
 
@@ -67,7 +84,7 @@ describe('AuthController · POST /api/auth/login', () => {
 
   it('mette il refresh token in un cookie httpOnly, Secure, SameSite=Strict, path /api/auth, 7 giorni', async () => {
     const res = await login({ email: 'mario@itsincom.it', password: 'Password123!' }).expect(200);
-    const cookie = ([] as string[]).concat(res.headers['set-cookie'] ?? []).find((c) => c.startsWith('refresh_token='));
+    const cookie = refreshCookieOf(res);
 
     expect(cookie).toBeDefined();
     expect(cookie).toContain('refresh_token=refresh-di-prova');
@@ -98,5 +115,57 @@ describe('AuthController · POST /api/auth/login', () => {
     const res = await login({ email: 'mario@itsincom.it', password: 'Password123!' }).expect(403);
     expect(res.body).toEqual({ code: 'ACCOUNT_SOSPESO', reason: 'Spam' });
     expect(res.headers['set-cookie']).toBeUndefined();
+  });
+
+  describe('POST /api/auth/refresh', () => {
+    const refresh = (cookie?: string) => {
+      const req = request(app.getHttpServer()).post('/api/auth/refresh');
+      return cookie ? req.set('Cookie', cookie) : req;
+    };
+
+    it('con il cookie: 200 con un nuovo access token e un nuovo cookie (rotazione)', async () => {
+      const res = await refresh('refresh_token=vecchio').expect(200);
+      expect(res.body).toEqual({ accessToken: 'access-nuovo' });
+      expect(fakeAuth.refreshCalls).toEqual(['vecchio']);
+      const cookie = refreshCookieOf(res);
+      expect(cookie).toContain('refresh_token=refresh-nuovo');
+      expect(cookie).toContain('HttpOnly');
+      expect(cookie).toContain('Path=/api/auth');
+    });
+
+    it('senza cookie: 401 REFRESH_NON_VALIDO senza chiamare il servizio', async () => {
+      const res = await refresh().expect(401);
+      expect(res.body).toEqual({ code: 'REFRESH_NON_VALIDO' });
+      expect(fakeAuth.refreshCalls).toHaveLength(0);
+    });
+
+    it('token rifiutato dal servizio: 401 e il cookie viene cancellato', async () => {
+      fakeAuth.error = new UnauthorizedException({ code: 'REFRESH_NON_VALIDO' });
+      const res = await refresh('refresh_token=rubato').expect(401);
+      expect(res.body).toEqual({ code: 'REFRESH_NON_VALIDO' });
+      const cookie = refreshCookieOf(res);
+      expect(cookie).toMatch(/^refresh_token=;/);
+      expect(cookie).toContain('Expires=Thu, 01 Jan 1970');
+      expect(cookie).toContain('Path=/api/auth');
+    });
+  });
+
+  describe('POST /api/auth/logout', () => {
+    it('con il cookie: 204, revoca il token e cancella il cookie', async () => {
+      const res = await request(app.getHttpServer())
+        .post('/api/auth/logout')
+        .set('Cookie', 'refresh_token=sessione-pc')
+        .expect(204);
+      expect(fakeAuth.logoutCalls).toEqual(['sessione-pc']);
+      const cookie = refreshCookieOf(res);
+      expect(cookie).toMatch(/^refresh_token=;/);
+      expect(cookie).toContain('Expires=Thu, 01 Jan 1970');
+      expect(cookie).toContain('Path=/api/auth');
+    });
+
+    it('senza cookie: 204 lo stesso (il logout riesce sempre)', async () => {
+      await request(app.getHttpServer()).post('/api/auth/logout').expect(204);
+      expect(fakeAuth.logoutCalls).toEqual([undefined]);
+    });
   });
 });
