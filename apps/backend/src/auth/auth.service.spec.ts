@@ -59,8 +59,9 @@ function makeService(users: User[]) {
   const savedTokens: SavedRefreshToken[] = [];
   const prisma = {
     user: {
-      findUnique: async ({ where }: { where: { email: string } }) =>
-        users.find((u) => u.email === where.email) ?? null,
+      // Cerca per email (login) o per id (me).
+      findUnique: async ({ where }: { where: { email?: string; id?: string } }) =>
+        users.find((u) => (where.id ? u.id === where.id : u.email === where.email)) ?? null,
     },
     refreshToken: {
       create: async ({ data }: { data: Pick<SavedRefreshToken, 'userId' | 'tokenHash' | 'expiresAt'> }) => {
@@ -313,5 +314,34 @@ describe('AuthService.logout', () => {
     await expect(service.logout(refreshToken)).resolves.toBeUndefined();
     await expect(service.logout(undefined)).resolves.toBeUndefined();
     expect(service.savedTokens[0].revokedAt).toBe(firstRevokedAt); // la data del primo logout non cambia
+  });
+});
+
+describe('AuthService.getMe', () => {
+  it('restituisce solo i dati che servono al frontend, mai l\'hash della password', async () => {
+    const onboardingDoneAt = new Date('2026-12-02T08:30:00Z');
+    const user = makeUser({ role: 'DOCENTE', onboardingDoneAt });
+
+    const me = await makeService([user]).getMe(user.id);
+
+    expect(me).toEqual({
+      id: user.id,
+      email: user.email,
+      firstName: 'Mario',
+      lastName: 'Rossi',
+      role: 'DOCENTE',
+      status: 'ATTIVO',
+      onboardingDoneAt,
+    });
+  });
+
+  it('onboarding non fatto: onboardingDoneAt è null (il frontend manda all\'onboarding)', async () => {
+    const user = makeUser();
+    expect((await makeService([user]).getMe(user.id)).onboardingDoneAt).toBeNull();
+  });
+
+  it('utente non trovato (es. cancellato nel frattempo): 401 NON_AUTENTICATO', async () => {
+    const err = await catchHttpError(() => makeService([]).getMe('id-inesistente'));
+    expect(err).toEqual({ status: 401, body: { code: 'NON_AUTENTICATO' } });
   });
 });

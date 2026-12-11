@@ -39,6 +39,19 @@ const fakeAuth = {
   async logout(token: string | undefined) {
     this.logoutCalls.push(token);
   },
+  meCalls: [] as string[],
+  async getMe(userId: string) {
+    this.meCalls.push(userId);
+    return {
+      id: userId,
+      email: 'mario@itsincom.it',
+      firstName: 'Mario',
+      lastName: 'Rossi',
+      role: 'STUDENTE',
+      status: 'ATTIVO',
+      onboardingDoneAt: new Date('2026-12-02T08:30:00Z'),
+    };
+  },
 };
 
 /** Restituisce l'header Set-Cookie del refresh token, se la risposta ne ha uno. */
@@ -58,7 +71,16 @@ describe('AuthController', () => {
         { provide: APP_GUARD, useClass: JwtAuthGuard },
         { provide: JwtService, useValue: new JwtService() },
         { provide: APP_CONFIG, useValue: config },
-        { provide: PrismaService, useValue: {} },
+        // La guard globale cerca l'utente del token: ne basta uno ATTIVO.
+        {
+          provide: PrismaService,
+          useValue: {
+            user: {
+              findUnique: async ({ where }: { where: { id: string } }) =>
+                where.id === 'u-1' ? { id: 'u-1', email: 'mario@itsincom.it', role: 'STUDENTE', status: 'ATTIVO' } : null,
+            },
+          },
+        },
       ],
     }).compile();
     app = moduleRef.createNestApplication();
@@ -70,6 +92,7 @@ describe('AuthController', () => {
     fakeAuth.calls = [];
     fakeAuth.refreshCalls = [];
     fakeAuth.logoutCalls = [];
+    fakeAuth.meCalls = [];
     fakeAuth.error = null;
   });
 
@@ -166,6 +189,25 @@ describe('AuthController', () => {
     it('senza cookie: 204 lo stesso (il logout riesce sempre)', async () => {
       await request(app.getHttpServer()).post('/api/auth/logout').expect(204);
       expect(fakeAuth.logoutCalls).toEqual([undefined]);
+    });
+  });
+
+  describe('GET /api/auth/me', () => {
+    it('senza token: 401 (rotta protetta)', async () => {
+      await request(app.getHttpServer()).get('/api/auth/me').expect(401);
+      expect(fakeAuth.meCalls).toHaveLength(0);
+    });
+
+    it('con il token: 200 con l\'utente del token e le date in ISO 8601 UTC', async () => {
+      const token = await new JwtService().signAsync({ sub: 'u-1' }, { secret: config.jwtAccessSecret });
+      const res = await request(app.getHttpServer())
+        .get('/api/auth/me')
+        .set('Authorization', `Bearer ${token}`)
+        .expect(200);
+
+      expect(fakeAuth.meCalls).toEqual(['u-1']);
+      expect(res.body).toMatchObject({ id: 'u-1', role: 'STUDENTE', status: 'ATTIVO' });
+      expect(res.body.onboardingDoneAt).toBe('2026-12-02T08:30:00.000Z');
     });
   });
 });
