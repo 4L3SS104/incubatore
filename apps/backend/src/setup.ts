@@ -1,11 +1,13 @@
 import { INestApplication, ValidationPipe } from '@nestjs/common';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
+import cookieParser from 'cookie-parser';
 import { loadConfig } from './config/env.js';
 
-/** Configurazione comune ad avvio e test: prefisso /api, validazione DTO, CORS, OpenAPI. */
+/** Configurazione comune ad avvio e test: prefisso /api, cookie, validazione DTO, CORS, OpenAPI. */
 export function setupApp(app: INestApplication) {
   const config = loadConfig();
   app.setGlobalPrefix('api');
+  app.use(cookieParser()); // legge l'header Cookie e lo mette in `req.cookies`
   app.enableCors({ origin: config.corsOrigin, credentials: true });
   app.useGlobalPipes(new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true, transform: true }));
 
