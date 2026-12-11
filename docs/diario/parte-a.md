@@ -71,6 +71,7 @@ Branch: `feat/rf-04-login` (pubblicato su GitHub l'11/12 con `git push -u origin
 9. Limite ai tentativi di login (throttler). **Fatto.**
 10. Frontend, diviso in cinque:
     - 10a. Client API (`api/client.ts`). **Fatto.**
+    - *(11/12: prima del 10b, allineamento con RF-01 di Russo, vedi sezione dedicata.)*
     - 10b. Store `auth` (login, logout, refresh all'avvio, `me`). *Prossimo.*
     - 10c. Guard del router (ospiti, loggati, ruoli, onboarding, admin → `/admin`).
     - 10d. Pagina di login.
@@ -430,13 +431,85 @@ File: `apps/frontend/src/api/client.ts`, `apps/frontend/src/api/client.spec.ts`.
 - **Perché `credentials: 'include'`**: senza, il browser non manderebbe il cookie `refresh_token`.
 - **Test con `fetch` finto**: `vi.stubGlobal('fetch', …)` sostituisce `fetch` con una funzione che restituisce risposte preparate; `vi.spyOn(store, 'refresh')` sostituisce il refresh dello store. Così il client si prova senza backend.
 
-**Test (11):** URL, Bearer e cookie; niente Authorization senza token; 204 → undefined; 401 → refresh e ripetizione con il token nuovo; refresh fallito → 401 senza ripetere; niente secondo refresh (no ciclo infinito); niente refresh su `/auth/login`; errore `{ code, reason }`; errori di validazione con più codici; risposta non JSON → `ERRORE_SCONOSCIUTO`; rete assente → `RETE_NON_DISPONIBILE`.
+**Test (11):** URL, Bearer e cookie; niente Authorization senza token; 204 → undefined; 401 → refresh e ripetizione con il token nuovo; refresh fallito → 401 senza ripetere; niente secondo refresh (no ciclo infinito); niente refresh su `/auth/login`; errore `{ code, reason }`; errori di validazione con più codici; risposta non JSON → `ERRORE_SCONOSCIUTO` (poi `UNKNOWN_ERROR`); rete assente → `RETE_NON_DISPONIBILE` (poi `NETWORK_ERROR`).
+
+### Allineamento con la parte B (RF-01 di Russo) · 11/12
+
+**Cosa abbiamo trovato con `git fetch`:** Russo ha finito **RF-01** (registrazione, verifica email, `MailModule`, pagine Registrati e Verifica email) e l'ha unito con la PR #4 **direttamente in `main`**, non in `develop` come chiede `CLAUDE.md`. Quindi `develop` non ha RF-01. → **Da dire a Russo** (vedi punti aperti).
+
+Lui e io avevamo toccato **gli stessi file** (`auth.service.ts`, `auth.controller.ts`, `auth.module.ts`, `auth.service.spec.ts`, `env.ts`, `app.module.ts`, `client.ts`, `package.json`, `pnpm-lock.yaml`): lui per la registrazione, io per il login. Git non può decidere da solo come unirli: sono **conflitti** da risolvere a mano.
+
+**Tre punti in cui eravamo in disaccordo, e cosa abbiamo deciso:**
+
+| Punto | Russo | Noi | Decisione |
+|---|---|---|---|
+| Formato degli errori | `{ statusCode, code, message }` con `apiError()`, codici in inglese | `{ code, reason }`, codici in italiano | **Quello di Russo** (già in `main`; `CLAUDE.md`: nomi nel codice in inglese). `apiError()` ha in più un `reason` facoltativo |
+| Regola della password | lettera + numero + speciale | maiuscola + numero + simbolo | **La nostra**, scritta con le regex Unicode di Russo |
+| Rotte di registrazione | senza `@Public()` (quando le ha scritte la guard globale non c'era) | guard globale attiva | **`@Public()` obbligatorio**, altrimenti nessuno potrebbe registrarsi |
+
+#### Passo 1 · Merge di `origin/main` nel branch
+
+Commit: `3ae30d5` (commit di merge).
+
+- `git merge --no-ff --no-commit origin/main` → 8 file in conflitto.
+- **`package.json`**: tenute le dipendenze di entrambi (`cookie-parser`, `@nestjs/throttler`, `nodemailer`). **`pnpm-lock.yaml`**: presa la versione di `main` e rigenerata con `corepack pnpm install` (un lockfile non si unisce a mano).
+- **`app.module.ts`**: tutti i moduli (`AppConfigModule`, `MailModule`, `CatalogModule`, …).
+- **`auth.module.ts`**: la nostra versione (guard globali, throttler); `MailService` arriva da `MailModule`, che è `@Global()`.
+- **`auth.service.ts`**: una sola classe con **due sezioni** (`RF-01 · Registrazione` di Russo e `RF-04 · Login` nostra). Il costruttore ora riceve `prisma, jwt, config, mail`.
+- **`auth.controller.ts`**: le sue 3 rotte (`register`, `verify-email`, `resend-verification`) + le nostre, con **`@Public()` aggiunto alle sue**.
+- **Spec separati**: `auth.service.spec.ts` (nostro, liste in memoria) e `auth.service.register.spec.ts` (suo, `vi.fn()`); nel suo ho cambiato solo la riga del costruttore. Due stili diversi nello stesso file avrebbero confuso.
+- **`test/auth.e2e.spec.ts`** (suo): aggiunti `ThrottlerModule` e la **guard globale**, così il test dimostra che le rotte di registrazione funzionano senza token.
+- **`client.ts`** del frontend: tenuta la nostra versione, che legge già il `code` come la sua; le sue pagine (`RegisterPage`, `VerifyEmailPage`) usano `err.code` e funzionano uguale.
+
+**Prova dal vivo:** registrazione senza token → 201 e email in Mailpit; login dell'utente appena registrato → `EMAIL_NOT_VERIFIED`: RF-01 e RF-04 lavorano insieme.
+
+#### Passo 2 · Codici di errore in inglese con `apiError()`
+
+Commit: `d2de103` (test rosso), `634654d` (codice).
+
+| Prima | Dopo |
+|---|---|
+| `CREDENZIALI_ERRATE` | `INVALID_CREDENTIALS` |
+| `ACCOUNT_RIFIUTATO` / `ACCOUNT_SOSPESO` / `ACCOUNT_IN_ATTESA` | `ACCOUNT_REJECTED` / `ACCOUNT_SUSPENDED` / `ACCOUNT_PENDING` |
+| `EMAIL_NON_VERIFICATA` | `EMAIL_NOT_VERIFIED` |
+| `REFRESH_NON_VALIDO` | `REFRESH_TOKEN_INVALID` |
+| `NON_AUTENTICATO` / `PERMESSO_NEGATO` | `UNAUTHENTICATED` / `FORBIDDEN` |
+| `PASSWORD_ATTUALE_ERRATA` | `CURRENT_PASSWORD_WRONG` |
+| `TROPPI_TENTATIVI` | `TOO_MANY_ATTEMPTS` |
+| `PASSWORD_DEBOLE` / `PASSWORD_TROPPO_LUNGA` | `PASSWORD_TOO_WEAK` / `PASSWORD_TOO_LONG` |
+| `ERRORE_SCONOSCIUTO` / `RETE_NON_DISPONIBILE` (frontend) | `UNKNOWN_ERROR` / `NETWORK_ERROR` |
+
+- Ogni errore ora si crea con `apiError(HttpStatus.X, 'CODICE', 'messaggio in italiano', reason?)` e risponde `{ statusCode, code, message, reason? }`. Il `message` serve a chi legge l'API (Swagger, log); **all'utente si mostra sempre il testo di `it.json`** cercato con il `code`.
+- Il test helper `catchHttpError` controlla anche che `statusCode` e `message` ci siano sempre.
+- Le **regole restano le stesse**: è cambiato solo il nome dei codici e il formato. Per questo il commit è un `refactor`.
+- Prova dal vivo: `{"statusCode":401,"code":"INVALID_CREDENTIALS","message":"Email o password non corrette"}`.
+
+#### Passo 3 · Una sola regola della password
+
+Commit: `2e5d257` (test rosso), `49d17f3` (codice).
+
+- **`@PasswordRules()` riscritta** con `MinLength`, `MaxLength` e tre `Matches` con regex **Unicode**:
+  - `\p{Lu}` = una lettera **maiuscola** (anche accentata: `È`);
+  - `\p{N}` = un **numero**;
+  - `[^\p{L}\p{N}\s]` = un carattere **speciale**: né lettera, né numero, né spazio (es. `! ? # @ . _ - €`).
+- **Perché non più `IsStrongPassword`**: riconosce come maiuscole solo `A–Z` (per lei `È` non lo è) e considera lo **spazio** un simbolo. Il form nel browser invece usa le regex Unicode: browser e server avrebbero potuto dare risposte diverse sulla stessa password. Ora usano **le stesse regex**.
+- **`RegisterDto`** (Russo) usa `@PasswordRules()` al posto delle sue regole.
+- **`register-form.ts`** (form nel browser, Russo): `\p{L}` → `\p{Lu}` (da "una lettera" a "una maiuscola").
+- **`it.json`**: testo del suggerimento e dell'errore aggiornati ("con una maiuscola, …").
+- **`docs/rf/RF-01-registrazione.md`**: regola aggiornata e indicato dove è scritta.
+
+**Prova dal vivo:** `prova123!` (senza maiuscola) → 400 `PASSWORD_TOO_WEAK`; `Èlite2026_` → 201.
+
+**Imprevisto utile da sapere:** con `curl` da Git Bash su Windows, `Èlite2026_` veniva rifiutata. Abbiamo controllato passo per passo: la regola dentro il container accetta la password; la stessa richiesta fatta con Node (`fetch`), sia diretta al backend sia attraverso nginx, risponde 201. Quindi l'app è giusta: è `curl` su Windows che rovina i caratteri accentati. **Per provare l'API con lettere accentate usare Node, Swagger (`/api/docs`) o il browser, non `curl` da Git Bash.**
 
 ---
 
 ## Punti aperti
 
-- [x] Correggere l'ADR-005: path del cookie `/api/auth` (non `/api/auth/refresh`). Fatto (commit "docs(rf-04): ADR-005 …").
-- [ ] RF-04 giro 8 (password dimenticata e reset) **rimandato**: aspetta il `MailModule` di RF-01 (Russo). Chiedergli quando è pronto. Il reset dovrà usare `@PasswordRules()` e chiudere tutte le sessioni (`revokeAllSessions`).
-- [ ] Dire a Russo: per la password della registrazione (RF-01) usare `@PasswordRules()` da `apps/backend/src/auth/password.rules.ts` (8 caratteri, maiuscola, numero, simbolo).
+- [x] Correggere l'ADR-005: path del cookie `/api/auth` (non `/api/auth/refresh`). Fatto (commit `7c273b3`).
+- [ ] **Giro 8** (password dimenticata e reset): ora il `MailModule` c'è, si può fare. Il reset dovrà usare `@PasswordRules()` e chiudere tutte le sessioni (`revokeAllSessions`); per il token monouso riusare `createOneTimeToken` di `auth/tokens.ts` (Russo).
+- [ ] **Dire a Russo**:
+  - la PR #4 è andata in `main` invece che in `develop`: serve una PR `main` → `develop` (o la apriamo noi) e le prossime vanno su `develop`;
+  - nel nostro branch: codici di errore suoi (inglese, `apiError()`) adottati anche per RF-04; regola password comune in `auth/password.rules.ts` (**ora serve la maiuscola**) usata anche da `RegisterDto` e dal suo `register-form.ts`; `@Public()` aggiunto alle sue rotte; il suo spec del servizio ora si chiama `auth.service.register.spec.ts`;
+  - le sue rotte future vanno chiuse di default (guard globale): per aprirne una serve `@Public()`.
 - [ ] In sviluppo locale (`pnpm dev`) Mailpit non espone la porta SMTP 1025 sul PC: servirà aggiungerla all'override quando useremo le email.
