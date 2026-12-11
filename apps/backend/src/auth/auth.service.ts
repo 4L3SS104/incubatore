@@ -58,13 +58,62 @@ export class AuthService {
    * Del refresh token il DB conserva solo l'hash (ADR-005).
    */
   async issueTokens(user: Pick<User, 'id' | 'role'>): Promise<AuthTokens> {
+    const { tokens } = await this.createTokens(user);
+    return tokens;
+  }
+
+  /**
+   * Scambia un refresh token valido con una coppia nuova (rotazione, ADR-005).
+   * Il vecchio token viene revocato e collegato al nuovo con `replacedById`.
+   */
+  async refresh(refreshToken: string): Promise<AuthTokens> {
+    const record = await this.prisma.refreshToken.findUnique({
+      where: { tokenHash: this.hashRefreshToken(refreshToken) },
+      include: { user: true },
+    });
+    if (!record) throw this.invalidRefresh();
+
+    // Già ruotato e usato di nuovo: qualcuno ha una copia del token.
+    // Revochiamo tutte le sessioni dell'utente, che dovrà rifare il login.
+    if (record.replacedById) {
+      await this.revokeAllSessions(record.userId);
+      throw this.invalidRefresh();
+    }
+
+    if (record.revokedAt || record.expiresAt <= new Date() || record.user.status !== 'ATTIVO') {
+      throw this.invalidRefresh();
+    }
+
+    const { tokens, refreshTokenId } = await this.createTokens(record.user);
+    await this.prisma.refreshToken.update({
+      where: { id: record.id },
+      data: { revokedAt: new Date(), replacedById: refreshTokenId },
+    });
+    return tokens;
+  }
+
+  /** Revoca tutti i refresh token ancora attivi dell'utente (tutte le sessioni). */
+  private async revokeAllSessions(userId: string) {
+    await this.prisma.refreshToken.updateMany({
+      where: { userId, revokedAt: null },
+      data: { revokedAt: new Date() },
+    });
+  }
+
+  /** Un solo errore per ogni refresh rifiutato: il frontend in ogni caso rimanda al login. */
+  private invalidRefresh() {
+    return new UnauthorizedException({ code: 'REFRESH_NON_VALIDO' });
+  }
+
+  /** Crea i due token e restituisce anche l'id del refresh token salvato (serve alla rotazione). */
+  private async createTokens(user: Pick<User, 'id' | 'role'>) {
     const accessToken = await this.jwt.signAsync(
       { sub: user.id, role: user.role },
       { secret: this.config.jwtAccessSecret, expiresIn: ACCESS_TOKEN_TTL },
     );
 
     const refreshToken = randomBytes(32).toString('base64url');
-    await this.prisma.refreshToken.create({
+    const saved = await this.prisma.refreshToken.create({
       data: {
         userId: user.id,
         tokenHash: this.hashRefreshToken(refreshToken),
@@ -72,7 +121,7 @@ export class AuthService {
       },
     });
 
-    return { accessToken, refreshToken };
+    return { tokens: { accessToken, refreshToken }, refreshTokenId: saved.id };
   }
 
   /**
