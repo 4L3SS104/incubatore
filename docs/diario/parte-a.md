@@ -405,7 +405,7 @@ File: `auth/login-throttler.guard.ts`, `auth/login-throttler.guard.spec.ts`, `au
 
 ## Punti aperti
 
-- [ ] Correggere l'ADR-005: path del cookie `/api/auth` (non `/api/auth/refresh`).
+- [x] Correggere l'ADR-005: path del cookie `/api/auth` (non `/api/auth/refresh`). Fatto (commit "docs(rf-04): ADR-005 …").
 - [ ] RF-04 giro 8 (password dimenticata e reset) **rimandato**: aspetta il `MailModule` di RF-01 (Russo). Chiedergli quando è pronto. Il reset dovrà usare `@PasswordRules()` e chiudere tutte le sessioni (`revokeAllSessions`).
 - [ ] Dire a Russo: per la password della registrazione (RF-01) usare `@PasswordRules()` da `apps/backend/src/auth/password.rules.ts` (8 caratteri, maiuscola, numero, simbolo).
 - [ ] In sviluppo locale (`pnpm dev`) Mailpit non espone la porta SMTP 1025 sul PC: servirà aggiungerla all'override quando useremo le email.
