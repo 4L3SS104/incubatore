@@ -10,6 +10,7 @@ import { RolesGuard } from './roles.guard.js';
 
 @Module({
   // I segreti si passano a ogni firma/verifica (da APP_CONFIG), quindi qui nessuna opzione.
+  // MailService (registrazione, RF-01) arriva da MailModule, che è globale.
   imports: [JwtModule.register({}), ThrottlerModule.forRoot([loginThrottlerOptions])],
   controllers: [AuthController],
   providers: [

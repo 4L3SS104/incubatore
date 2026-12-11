@@ -4,6 +4,7 @@ import type { User } from '@prisma/client';
 import * as argon2 from 'argon2';
 import { beforeAll, describe, expect, it } from 'vitest';
 import type { AppConfig } from '../config/env.js';
+import type { MailService } from '../mail/mail.service.js';
 import type { PrismaService } from '../prisma/prisma.service.js';
 import { AuthService } from './auth.service.js';
 
@@ -99,7 +100,8 @@ function makeService(users: User[]) {
     },
   } as unknown as PrismaService;
   const jwt = new JwtService({ secret: config.jwtAccessSecret });
-  return Object.assign(new AuthService(prisma, jwt, config), { savedTokens });
+  // MailService serve solo alla registrazione (RF-01, altro spec): qui un oggetto vuoto.
+  return Object.assign(new AuthService(prisma, jwt, config, {} as MailService), { savedTokens });
 }
 
 /** Esegue la funzione e restituisce l'errore HTTP lanciato (stato + corpo). */
@@ -207,7 +209,7 @@ describe('AuthService.issueTokens', () => {
 
   it('l\'hash dipende dal segreto: senza JWT_REFRESH_SECRET non si può ricalcolare', () => {
     const service = makeService([]);
-    const other = new AuthService({} as PrismaService, new JwtService(), { ...config, jwtRefreshSecret: 'altro' });
+    const other = new AuthService({} as PrismaService, new JwtService(), { ...config, jwtRefreshSecret: 'altro' }, {} as MailService);
     expect(service.hashRefreshToken('abc')).not.toBe(other.hashRefreshToken('abc'));
   });
 });
