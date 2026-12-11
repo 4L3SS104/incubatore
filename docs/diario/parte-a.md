@@ -54,8 +54,8 @@ Branch: `feat/rf-04-login`. Documento: `docs/rf/RF-04-login-logout-password.md`.
 
 1. `validateLogin`: credenziali e stato dell'account. **Fatto.**
 2. `issueTokens`: access JWT + refresh token salvato come hash. **Fatto.**
-3. `refresh`: rotazione del refresh token, riuso = furto. *In corso.*
-4. Logout.
+3. `refresh`: rotazione del refresh token, riuso = furto. **Fatto.**
+4. Logout. *Prossimo.*
 5. Guard: `JwtAuthGuard`, `@Public()`, `@Roles()`, `@CurrentUser()`.
 6. Controller e cookie: `login`, `refresh`, `logout`, `me` (test HTTP con supertest).
 7. Cambio password.
@@ -117,7 +117,28 @@ File: `auth.service.ts`, `auth.service.spec.ts`, `config/env.ts`.
 
 ### Giro 3 · `refresh` (rotazione del refresh token)
 
-*In corso.*
+Commit: `82251b6` (test rosso), `a95143b` (codice).
+File: `auth.service.ts`, `auth.service.spec.ts`.
+
+**Cosa fa:** il frontend manda il refresh token (dal cookie) quando l'access token è scaduto o quando si ricarica la pagina. Il backend:
+
+1. calcola l'hash del token e lo cerca in `refresh_tokens` (insieme all'utente);
+2. se non lo trova → 401 `REFRESH_NON_VALIDO`;
+3. se il token **era già stato ruotato** (`replacedById` pieno) → è un **riuso**: revoca **tutte** le sessioni dell'utente e risponde 401;
+4. se è revocato (logout), scaduto, o l'utente non è più ATTIVO → 401;
+5. altrimenti crea una coppia nuova e segna il vecchio come revocato, con `replacedById` = id del nuovo.
+
+**Da saper spiegare:**
+- **Rotazione**: ogni refresh token si usa **una volta sola**. A ogni uso se ne crea uno nuovo e il vecchio viene revocato.
+- **Perché il riuso vuol dire furto**: dopo la rotazione l'utente vero ha il token nuovo. Se qualcuno presenta quello vecchio, esiste una copia in mani sbagliate. Non sappiamo chi dei due è il ladro, quindi chiudiamo **tutte** le sessioni: il ladro resta fuori, l'utente vero rifà il login.
+- **Logout ≠ furto**: un token revocato dal logout ha `revokedAt` ma **non** `replacedById`. In quel caso rifiutiamo solo quel token e le altre sessioni (es. il telefono) restano aperte. È per questo che nello schema c'è il campo `replacedById`.
+- **Utente sospeso**: se l'admin sospende l'account, al prossimo refresh la sessione si chiude. Insieme alla guard (giro 5) la sospensione ha effetto subito.
+- **Un solo codice di errore** (`REFRESH_NON_VALIDO`) per tutti i casi: il frontend fa sempre la stessa cosa, cioè manda al login. Più dettagli aiuterebbero solo un attaccante.
+- **Refactor dentro il giro**: la creazione dei token è passata in un metodo privato `createTokens`, che restituisce anche l'id del refresh token salvato. Serve alla rotazione per riempire `replacedById`. `issueTokens` ora lo usa e i suoi test sono rimasti verdi.
+
+**Limite noto (da dire se chiedono):** se due schede del browser fanno il refresh nello stesso istante con lo stesso token, la seconda sembra un riuso e chiude tutte le sessioni. Per una demo di scuola è accettabile; la soluzione sarebbe un piccolo periodo di tolleranza dopo la rotazione.
+
+**Test (6):** rotazione riuscita; token sconosciuto; token scaduto; riuso di un token ruotato (tutte le sessioni revocate); token revocato dal logout (le altre sessioni restano); utente sospeso dopo il login.
 
 ---
 
