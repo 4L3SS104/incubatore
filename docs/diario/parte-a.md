@@ -66,8 +66,8 @@ Branch: `feat/rf-04-login`. Documento: `docs/rf/RF-04-login-logout-password.md`.
    - 6c. `GET /api/auth/me`. **Fatto.**
 7. Cambio password, diviso in due:
    - 7a. Regole condivise della password (`auth/password.rules.ts`). **Fatto.**
-   - 7b. `POST /api/auth/change-password`. *Prossimo.*
-8. Password dimenticata e reset (serve il `MailModule` di RF-01, parte B: **da coordinare con Russo**).
+   - 7b. `POST /api/auth/change-password`. **Fatto.**
+8. *Prossimo (da decidere con Russo, vedi punti aperti).* Password dimenticata e reset (serve il `MailModule` di RF-01, parte B: **da coordinare con Russo**).
 9. Limite ai tentativi di login (throttler).
 10. Frontend: client API, store, guard del router, pagine.
 
@@ -334,6 +334,39 @@ File: `auth/password.rules.ts`, `auth/password.rules.spec.ts`.
 - **Come si testa un decoratore**: il test crea una classe finta `ProvaDto` con un solo campo decorato e la valida con `validate` di `class-validator`, la stessa funzione che usa il `ValidationPipe` di Nest.
 
 **Test (7):** accetta le password demo; rifiuta: troppo corta, senza maiuscola, senza numero, senza simbolo, più lunga di 128, non stringa.
+
+### Giro 7b · `POST /api/auth/change-password`
+
+Commit: `cdf75a8` (test rosso), `0ebaa55` (codice).
+File: `auth/auth.service.ts` (`changePassword`), `auth/auth.controller.ts`, `auth/dto/change-password.dto.ts`, i due spec.
+
+**Cosa fa:** rotta protetta, body `{ currentPassword, newPassword }`.
+1. `ChangePasswordDto` valida: `currentPassword` stringa non vuota; `newPassword` con `@PasswordRules()` (giro 7a).
+2. Il servizio controlla la password attuale con argon2: se è sbagliata → **400** `PASSWORD_ATTUALE_ERRATA` e non cambia nulla.
+3. Salva il nuovo hash (`argon2.hash`).
+4. `revokeAllSessions` → chiude **tutte** le sessioni (giro 3).
+5. `issueTokens` → apre una sessione nuova solo per questo dispositivo: nuovo access token nel body, nuovo cookie.
+
+**Da saper spiegare:**
+- **Perché chiedere la password attuale** se l'utente è già loggato: se qualcuno trova il PC sbloccato, non può cambiare la password e chiudere fuori il proprietario.
+- **Perché chiudere tutte le sessioni**: se la password è stata cambiata perché qualcuno la conosceva, quella persona potrebbe essere già dentro da un altro dispositivo. Chiudendo tutto, resta fuori (lo chiede RF-04).
+- **Perché riaprire subito questa sessione**: chi ha cambiato la password sa quella nuova; buttarlo fuori anche da qui sarebbe solo fastidioso.
+- **Perché 400 e non 401** per la password attuale sbagliata: per il frontend un 401 vuol dire "sessione scaduta" e lo porterebbe a fare il refresh e poi il login. Qui la sessione è valida: è solo un dato del modulo sbagliato.
+- **`currentPassword` non usa `@PasswordRules()`**: la password attuale potrebbe essere stata creata prima delle regole nuove; deve solo coincidere con quella salvata.
+- **Due formati di errore 400** (da ricordare per il frontend): gli errori di validazione del DTO arrivano come `{ "message": ["PASSWORD_DEBOLE"], "statusCode": 400, … }`, quelli del servizio come `{ "code": "PASSWORD_ATTUALE_ERRATA" }`. Il client API del frontend dovrà gestire entrambi.
+
+**Prova dal vivo (Docker)** con `studente2@studenti.itsincom.it`, due sessioni aperte (PC e telefono):
+
+| # | Azione | Risultato |
+|---|---|---|
+| 1 | nuova password `debole` | 400 `["PASSWORD_DEBOLE"]` |
+| 2 | password attuale sbagliata | 400 `PASSWORD_ATTUALE_ERRATA` |
+| 3 | cambio corretto dal PC | 200, nuovo cookie |
+| 4 | refresh dal telefono | 401: sessione chiusa |
+| 5 | login con la vecchia password / con la nuova | `CREDENZIALI_ERRATE` / 200 |
+| 6 | ripristino a `Demo123!` | 200 (l'account demo resta come prima) |
+
+**Test (3 + 5):** servizio: password attuale sbagliata → 400 e nulla cambia; nuovo hash valido e vecchio no; tutte le sessioni chiuse e una sola nuova attiva. Controller: senza token → 401; nuova password debole → 400 senza chiamare il servizio; password attuale mancante → 400; ok → 200 con nuovo token e cookie, id preso dal token; errore del servizio passa al client.
 
 ---
 
