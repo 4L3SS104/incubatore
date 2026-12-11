@@ -56,7 +56,9 @@ Branch: `feat/rf-04-login`. Documento: `docs/rf/RF-04-login-logout-password.md`.
 2. `issueTokens`: access JWT + refresh token salvato come hash. **Fatto.**
 3. `refresh`: rotazione del refresh token, riuso = furto. **Fatto.**
 4. `logout`: revoca del token della sessione corrente. **Fatto.**
-5. Guard: `JwtAuthGuard`, `@Public()`, `@Roles()`, `@CurrentUser()`. *Prossimo.*
+5. Guard, divisa in due:
+   - 5a. `JwtAuthGuard` globale + `@Public()` + `@CurrentUser()`. **Fatto.**
+   - 5b. `RolesGuard` + `@Roles()`. *Prossimo.*
 6. Controller e cookie: `login`, `refresh`, `logout`, `me` (test HTTP con supertest).
 7. Cambio password.
 8. Password dimenticata e reset (serve il `MailModule` di RF-01, parte B: **da coordinare con Russo**).
@@ -154,6 +156,32 @@ File: `auth.service.ts`, `auth.service.spec.ts`.
 - **Perché senza `replacedById`**: così il giro 3 distingue un logout (token rifiutato e basta) da un furto (tutte le sessioni chiuse).
 
 **Test (3):** dopo il logout il refresh con quel token dà 401; le altre sessioni restano valide; token sconosciuto, già revocato o assente non dà errori e non cambia la data della prima revoca.
+
+### Giro 5a · `JwtAuthGuard`, `@Public()`, `@CurrentUser()`
+
+Commit: `1dffeae` (test rosso), `6f2b047` (codice).
+File: `auth/jwt-auth.guard.ts`, `auth/decorators/public.decorator.ts`, `auth/decorators/current-user.decorator.ts`, `auth/jwt-auth.guard.spec.ts`.
+
+**Cosa fa:**
+- **`JwtAuthGuard`**: una *guard* è una classe che Nest esegue **prima** del metodo del controller e che decide se la richiesta può passare (`true`) o no (errore). Questa guard:
+  1. se la rotta ha `@Public()` → lascia passare;
+  2. legge l'header `Authorization: Bearer <token>`; se manca → 401 `NON_AUTENTICATO`;
+  3. verifica firma e scadenza del JWT con `JWT_ACCESS_SECRET`; se non va → 401;
+  4. cerca l'utente nel DB; se non esiste o non è ATTIVO → 401;
+  5. mette in `request.user` solo `{ id, email, role }`.
+- **`@Public()`**: un decoratore che attacca un'etichetta (metadato `isPublic`) alla rotta. La guard la legge con il `Reflector`.
+- **`@CurrentUser()`**: un decoratore per i parametri dei metodi: `metodo(@CurrentUser() user)` riceve l'utente che la guard ha messo nella richiesta.
+
+**Da saper spiegare:**
+- **Guard globale = "chiuso di default"**: la registreremo per tutta l'app (giro 6, con `APP_GUARD`). Se qualcuno scrive una rotta nuova e dimentica di proteggerla, è protetta lo stesso. Per aprirla bisogna scrivere `@Public()` apposta. È il contrario, più sicuro, di "aperto di default". Corrisponde alla regola "app chiusa" del progetto.
+- **Perché leggiamo il DB a ogni richiesta** anche se il JWT basterebbe da solo: l'ADR-005 chiede che la **sospensione abbia effetto subito**. Senza il controllo nel DB, un utente sospeso resterebbe dentro fino alla scadenza del token (15 min). Per lo stesso motivo il **ruolo** si prende dal DB: se l'admin cambia il ruolo, vale subito.
+- **`request.user` senza `passwordHash`**: nella richiesta mettiamo solo i dati che servono ai permessi. Così non può succedere che un controller restituisca per sbaglio l'hash della password.
+- **Un solo codice `NON_AUTENTICATO`** per tutti i casi: il frontend, su un 401, prova una volta il refresh; se fallisce manda al login.
+- **Test HTTP**: qui il test crea una piccola app Nest con un controller finto (`ProvaController`, esiste solo nel test) e fa richieste vere con **supertest**. Così proviamo guard e decoratori insieme, come funzioneranno davvero.
+
+**Test (7):** rotta pubblica senza token → 200; rotta protetta senza token → 401; token firmato con un altro segreto → 401; token scaduto → 401; token valido → `@CurrentUser()` dà id, email, ruolo e niente hash; utente sospeso con token ancora valido → 401; ruolo cambiato nel DB → vale subito.
+
+**Nota per il giro 6:** quando registriamo la guard globale, la rotta `/api/health` dovrà avere `@Public()`, altrimenti Docker e la CI riceverebbero 401.
 
 ---
 
