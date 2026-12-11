@@ -1,6 +1,7 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Transform } from 'class-transformer';
-import { IsEmail, IsNotEmpty, IsOptional, IsString, IsUUID, Matches, MaxLength, MinLength } from 'class-validator';
+import { IsEmail, IsNotEmpty, IsOptional, IsString, IsUUID, MaxLength } from 'class-validator';
+import { PasswordRules } from '../password.rules.js';
 
 const trim = ({ value }: { value: unknown }) => (typeof value === 'string' ? value.trim() : value);
 const normalizeEmail = ({ value }: { value: unknown }) => (typeof value === 'string' ? value.trim().toLowerCase() : value);
@@ -26,14 +27,8 @@ export class RegisterDto {
   @MaxLength(254)
   email: string;
 
-  @ApiProperty({ example: 'Prova123!', description: 'Almeno 8 caratteri, con almeno una lettera, un numero e un carattere speciale (es. ! ? # @)' })
-  @IsString()
-  @MinLength(8)
-  @MaxLength(128)
-  @Matches(/\p{L}/u, { message: 'password must contain a letter' })
-  @Matches(/\p{N}/u, { message: 'password must contain a number' })
-  // Speciale = né lettera, né numero, né spazio (es. ! ? # @ . _ -).
-  @Matches(/[^\p{L}\p{N}\s]/u, { message: 'password must contain a special character' })
+  // Regola comune a registrazione, cambio e reset della password (auth/password.rules.ts).
+  @PasswordRules()
   password: string;
 
   @ApiPropertyOptional({ format: 'uuid', description: 'Percorso di studio (facoltativo)' })
