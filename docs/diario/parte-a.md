@@ -37,6 +37,7 @@ Ogni RF viene fatto completo (backend + frontend) da chi lo prende: una PR conti
   - il **database** su `localhost:5433` (la 5432 è occupata da un Postgres installato sul PC), visibile solo dal mio computer.
 - `apps/backend/.env`: copia del `.env` con il database su `localhost:5433`, serve a Prisma Studio, `pnpm dev`, `pnpm db:migrate`.
 - **Vedere il database**: `cd apps/backend` e `npx prisma studio`, poi http://localhost:5555. Oppure DBeaver/pgAdmin con host `localhost`, porta `5433`, DB e utente `nido`, password `POSTGRES_PASSWORD` del `.env`.
+- **Sul mio PC il comando `pnpm` dà `CommandNotFound`**: usare `corepack pnpm …` (es. `corepack pnpm add cookie-parser`). Corepack è incluso in Node e scarica la versione di pnpm scritta in `package.json` (`packageManager`).
 - Se il typecheck dice `Module '@prisma/client' has no exported member 'User'`: il client Prisma non è stato generato. Si risolve con `npx prisma generate` in `apps/backend` (i tipi come `User` vengono creati dallo schema, non sono scritti a mano).
 
 ---
@@ -59,7 +60,10 @@ Branch: `feat/rf-04-login`. Documento: `docs/rf/RF-04-login-logout-password.md`.
 5. Guard, divisa in due:
    - 5a. `JwtAuthGuard` globale + `@Public()` + `@CurrentUser()`. **Fatto.**
    - 5b. `RolesGuard` + `@Roles()`. **Fatto.**
-6. Controller e cookie: `login`, `refresh`, `logout`, `me` (test HTTP con supertest). *Prossimo.*
+6. Controller e cookie, diviso in tre:
+   - 6a. `POST /api/auth/login` + `AuthModule` + guard globali attive. **Fatto.**
+   - 6b. `POST /api/auth/refresh` e `POST /api/auth/logout` (leggono il cookie). *Prossimo.*
+   - 6c. `GET /api/auth/me`.
 7. Cambio password.
 8. Password dimenticata e reset (serve il `MailModule` di RF-01, parte B: **da coordinare con Russo**).
 9. Limite ai tentativi di login (throttler).
@@ -201,6 +205,48 @@ File: `auth/roles.guard.ts`, `auth/decorators/roles.decorator.ts`, `auth/roles.g
 - **Il ruolo usato è quello del DB**: lo mette `JwtAuthGuard` in `request.user` (giro 5a), quindi un cambio di ruolo vale subito.
 
 **Test (6):** admin → 200; studente → 403 `PERMESSO_NEGATO`; docente → 403; rotta senza `@Roles` → 200 per studente e docente; `@Roles` sul controller vale per tutti i metodi; senza token → 401.
+
+### Dipendenza nuova · `cookie-parser`
+
+Commit: `f97c612`.
+
+Express sa **scrivere** un cookie (`res.cookie(...)`) ma non sa **leggere** quelli in arrivo: il browser li manda tutti in un unico header di testo (`Cookie: tema=scuro; refresh_token=Xk3...; altro=1`). `cookie-parser` trasforma quella stringa nell'oggetto `req.cookies`.
+
+Scelta: libreria standard (indicata dalla documentazione di NestJS) invece di una funzione scritta a mano. Gestisce già i casi scomodi (spazi, caratteri codificati, cookie malformati); il nostro tempo va sugli RF. Costo: una dipendenza in più.
+
+### Giro 6a · `POST /api/auth/login`, `AuthModule`, guard globali
+
+Commit: `ccf64dd` (test rosso), `1880616` (codice).
+File nuovi: `auth/auth.controller.ts`, `auth/auth.module.ts`, `auth/dto/login.dto.ts`, `config/app-config.module.ts`, `auth/auth.controller.spec.ts`.
+File cambiati: `app.module.ts`, `setup.ts` (cookie-parser), `health/health.controller.ts` (`@Public()`), `test/health.e2e.spec.ts`.
+
+**Cosa fa:**
+- **`LoginDto`**: descrive il body accettato (`email`, `password`). Con `class-validator` l'email deve essere un'email valida e la password non vuota; con `@Transform` l'email viene ripulita da spazi e messa in minuscolo. Campi in più (es. `role: 'ADMIN'`) → 400, grazie a `forbidNonWhitelisted` in `setup.ts`.
+- **`AuthController.login`**: `@Public()`; chiama `validateLogin` e `issueTokens`, mette il refresh token nel cookie e restituisce `{ accessToken }`. Il controller è "sottile": la logica sta nel service (regola di `CLAUDE.md`).
+- **Il cookie `refresh_token`**:
+
+  | Opzione | Valore | Perché |
+  |---|---|---|
+  | `httpOnly` | sì | il JavaScript della pagina non può leggerlo: un attacco XSS non lo ruba |
+  | `secure` | sì | viaggia solo su HTTPS (i browser fanno eccezione per `http://localhost`) |
+  | `sameSite` | `strict` | il browser non lo manda se la richiesta parte da un altro sito (protegge da CSRF) |
+  | `path` | `/api/auth` | il browser lo manda solo alle rotte di auth, non a tutta l'API |
+  | `maxAge` | 7 giorni | come la scadenza nel DB |
+
+- **`AuthModule`**: mette insieme controller, service e le **due guard globali** (`APP_GUARD`), registrate in ordine: prima `JwtAuthGuard`, poi `RolesGuard`. Da questo commit **tutta l'API è chiusa di default**.
+- **`AppConfigModule`**: modulo `@Global()` che fornisce `APP_CONFIG` (letto da `loadConfig()`) a tutti i moduli.
+- **`/api/health` con `@Public()`**: Docker e la CI la chiamano senza login. Il test di health ora attiva la guard globale: prima della modifica dava **401** (l'abbiamo visto nel test rosso), dopo dà 200.
+
+**Da saper spiegare:**
+- **Perché l'access token nel body e il refresh nel cookie**: l'access token serve al JavaScript per metterlo nell'header `Authorization`, quindi deve poterlo leggere; lo teniamo solo in memoria (store Pinia). Il refresh token invece non serve al JavaScript: lo manda il browser da solo, e con `httpOnly` nessuno script può rubarlo.
+- **`@Res({ passthrough: true })`**: ci dà l'oggetto `Response` di Express per scrivere il cookie, ma lascia a Nest il compito di mandare la risposta (il valore restituito diventa il JSON).
+- **`@HttpCode(200)`**: in Nest una `POST` risponde 201 ("creato") di default; il login non crea una risorsa, quindi 200.
+- **Test del controller con un `AuthService` finto**: la logica è già provata in `auth.service.spec.ts`. Qui controlliamo solo il lavoro del controller (validazione, cookie, risposta). Ogni test prova una cosa sola.
+- **Swagger**: `@ApiTags`, `@ApiOperation` e le risposte con i codici di errore documentano la rotta su `/api/docs` (regola OpenAPI di `CLAUDE.md`).
+
+**Prova dal vivo (Docker):** `POST /api/auth/login` con `Admin@itsincom.it` (maiuscola apposta) e `Admin123!` → 200, cookie `refresh_token` con `HttpOnly; Secure; SameSite=Strict; Path=/api/auth; Max-Age=604800`, e nella tabella `refresh_tokens` una riga con l'hash. Con la password sbagliata → `{"code":"CREDENZIALI_ERRATE"}`.
+
+**Test (6 + 1):** login giusto → 200 con solo l'access token; cookie con tutte le opzioni; email ripulita; email non valida o password mancante → 400 senza chiamare il servizio; campi in più → 400; errori del servizio passano così come sono e senza cookie. In più: health resta aperta con la guard globale.
 
 ---
 
