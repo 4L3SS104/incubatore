@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { type APIRequestContext, expect, test } from '@playwright/test';
 
 /**
  * Percorso E2E obbligatorio:
@@ -25,13 +25,19 @@ test("l'app risponde e senza login mostra l'accesso", async ({ page }) => {
   await expect(page).toHaveURL(/\/accedi/);
 });
 
-test.fixme('1. un nuovo studente si registra con email del dominio ammesso', async ({ page }) => {
+test('1. un nuovo studente si registra con email del dominio ammesso e la verifica', async ({ page, request }) => {
   await page.goto('/registrati');
-  await page.getByLabel('Nome').fill(NEW_USER.firstName);
+  await page.getByLabel('Nome', { exact: true }).fill(NEW_USER.firstName);
   await page.getByLabel('Cognome').fill(NEW_USER.lastName);
   await page.getByLabel('Email').fill(NEW_USER.email);
   await page.getByLabel('Password', { exact: true }).fill(NEW_USER.password);
+  await page.getByLabel('Conferma password').fill(NEW_USER.password);
   await page.getByRole('button', { name: 'Registrati' }).click();
+  await expect(page.getByText("Ti abbiamo mandato un'email di verifica")).toBeVisible();
+
+  // L'email arriva su Mailpit: si apre il link di verifica.
+  const link = await verificationLink(request, NEW_USER.email);
+  await page.goto(link.pathname + link.search);
   await expect(page.getByText('in attesa di approvazione')).toBeVisible();
 });
 
@@ -81,3 +87,23 @@ async function login(page: import('@playwright/test').Page, user: { email: strin
   await page.getByRole('button', { name: 'Accedi' }).click();
   await expect(page).not.toHaveURL(/\/accedi/);
 }
+
+const MAILPIT_URL = process.env.MAILPIT_URL ?? 'http://localhost:8025';
+
+/** Cerca su Mailpit l'ultima email di verifica mandata a `to` e ne estrae il link. */
+async function verificationLink(request: APIRequestContext, to: string): Promise<URL> {
+  let found: string | undefined;
+  await expect
+    .poll(async () => {
+      const search = await request.get(`${MAILPIT_URL}/api/v1/search`, { params: { query: `to:"${to}"` } });
+      const { messages } = (await search.json()) as { messages: { ID: string }[] };
+      if (!messages.length) return false;
+      const message = await request.get(`${MAILPIT_URL}/api/v1/message/${messages[0].ID}`);
+      const { Text } = (await message.json()) as { Text: string };
+      found = /https?:\/\/\S+\/verifica-email\?token=[\w-]+/.exec(Text)?.[0];
+      return Boolean(found);
+    })
+    .toBe(true);
+  return new URL(found!);
+}
+
