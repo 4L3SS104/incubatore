@@ -1,6 +1,7 @@
-import { ForbiddenException, Injectable, type CanActivate, type ExecutionContext } from '@nestjs/common';
+import { HttpStatus, Injectable, type CanActivate, type ExecutionContext } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import type { UserRole } from '@prisma/client';
+import { apiError } from '../common/api-error.js';
 import type { AuthUser } from './decorators/current-user.decorator.js';
 import { ROLES_KEY } from './decorators/roles.decorator.js';
 
@@ -22,7 +23,7 @@ export class RolesGuard implements CanActivate {
 
     const user = context.switchToHttp().getRequest<{ user?: AuthUser }>().user;
     if (!user || !roles.includes(user.role)) {
-      throw new ForbiddenException({ code: 'PERMESSO_NEGATO' });
+      throw apiError(HttpStatus.FORBIDDEN, 'FORBIDDEN', 'Non hai i permessi per questa azione');
     }
     return true;
   }

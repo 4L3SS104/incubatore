@@ -22,8 +22,8 @@ export function PasswordRules() {
     IsString(),
     IsStrongPassword(
       { minLength: PASSWORD_MIN_LENGTH, minLowercase: 0, minUppercase: 1, minNumbers: 1, minSymbols: 1 },
-      { message: 'PASSWORD_DEBOLE' },
+      { message: 'PASSWORD_TOO_WEAK' },
     ),
-    MaxLength(PASSWORD_MAX_LENGTH, { message: 'PASSWORD_TROPPO_LUNGA' }),
+    MaxLength(PASSWORD_MAX_LENGTH, { message: 'PASSWORD_TOO_LONG' }),
   );
 }

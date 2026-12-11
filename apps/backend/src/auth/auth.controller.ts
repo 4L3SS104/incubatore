@@ -7,7 +7,6 @@ import {
   Post,
   Req,
   Res,
-  UnauthorizedException,
   UseGuards,
 } from '@nestjs/common';
 import {
@@ -25,7 +24,7 @@ import {
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
 import type { CookieOptions, Request, Response } from 'express';
-import { ApiErrorDto } from '../common/api-error.js';
+import { apiError, ApiErrorDto } from '../common/api-error.js';
 import { AuthService, type Me } from './auth.service.js';
 import { CurrentUser, type AuthUser } from './decorators/current-user.decorator.js';
 import { Public } from './decorators/public.decorator.js';
@@ -103,12 +102,12 @@ export class AuthController {
   @Post('login')
   @HttpCode(200)
   @ApiOperation({ summary: 'Login con email e password (RF-04)' })
-  @ApiTooManyRequestsResponse({ description: '`TROPPI_TENTATIVI`: più di 5 tentativi in un minuto' })
+  @ApiTooManyRequestsResponse({ description: '`TOO_MANY_ATTEMPTS`: più di 5 tentativi in un minuto' })
   @ApiOkResponse({ type: AccessTokenDto, description: 'Access token nel body, refresh token nel cookie httpOnly' })
   @ApiBadRequestResponse({ description: 'Email non valida, password mancante o campi in più' })
-  @ApiUnauthorizedResponse({ description: '`CREDENZIALI_ERRATE`' })
+  @ApiUnauthorizedResponse({ type: ApiErrorDto, description: '`INVALID_CREDENTIALS`' })
   @ApiForbiddenResponse({
-    description: '`ACCOUNT_RIFIUTATO`, `ACCOUNT_SOSPESO` (con `reason`), `EMAIL_NON_VERIFICATA`, `ACCOUNT_IN_ATTESA`',
+    description: '`ACCOUNT_REJECTED`, `ACCOUNT_SUSPENDED` (con `reason`), `EMAIL_NOT_VERIFIED`, `ACCOUNT_PENDING`',
   })
   async login(@Body() dto: LoginDto, @Res({ passthrough: true }) res: Response): Promise<AccessTokenDto> {
     const user = await this.auth.validateLogin(dto.email, dto.password);
@@ -123,10 +122,10 @@ export class AuthController {
   @ApiCookieAuth(REFRESH_COOKIE)
   @ApiOperation({ summary: 'Nuovo access token dal cookie del refresh token, che viene ruotato (RF-04)' })
   @ApiOkResponse({ type: AccessTokenDto, description: 'Nuovo access token nel body, nuovo refresh token nel cookie' })
-  @ApiUnauthorizedResponse({ description: '`REFRESH_NON_VALIDO`: cookie mancante, scaduto, revocato o riusato' })
+  @ApiUnauthorizedResponse({ description: '`REFRESH_TOKEN_INVALID`: cookie mancante, scaduto, revocato o riusato' })
   async refresh(@Req() req: Request, @Res({ passthrough: true }) res: Response): Promise<AccessTokenDto> {
     const oldToken: string | undefined = req.cookies?.[REFRESH_COOKIE];
-    if (!oldToken) throw new UnauthorizedException({ code: 'REFRESH_NON_VALIDO' });
+    if (!oldToken) throw apiError(HttpStatus.UNAUTHORIZED, 'REFRESH_TOKEN_INVALID', 'Sessione scaduta: rifai il login');
 
     try {
       const { accessToken, refreshToken } = await this.auth.refresh(oldToken);
@@ -154,7 +153,7 @@ export class AuthController {
   @ApiBearerAuth()
   @ApiOperation({ summary: 'Utente loggato: ruolo, stato e onboarding (RF-04)' })
   @ApiOkResponse({ type: MeDto })
-  @ApiUnauthorizedResponse({ description: '`NON_AUTENTICATO`' })
+  @ApiUnauthorizedResponse({ type: ApiErrorDto, description: '`UNAUTHENTICATED`' })
   me(@CurrentUser() user: AuthUser): Promise<Me> {
     return this.auth.getMe(user.id);
   }
@@ -164,8 +163,8 @@ export class AuthController {
   @ApiBearerAuth()
   @ApiOperation({ summary: 'Cambio password: chiude le altre sessioni, questa resta aperta (RF-04)' })
   @ApiOkResponse({ type: AccessTokenDto, description: 'Nuovo access token nel body, nuovo refresh token nel cookie' })
-  @ApiBadRequestResponse({ description: '`PASSWORD_ATTUALE_ERRATA`, oppure nuova password che non rispetta le regole' })
-  @ApiUnauthorizedResponse({ description: '`NON_AUTENTICATO`' })
+  @ApiBadRequestResponse({ description: '`CURRENT_PASSWORD_WRONG`, oppure nuova password che non rispetta le regole (`PASSWORD_TOO_WEAK`, `PASSWORD_TOO_LONG`)' })
+  @ApiUnauthorizedResponse({ type: ApiErrorDto, description: '`UNAUTHENTICATED`' })
   async changePassword(
     @CurrentUser() user: AuthUser,
     @Body() dto: ChangePasswordDto,

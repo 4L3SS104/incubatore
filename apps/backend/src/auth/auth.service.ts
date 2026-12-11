@@ -1,11 +1,8 @@
 import {
-  BadRequestException,
-  ForbiddenException,
   HttpStatus,
   Inject,
   Injectable,
   Logger,
-  UnauthorizedException,
 } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { Prisma, type User } from '@prisma/client';
@@ -186,21 +183,21 @@ export class AuthService {
     // Stesso errore per email inesistente e password sbagliata:
     // chi prova non scopre quali email sono registrate.
     if (!user || !(await argon2.verify(user.passwordHash, password))) {
-      throw new UnauthorizedException({ code: 'CREDENZIALI_ERRATE' });
+      throw apiError(HttpStatus.UNAUTHORIZED, 'INVALID_CREDENTIALS', 'Email o password non corrette');
     }
 
     // Lo stato si rivela solo a chi conosce la password.
     if (user.status === 'RIFIUTATO') {
-      throw new ForbiddenException({ code: 'ACCOUNT_RIFIUTATO', reason: user.statusReason });
+      throw apiError(HttpStatus.FORBIDDEN, 'ACCOUNT_REJECTED', "L'account è stato rifiutato", user.statusReason);
     }
     if (user.status === 'SOSPESO') {
-      throw new ForbiddenException({ code: 'ACCOUNT_SOSPESO', reason: user.statusReason });
+      throw apiError(HttpStatus.FORBIDDEN, 'ACCOUNT_SUSPENDED', "L'account è sospeso", user.statusReason);
     }
     if (!user.emailVerifiedAt) {
-      throw new ForbiddenException({ code: 'EMAIL_NON_VERIFICATA' });
+      throw apiError(HttpStatus.FORBIDDEN, 'EMAIL_NOT_VERIFIED', "L'email non è ancora verificata");
     }
     if (user.status === 'IN_ATTESA') {
-      throw new ForbiddenException({ code: 'ACCOUNT_IN_ATTESA' });
+      throw apiError(HttpStatus.FORBIDDEN, 'ACCOUNT_PENDING', "L'account aspetta l'approvazione dell'admin");
     }
 
     return user;
@@ -248,7 +245,7 @@ export class AuthService {
   /** Dati dell'utente loggato: il frontend li usa per decidere onboarding, area admin e menu. */
   async getMe(userId: string): Promise<Me> {
     const user = await this.prisma.user.findUnique({ where: { id: userId } });
-    if (!user) throw new UnauthorizedException({ code: 'NON_AUTENTICATO' });
+    if (!user) throw apiError(HttpStatus.UNAUTHORIZED, 'UNAUTHENTICATED', 'Serve il login');
 
     // Copiamo i campi uno per uno: un campo nuovo dello schema non finisce nella risposta per sbaglio.
     const { id, email, firstName, lastName, role, status, onboardingDoneAt } = user;
@@ -262,11 +259,11 @@ export class AuthService {
    */
   async changePassword(userId: string, currentPassword: string, newPassword: string): Promise<AuthTokens> {
     const user = await this.prisma.user.findUnique({ where: { id: userId } });
-    if (!user) throw new UnauthorizedException({ code: 'NON_AUTENTICATO' });
+    if (!user) throw apiError(HttpStatus.UNAUTHORIZED, 'UNAUTHENTICATED', 'Serve il login');
 
     // 400 e non 401: con un 401 il frontend penserebbe alla sessione scaduta e proverebbe il refresh.
     if (!(await argon2.verify(user.passwordHash, currentPassword))) {
-      throw new BadRequestException({ code: 'PASSWORD_ATTUALE_ERRATA' });
+      throw apiError(HttpStatus.BAD_REQUEST, 'CURRENT_PASSWORD_WRONG', 'La password attuale non è corretta');
     }
 
     await this.prisma.user.update({
@@ -300,7 +297,7 @@ export class AuthService {
 
   /** Un solo errore per ogni refresh rifiutato: il frontend in ogni caso rimanda al login. */
   private invalidRefresh() {
-    return new UnauthorizedException({ code: 'REFRESH_NON_VALIDO' });
+    return apiError(HttpStatus.UNAUTHORIZED, 'REFRESH_TOKEN_INVALID', 'Sessione scaduta: rifai il login');
   }
 
   /** Crea i due token e restituisce anche l'id del refresh token salvato (serve alla rotazione). */

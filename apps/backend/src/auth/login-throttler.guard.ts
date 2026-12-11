@@ -1,5 +1,6 @@
-import { HttpException, HttpStatus, Injectable } from '@nestjs/common';
+import { HttpStatus, Injectable } from '@nestjs/common';
 import { ThrottlerGuard, type ThrottlerOptions } from '@nestjs/throttler';
+import { apiError } from '../common/api-error.js';
 
 export const LOGIN_MAX_ATTEMPTS = 5;
 
@@ -31,6 +32,6 @@ export class LoginThrottlerGuard extends ThrottlerGuard {
 
   /** Stesso formato degli altri errori: un codice che il frontend traduce. */
   protected override async throwThrottlingException(): Promise<void> {
-    throw new HttpException({ code: 'TROPPI_TENTATIVI' }, HttpStatus.TOO_MANY_REQUESTS);
+    throw apiError(HttpStatus.TOO_MANY_REQUESTS, 'TOO_MANY_ATTEMPTS', 'Troppi tentativi: riprova tra un minuto');
   }
 }

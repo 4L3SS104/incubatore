@@ -1,7 +1,8 @@
-import { Inject, Injectable, UnauthorizedException, type CanActivate, type ExecutionContext } from '@nestjs/common';
+import { HttpStatus, Inject, Injectable, type CanActivate, type ExecutionContext } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { JwtService } from '@nestjs/jwt';
 import type { Request } from 'express';
+import { apiError } from '../common/api-error.js';
 import { APP_CONFIG, type AppConfig } from '../config/env.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import type { AuthUser } from './decorators/current-user.decorator.js';
@@ -56,6 +57,6 @@ export class JwtAuthGuard implements CanActivate {
   }
 
   private unauthenticated() {
-    return new UnauthorizedException({ code: 'NON_AUTENTICATO' });
+    return apiError(HttpStatus.UNAUTHORIZED, 'UNAUTHENTICATED', 'Serve il login');
   }
 }

@@ -22,7 +22,7 @@ export async function api<T>(path: string, init: RequestInit = {}, retry = true)
     res = await fetch(`/api${path}`, { ...init, headers, credentials: 'include' });
   } catch {
     // fetch fallisce solo se la richiesta non parte o non torna (rete assente, server spento).
-    throw new ApiError(0, { code: 'RETE_NON_DISPONIBILE' });
+    throw new ApiError(0, { code: 'NETWORK_ERROR' });
   }
 
   if (res.status === 401 && retry && !NO_REFRESH_PATHS.includes(path) && (await auth.refresh())) {
@@ -43,11 +43,11 @@ async function readJson(res: Response): Promise<unknown> {
 
 /**
  * Errore di una chiamata al backend. `code` è il codice da tradurre con `it.json`
- * (es. `errors.ACCOUNT_SOSPESO`); `codes` li contiene tutti (gli errori di validazione possono essere più di uno).
+ * (es. `errors.ACCOUNT_SUSPENDED`); `codes` li contiene tutti (gli errori di validazione possono essere più di uno).
  *
  * Il backend usa due formati:
- * - errori dei servizi: `{ code: 'ACCOUNT_SOSPESO', reason?: '...' }`
- * - errori di validazione dei DTO: `{ message: ['PASSWORD_DEBOLE', ...], statusCode: 400 }`
+ * - errori dei servizi: `{ statusCode, code: 'ACCOUNT_SUSPENDED', message, reason?: '...' }`
+ * - errori di validazione dei DTO: `{ message: ['PASSWORD_TOO_WEAK', ...], statusCode: 400 }`
  */
 export class ApiError extends Error {
   readonly codes: string[];
@@ -74,5 +74,5 @@ function parseErrorBody(body: unknown): { codes: string[]; reason?: string } {
   const reason = typeof b.reason === 'string' ? b.reason : undefined;
   if (typeof b.code === 'string') return { codes: [b.code], reason };
   if (Array.isArray(b.message) && b.message.length > 0) return { codes: b.message.map(String) };
-  return { codes: ['ERRORE_SCONOSCIUTO'] };
+  return { codes: ['UNKNOWN_ERROR'] };
 }
