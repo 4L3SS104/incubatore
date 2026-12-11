@@ -144,9 +144,9 @@ describe('AuthController', () => {
   });
 
   it('gli errori del servizio arrivano al client così come sono (es. account sospeso)', async () => {
-    fakeAuth.error = new ForbiddenException({ code: 'ACCOUNT_SOSPESO', reason: 'Spam' });
+    fakeAuth.error = new ForbiddenException({ code: 'ACCOUNT_SUSPENDED', reason: 'Spam' });
     const res = await login({ email: 'mario@itsincom.it', password: 'Password123!' }).expect(403);
-    expect(res.body).toEqual({ code: 'ACCOUNT_SOSPESO', reason: 'Spam' });
+    expect(res.body).toMatchObject({ code: 'ACCOUNT_SUSPENDED', reason: 'Spam' });
     expect(res.headers['set-cookie']).toBeUndefined();
   });
 
@@ -166,16 +166,16 @@ describe('AuthController', () => {
       expect(cookie).toContain('Path=/api/auth');
     });
 
-    it('senza cookie: 401 REFRESH_NON_VALIDO senza chiamare il servizio', async () => {
+    it('senza cookie: 401 REFRESH_TOKEN_INVALID senza chiamare il servizio', async () => {
       const res = await refresh().expect(401);
-      expect(res.body).toEqual({ code: 'REFRESH_NON_VALIDO' });
+      expect(res.body).toMatchObject({ code: 'REFRESH_TOKEN_INVALID' });
       expect(fakeAuth.refreshCalls).toHaveLength(0);
     });
 
     it('token rifiutato dal servizio: 401 e il cookie viene cancellato', async () => {
-      fakeAuth.error = new UnauthorizedException({ code: 'REFRESH_NON_VALIDO' });
+      fakeAuth.error = new UnauthorizedException({ code: 'REFRESH_TOKEN_INVALID' });
       const res = await refresh('refresh_token=rubato').expect(401);
-      expect(res.body).toEqual({ code: 'REFRESH_NON_VALIDO' });
+      expect(res.body).toMatchObject({ code: 'REFRESH_TOKEN_INVALID' });
       const cookie = refreshCookieOf(res);
       expect(cookie).toMatch(/^refresh_token=;/);
       expect(cookie).toContain('Expires=Thu, 01 Jan 1970');
@@ -234,10 +234,10 @@ describe('AuthController', () => {
       expect(res.status).toBe(401);
     });
 
-    it('nuova password debole: 400 PASSWORD_DEBOLE senza chiamare il servizio', async () => {
+    it('nuova password debole: 400 PASSWORD_TOO_WEAK senza chiamare il servizio', async () => {
       const res = await changePassword({ currentPassword: 'Demo123!', newPassword: 'debole' });
       expect(res.status).toBe(400);
-      expect(res.body.message).toContain('PASSWORD_DEBOLE');
+      expect(res.body.message).toContain('PASSWORD_TOO_WEAK');
       expect(fakeAuth.changeCalls).toHaveLength(0);
     });
 
@@ -254,10 +254,10 @@ describe('AuthController', () => {
     });
 
     it('password attuale sbagliata: l\'errore 400 del servizio arriva al client', async () => {
-      fakeAuth.error = new BadRequestException({ code: 'PASSWORD_ATTUALE_ERRATA' });
+      fakeAuth.error = new BadRequestException({ code: 'CURRENT_PASSWORD_WRONG' });
       const res = await changePassword({ currentPassword: 'Sbagliata1!', newPassword: 'NuovaPass1!' });
       expect(res.status).toBe(400);
-      expect(res.body).toEqual({ code: 'PASSWORD_ATTUALE_ERRATA' });
+      expect(res.body).toMatchObject({ code: 'CURRENT_PASSWORD_WRONG' });
     });
   });
 });

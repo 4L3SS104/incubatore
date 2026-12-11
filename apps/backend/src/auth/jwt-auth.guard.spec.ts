@@ -70,15 +70,15 @@ describe('JwtAuthGuard (guard globale)', () => {
     await get('/api/prova/pubblica').expect(200, { ok: true });
   });
 
-  it('rotta protetta senza token: 401 NON_AUTENTICATO', async () => {
+  it('rotta protetta senza token: 401 UNAUTHENTICATED', async () => {
     const res = await get('/api/prova/io').expect(401);
-    expect(res.body.code).toBe('NON_AUTENTICATO');
+    expect(res.body.code).toBe('UNAUTHENTICATED');
   });
 
   it('token firmato con un altro segreto: 401', async () => {
     const fake = await new JwtService({ secret: 'segreto-sbagliato' }).signAsync({ sub: 'u-attivo', role: 'ADMIN' });
     const res = await get('/api/prova/io', fake).expect(401);
-    expect(res.body.code).toBe('NON_AUTENTICATO');
+    expect(res.body.code).toBe('UNAUTHENTICATED');
   });
 
   it('token scaduto: 401', async () => {

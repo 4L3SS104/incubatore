@@ -37,13 +37,13 @@ describe('Limite ai tentativi di login', () => {
       .set('X-Forwarded-For', ip)
       .send({ email, password: 'Password123!' });
 
-  it(`dopo ${LOGIN_MAX_ATTEMPTS} tentativi in un minuto: 429 TROPPI_TENTATIVI con Retry-After`, async () => {
+  it(`dopo ${LOGIN_MAX_ATTEMPTS} tentativi in un minuto: 429 TOO_MANY_ATTEMPTS con Retry-After`, async () => {
     for (let i = 0; i < LOGIN_MAX_ATTEMPTS; i++) {
       expect((await attempt('uno@itsincom.it')).status).toBe(200);
     }
     const res = await attempt('uno@itsincom.it');
     expect(res.status).toBe(429);
-    expect(res.body).toEqual({ code: 'TROPPI_TENTATIVI' });
+    expect(res.body).toMatchObject({ code: 'TOO_MANY_ATTEMPTS' });
     expect(Number(res.headers['retry-after'])).toBeGreaterThan(0);
   });
 

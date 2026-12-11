@@ -63,7 +63,7 @@ describe('api() · client HTTP verso il backend', () => {
       auth.accessToken = 'nuovo';
       return true;
     });
-    fetchMock.mockResolvedValueOnce(reply(401, { code: 'NON_AUTENTICATO' })).mockResolvedValueOnce(reply(200, { id: 'u-1' }));
+    fetchMock.mockResolvedValueOnce(reply(401, { code: 'UNAUTHENTICATED' })).mockResolvedValueOnce(reply(200, { id: 'u-1' }));
 
     await expect(api('/auth/me')).resolves.toEqual({ id: 'u-1' });
 
@@ -73,7 +73,7 @@ describe('api() · client HTTP verso il backend', () => {
 
   it('401 e refresh fallito: ApiError 401, senza ripetere la richiesta', async () => {
     vi.spyOn(useAuthStore(), 'refresh').mockResolvedValue(false);
-    fetchMock.mockResolvedValueOnce(reply(401, { code: 'NON_AUTENTICATO' }));
+    fetchMock.mockResolvedValueOnce(reply(401, { code: 'UNAUTHENTICATED' }));
 
     const err = await catchApiError(() => api('/auth/me'));
 
@@ -83,7 +83,7 @@ describe('api() · client HTTP verso il backend', () => {
 
   it('401 ripetuto dopo un refresh riuscito: niente secondo refresh (nessun ciclo infinito)', async () => {
     const refresh = vi.spyOn(useAuthStore(), 'refresh').mockResolvedValue(true);
-    fetchMock.mockResolvedValue(reply(401, { code: 'NON_AUTENTICATO' }));
+    fetchMock.mockResolvedValue(reply(401, { code: 'UNAUTHENTICATED' }));
 
     const err = await catchApiError(() => api('/auth/me'));
 
@@ -94,41 +94,41 @@ describe('api() · client HTTP verso il backend', () => {
 
   it('401 su /auth/login: sono credenziali sbagliate, non una sessione scaduta (niente refresh)', async () => {
     const refresh = vi.spyOn(useAuthStore(), 'refresh');
-    fetchMock.mockResolvedValueOnce(reply(401, { code: 'CREDENZIALI_ERRATE' }));
+    fetchMock.mockResolvedValueOnce(reply(401, { code: 'INVALID_CREDENTIALS' }));
 
     const err = await catchApiError(() => api('/auth/login', { method: 'POST', body: '{}' }));
 
-    expect(err.code).toBe('CREDENZIALI_ERRATE');
+    expect(err.code).toBe('INVALID_CREDENTIALS');
     expect(refresh).not.toHaveBeenCalled();
   });
 
   it('errore del servizio { code, reason }: ApiError con codice e motivo', async () => {
-    fetchMock.mockResolvedValueOnce(reply(403, { code: 'ACCOUNT_SOSPESO', reason: 'Spam' }));
+    fetchMock.mockResolvedValueOnce(reply(403, { code: 'ACCOUNT_SUSPENDED', reason: 'Spam' }));
 
     const err = await catchApiError(() => api('/auth/login', { method: 'POST', body: '{}' }));
 
-    expect(err).toMatchObject({ status: 403, code: 'ACCOUNT_SOSPESO', codes: ['ACCOUNT_SOSPESO'], reason: 'Spam' });
+    expect(err).toMatchObject({ status: 403, code: 'ACCOUNT_SUSPENDED', codes: ['ACCOUNT_SUSPENDED'], reason: 'Spam' });
   });
 
   it('errore di validazione { message: [...] }: ApiError con tutti i codici', async () => {
     fetchMock.mockResolvedValueOnce(
-      reply(400, { message: ['PASSWORD_DEBOLE', 'PASSWORD_TROPPO_LUNGA'], error: 'Bad Request', statusCode: 400 }),
+      reply(400, { message: ['PASSWORD_TOO_WEAK', 'PASSWORD_TOO_LONG'], error: 'Bad Request', statusCode: 400 }),
     );
 
     const err = await catchApiError(() => api('/auth/change-password', { method: 'POST', body: '{}' }));
 
-    expect(err).toMatchObject({ status: 400, code: 'PASSWORD_DEBOLE', codes: ['PASSWORD_DEBOLE', 'PASSWORD_TROPPO_LUNGA'] });
+    expect(err).toMatchObject({ status: 400, code: 'PASSWORD_TOO_WEAK', codes: ['PASSWORD_TOO_WEAK', 'PASSWORD_TOO_LONG'] });
   });
 
-  it('risposta non JSON (es. 502 di nginx): codice ERRORE_SCONOSCIUTO', async () => {
+  it('risposta non JSON (es. 502 di nginx): codice UNKNOWN_ERROR', async () => {
     fetchMock.mockResolvedValueOnce(reply(502, '<html>Bad Gateway</html>'));
     const err = await catchApiError(() => api('/projects'));
-    expect(err).toMatchObject({ status: 502, code: 'ERRORE_SCONOSCIUTO' });
+    expect(err).toMatchObject({ status: 502, code: 'UNKNOWN_ERROR' });
   });
 
-  it('rete assente (fetch fallisce): status 0 e codice RETE_NON_DISPONIBILE', async () => {
+  it('rete assente (fetch fallisce): status 0 e codice NETWORK_ERROR', async () => {
     fetchMock.mockRejectedValueOnce(new TypeError('Failed to fetch'));
     const err = await catchApiError(() => api('/projects'));
-    expect(err).toMatchObject({ status: 0, code: 'RETE_NON_DISPONIBILE' });
+    expect(err).toMatchObject({ status: 0, code: 'NETWORK_ERROR' });
   });
 });

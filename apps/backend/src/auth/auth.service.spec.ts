@@ -104,12 +104,21 @@ function makeService(users: User[]) {
   return Object.assign(new AuthService(prisma, jwt, config, {} as MailService), { savedTokens });
 }
 
-/** Esegue la funzione e restituisce l'errore HTTP lanciato (stato + corpo). */
+/**
+ * Esegue la funzione e restituisce l'errore HTTP lanciato: stato, codice e (se c'è) motivo.
+ * Il corpo completo è `{ statusCode, code, message, reason? }` (vedi `common/api-error.ts`).
+ */
 async function catchHttpError(fn: () => Promise<unknown>) {
   try {
     await fn();
   } catch (err) {
-    if (err instanceof HttpException) return { status: err.getStatus(), body: err.getResponse() };
+    if (err instanceof HttpException) {
+      const body = err.getResponse() as { statusCode?: number; code?: string; message?: string; reason?: string };
+      // statusCode e message devono esserci sempre: il formato è quello condiviso con RF-01.
+      expect(body.statusCode).toBe(err.getStatus());
+      expect(typeof body.message).toBe('string');
+      return { status: err.getStatus(), code: body.code, reason: body.reason };
+    }
     throw err;
   }
   throw new Error('Mi aspettavo un errore HTTP, ma la funzione non ha lanciato nulla');
@@ -126,45 +135,45 @@ describe('AuthService.validateLogin', () => {
     expect(result.id).toBe(user.id);
   });
 
-  it('email inesistente: 401 CREDENZIALI_ERRATE', async () => {
+  it('email inesistente: 401 INVALID_CREDENTIALS', async () => {
     const err = await catchHttpError(() => makeService([]).validateLogin('nessuno@itsincom.it', PASSWORD));
-    expect(err).toEqual({ status: 401, body: { code: 'CREDENZIALI_ERRATE' } });
+    expect(err).toEqual({ status: 401, code: 'INVALID_CREDENTIALS' });
   });
 
   it('password sbagliata: stesso errore dell\'email inesistente (non si scopre se l\'email esiste)', async () => {
     const user = makeUser();
     const err = await catchHttpError(() => makeService([user]).validateLogin(user.email, 'sbagliata'));
-    expect(err).toEqual({ status: 401, body: { code: 'CREDENZIALI_ERRATE' } });
+    expect(err).toEqual({ status: 401, code: 'INVALID_CREDENTIALS' });
   });
 
   it('password sbagliata su un account sospeso: non rivela lo stato', async () => {
     const user = makeUser({ status: 'SOSPESO', statusReason: 'Spam' });
     const err = await catchHttpError(() => makeService([user]).validateLogin(user.email, 'sbagliata'));
-    expect(err).toEqual({ status: 401, body: { code: 'CREDENZIALI_ERRATE' } });
+    expect(err).toEqual({ status: 401, code: 'INVALID_CREDENTIALS' });
   });
 
   it('account RIFIUTATO: 403 con il motivo', async () => {
     const user = makeUser({ status: 'RIFIUTATO', statusReason: 'Non sei iscritto all\'ITS' });
     const err = await catchHttpError(() => makeService([user]).validateLogin(user.email, PASSWORD));
-    expect(err).toEqual({ status: 403, body: { code: 'ACCOUNT_RIFIUTATO', reason: 'Non sei iscritto all\'ITS' } });
+    expect(err).toEqual({ status: 403, code: 'ACCOUNT_REJECTED', reason: 'Non sei iscritto all\'ITS' });
   });
 
   it('account SOSPESO: 403 con il motivo', async () => {
     const user = makeUser({ status: 'SOSPESO', statusReason: 'Spam nei messaggi' });
     const err = await catchHttpError(() => makeService([user]).validateLogin(user.email, PASSWORD));
-    expect(err).toEqual({ status: 403, body: { code: 'ACCOUNT_SOSPESO', reason: 'Spam nei messaggi' } });
+    expect(err).toEqual({ status: 403, code: 'ACCOUNT_SUSPENDED', reason: 'Spam nei messaggi' });
   });
 
-  it('email non ancora verificata: 403 EMAIL_NON_VERIFICATA', async () => {
+  it('email non ancora verificata: 403 EMAIL_NOT_VERIFIED', async () => {
     const user = makeUser({ status: 'IN_ATTESA', emailVerifiedAt: null });
     const err = await catchHttpError(() => makeService([user]).validateLogin(user.email, PASSWORD));
-    expect(err).toEqual({ status: 403, body: { code: 'EMAIL_NON_VERIFICATA' } });
+    expect(err).toEqual({ status: 403, code: 'EMAIL_NOT_VERIFIED' });
   });
 
-  it('email verificata ma in attesa dell\'admin: 403 ACCOUNT_IN_ATTESA', async () => {
+  it('email verificata ma in attesa dell\'admin: 403 ACCOUNT_PENDING', async () => {
     const user = makeUser({ status: 'IN_ATTESA' });
     const err = await catchHttpError(() => makeService([user]).validateLogin(user.email, PASSWORD));
-    expect(err).toEqual({ status: 403, body: { code: 'ACCOUNT_IN_ATTESA' } });
+    expect(err).toEqual({ status: 403, code: 'ACCOUNT_PENDING' });
   });
 });
 
@@ -232,19 +241,19 @@ describe('AuthService.refresh', () => {
     expect(newRecord.revokedAt).toBeNull();
   });
 
-  it('token sconosciuto: 401 REFRESH_NON_VALIDO', async () => {
+  it('token sconosciuto: 401 REFRESH_TOKEN_INVALID', async () => {
     const err = await catchHttpError(() => makeService([]).refresh('token-inventato'));
-    expect(err).toEqual({ status: 401, body: { code: 'REFRESH_NON_VALIDO' } });
+    expect(err).toEqual({ status: 401, code: 'REFRESH_TOKEN_INVALID' });
   });
 
-  it('token scaduto: 401 REFRESH_NON_VALIDO', async () => {
+  it('token scaduto: 401 REFRESH_TOKEN_INVALID', async () => {
     const user = makeUser();
     const service = makeService([user]);
     const { refreshToken } = await service.issueTokens(user);
     service.savedTokens[0].expiresAt = new Date(Date.now() - 1000);
 
     const err = await catchHttpError(() => service.refresh(refreshToken));
-    expect(err).toEqual({ status: 401, body: { code: 'REFRESH_NON_VALIDO' } });
+    expect(err).toEqual({ status: 401, code: 'REFRESH_TOKEN_INVALID' });
   });
 
   it('riuso di un token già ruotato (furto): 401 e revoca di tutte le sessioni dell\'utente', async () => {
@@ -255,7 +264,7 @@ describe('AuthService.refresh', () => {
     await service.refresh(stolen.refreshToken); // l'utente vero ruota il token
 
     const err = await catchHttpError(() => service.refresh(stolen.refreshToken)); // il ladro lo riusa
-    expect(err).toEqual({ status: 401, body: { code: 'REFRESH_NON_VALIDO' } });
+    expect(err).toEqual({ status: 401, code: 'REFRESH_TOKEN_INVALID' });
     expect(service.savedTokens.every((t) => t.revokedAt !== null)).toBe(true);
   });
 
@@ -267,18 +276,18 @@ describe('AuthService.refresh', () => {
     service.savedTokens[0].revokedAt = new Date(); // logout: revocato senza sostituto
 
     const err = await catchHttpError(() => service.refresh(loggedOut.refreshToken));
-    expect(err).toEqual({ status: 401, body: { code: 'REFRESH_NON_VALIDO' } });
+    expect(err).toEqual({ status: 401, code: 'REFRESH_TOKEN_INVALID' });
     expect(service.savedTokens[1].revokedAt).toBeNull();
   });
 
-  it('utente sospeso dopo il login: 401 REFRESH_NON_VALIDO', async () => {
+  it('utente sospeso dopo il login: 401 REFRESH_TOKEN_INVALID', async () => {
     const user = makeUser();
     const service = makeService([user]);
     const { refreshToken } = await service.issueTokens(user);
     user.status = 'SOSPESO';
 
     const err = await catchHttpError(() => service.refresh(refreshToken));
-    expect(err).toEqual({ status: 401, body: { code: 'REFRESH_NON_VALIDO' } });
+    expect(err).toEqual({ status: 401, code: 'REFRESH_TOKEN_INVALID' });
   });
 });
 
@@ -293,7 +302,7 @@ describe('AuthService.logout', () => {
     expect(service.savedTokens[0].revokedAt).toBeInstanceOf(Date);
     expect(service.savedTokens[0].replacedById).toBeNull();
     const err = await catchHttpError(() => service.refresh(refreshToken));
-    expect(err).toEqual({ status: 401, body: { code: 'REFRESH_NON_VALIDO' } });
+    expect(err).toEqual({ status: 401, code: 'REFRESH_TOKEN_INVALID' });
   });
 
   it('chiude solo la sessione corrente: le altre restano valide', async () => {
@@ -344,23 +353,23 @@ describe('AuthService.getMe', () => {
     expect((await makeService([user]).getMe(user.id)).onboardingDoneAt).toBeNull();
   });
 
-  it('utente non trovato (es. cancellato nel frattempo): 401 NON_AUTENTICATO', async () => {
+  it('utente non trovato (es. cancellato nel frattempo): 401 UNAUTHENTICATED', async () => {
     const err = await catchHttpError(() => makeService([]).getMe('id-inesistente'));
-    expect(err).toEqual({ status: 401, body: { code: 'NON_AUTENTICATO' } });
+    expect(err).toEqual({ status: 401, code: 'UNAUTHENTICATED' });
   });
 });
 
 describe('AuthService.changePassword', () => {
   const NEW_PASSWORD = 'NuovaPass1!';
 
-  it('password attuale sbagliata: 400 PASSWORD_ATTUALE_ERRATA, nulla cambia', async () => {
+  it('password attuale sbagliata: 400 CURRENT_PASSWORD_WRONG, nulla cambia', async () => {
     const user = makeUser();
     const service = makeService([user]);
     await service.issueTokens(user);
 
     const err = await catchHttpError(() => service.changePassword(user.id, 'sbagliata', NEW_PASSWORD));
 
-    expect(err).toEqual({ status: 400, body: { code: 'PASSWORD_ATTUALE_ERRATA' } });
+    expect(err).toEqual({ status: 400, code: 'CURRENT_PASSWORD_WRONG' });
     expect(user.passwordHash).toBe(passwordHash);
     expect(service.savedTokens[0].revokedAt).toBeNull();
   });

@@ -81,10 +81,10 @@ describe('RolesGuard con @Roles()', () => {
     expect((await getAs('/api/prova/solo-admin', 'u-admin')).status).toBe(200);
   });
 
-  it('studente su una rotta @Roles(\'ADMIN\'): 403 PERMESSO_NEGATO', async () => {
+  it('studente su una rotta @Roles(\'ADMIN\'): 403 FORBIDDEN', async () => {
     const res = await getAs('/api/prova/solo-admin', 'u-studente');
     expect(res.status).toBe(403);
-    expect(res.body.code).toBe('PERMESSO_NEGATO');
+    expect(res.body.code).toBe('FORBIDDEN');
   });
 
   it('docente su una rotta @Roles(\'ADMIN\'): 403 (stessi permessi dello studente)', async () => {

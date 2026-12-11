@@ -22,24 +22,24 @@ describe('PasswordRules: almeno 8 caratteri, una maiuscola, un numero e un simbo
   });
 
   it('rifiuta una password più corta di 8 caratteri', async () => {
-    expect(await errorsFor('Ab1!xyz')).toContain('PASSWORD_DEBOLE');
+    expect(await errorsFor('Ab1!xyz')).toContain('PASSWORD_TOO_WEAK');
   });
 
   it('rifiuta una password senza maiuscola', async () => {
-    expect(await errorsFor('demo1234!')).toContain('PASSWORD_DEBOLE');
+    expect(await errorsFor('demo1234!')).toContain('PASSWORD_TOO_WEAK');
   });
 
   it('rifiuta una password senza numero', async () => {
-    expect(await errorsFor('DemoDemo!')).toContain('PASSWORD_DEBOLE');
+    expect(await errorsFor('DemoDemo!')).toContain('PASSWORD_TOO_WEAK');
   });
 
   it('rifiuta una password senza simbolo', async () => {
-    expect(await errorsFor('Demo12345')).toContain('PASSWORD_DEBOLE');
+    expect(await errorsFor('Demo12345')).toContain('PASSWORD_TOO_WEAK');
   });
 
   it(`rifiuta una password più lunga di ${PASSWORD_MAX_LENGTH} caratteri`, async () => {
     const tooLong = 'Aa1!' + 'x'.repeat(PASSWORD_MAX_LENGTH);
-    expect(await errorsFor(tooLong)).toContain('PASSWORD_TROPPO_LUNGA');
+    expect(await errorsFor(tooLong)).toContain('PASSWORD_TOO_LONG');
   });
 
   it('rifiuta un valore che non è una stringa', async () => {
