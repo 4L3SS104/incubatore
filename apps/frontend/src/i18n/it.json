@@ -15,9 +15,63 @@
   },
   "auth": {
     "login": "Accedi",
-    "register": "Registrati",
+    "register": {
+      "title": "Crea il tuo account",
+      "intro": "Registrati con l'email della scuola. Dopo la verifica dell'email, la segreteria approverà l'account.",
+      "firstName": "Nome",
+      "lastName": "Cognome",
+      "email": "Email",
+      "emailHint": "Usa l'email della scuola",
+      "password": "Password",
+      "passwordHint": "Almeno 8 caratteri, con almeno una lettera, un numero e un carattere speciale (es. ! ? # {'@'})",
+      "confirmPassword": "Conferma password",
+      "studyPath": "Percorso di studio (facoltativo)",
+      "studyPathPlaceholder": "Scegli il percorso",
+      "studyPathsUnavailable": "Non riesco a caricare i percorsi: puoi registrarti lo stesso e aggiungerlo dopo nel profilo.",
+      "submit": "Registrati",
+      "submitting": "Registrazione in corso…",
+      "haveAccount": "Hai già un account?",
+      "goToLogin": "Accedi",
+      "successTitle": "Controlla la tua email",
+      "successText": "Ti abbiamo mandato un'email di verifica a {email}. Dopo la verifica l'account dovrà essere approvato dalla segreteria.",
+      "successHint": "Non trovi l'email? Guarda anche nella posta indesiderata. Il link vale 24 ore.",
+      "strength": {
+        "prompt": "Scegli una password",
+        "weak": "Debole",
+        "medium": "Media",
+        "strong": "Forte"
+      }
+    },
     "email": "Email",
-    "password": "Password"
+    "password": "Password",
+    "verify": {
+      "title": "Verifica email",
+      "loading": "Verifica in corso…",
+      "successTitle": "Email verificata",
+      "pending": "Il tuo account è in attesa di approvazione da parte della segreteria. Potrai accedere appena verrà approvato.",
+      "active": "Il tuo account è già attivo: puoi accedere.",
+      "expired": "Il link di verifica è scaduto. Inserisci la tua email per riceverne uno nuovo.",
+      "used": "Questo link è già stato usato. Se hai già verificato l'email, l'account è in attesa di approvazione da parte della segreteria.",
+      "invalid": "Il link di verifica non è valido. Controlla di averlo copiato per intero, oppure chiedine uno nuovo.",
+      "resendEmail": "La tua email",
+      "resend": "Reinvia email",
+      "resending": "Invio in corso…",
+      "resent": "Se l'email è registrata e non ancora verificata, ti abbiamo mandato un nuovo link. Il nuovo link annulla i precedenti.",
+      "goToLogin": "Vai all'accesso"
+    },
+    "validation": {
+      "required": "Campo obbligatorio",
+      "email": "Inserisci un'email valida",
+      "passwordRule": "Almeno 8 caratteri, con almeno una lettera, un numero e un carattere speciale (es. ! ? # {'@'})",
+      "passwordMismatch": "Le due password non coincidono"
+    },
+    "errors": {
+      "EMAIL_DOMAIN_NOT_ALLOWED": "Questa email non è di un dominio ammesso. Usa l'email della scuola.",
+      "EMAIL_ALREADY_REGISTERED": "Esiste già un account con questa email. Prova ad accedere.",
+      "STUDY_PATH_NOT_FOUND": "Il percorso scelto non è più disponibile. Scegline un altro.",
+      "generic": "Qualcosa non ha funzionato. Riprova tra poco.",
+      "invalidData": "Controlla i dati inseriti e riprova."
+    }
   },
   "home": {
     "empty": "Il nido è ancora vuoto: crea il primo progetto"
