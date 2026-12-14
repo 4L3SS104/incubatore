@@ -285,6 +285,21 @@
         "SEGNALAZIONE_GESTITA": "Segnalazione gestita",
         "CONTENUTO_NASCOSTO": "Contenuto nascosto",
         "CONTENUTO_RIPRISTINATO": "Contenuto ripristinato"
+      },
+      "title": "Log admin",
+      "filters": {
+        "admin": "Admin",
+        "action": "Azione",
+        "period": "Periodo",
+        "all": "Tutti",
+        "anyPeriod": "Sempre"
+      },
+      "count": "Nessuna azione | 1 azione | {count} azioni",
+      "empty": "Nessuna azione con questi filtri.",
+      "changes": {
+        "AGGIUNTO": "aggiunto",
+        "ATTIVATO": "attivato",
+        "DISATTIVATO": "disattivato"
       }
     },
     "approvals": {
@@ -321,7 +336,102 @@
       "USER_NOT_FOUND": "Utente non trovato.",
       "USER_NOT_PENDING": "L'account non è più in attesa: forse un altro admin l'ha già gestito.",
       "EMAIL_NOT_VERIFIED": "L'utente non ha ancora verificato l'email.",
-      "NETWORK_ERROR": "Il server non risponde. Controlla la connessione e riprova."
+      "NETWORK_ERROR": "Il server non risponde. Controlla la connessione e riprova.",
+      "CANNOT_TARGET_SELF": "Non puoi cambiare il ruolo o sospendere il tuo account.",
+      "LAST_ADMIN": "Deve restare almeno un admin attivo.",
+      "USER_NOT_ACTIVE": "Si può sospendere solo un account attivo.",
+      "USER_NOT_SUSPENDED": "L'account non è sospeso: forse un altro admin l'ha già riattivato.",
+      "FORBIDDEN": "Non hai più i permessi da admin.",
+      "DOMAIN_INVALID": "Scrivi un dominio valido, per esempio studenti.itsincom.it.",
+      "DOMAIN_EXISTS": "Il dominio è già nella lista.",
+      "DOMAIN_NOT_FOUND": "Dominio non trovato."
+    },
+    "users": {
+      "title": "Gestione utenti",
+      "filters": {
+        "q": "Cerca",
+        "qPlaceholder": "Nome, cognome o email",
+        "role": "Ruolo",
+        "status": "Stato",
+        "all": "Tutti"
+      },
+      "roles": {
+        "STUDENTE": "Studente",
+        "DOCENTE": "Docente",
+        "ADMIN": "Admin"
+      },
+      "statuses": {
+        "IN_ATTESA": "In attesa",
+        "ATTIVO": "Attivo",
+        "SOSPESO": "Sospeso",
+        "RIFIUTATO": "Rifiutato"
+      },
+      "columns": {
+        "user": "Utente",
+        "role": "Ruolo",
+        "status": "Stato",
+        "createdAt": "Registrato il",
+        "actions": "Azioni"
+      },
+      "count": "Nessun utente trovato | 1 utente trovato | {count} utenti trovati",
+      "empty": "Nessun utente con questi filtri.",
+      "you": "(tu)",
+      "actions": {
+        "role": "Cambia ruolo",
+        "roleFor": "Cambia ruolo di {name}",
+        "suspend": "Sospendi",
+        "suspendFor": "Sospendi {name}",
+        "reactivate": "Riattiva",
+        "reactivateFor": "Riattiva {name}",
+        "profile": "Profilo",
+        "profileFor": "Apri il profilo di {name}"
+      },
+      "locked": {
+        "self": "È il tuo account: un altro admin può cambiarlo.",
+        "lastAdmin": "È l'unico admin attivo: prima nomina un altro admin."
+      },
+      "roleDialog": {
+        "title": "Cambia ruolo",
+        "text": "Nuovo ruolo per {name}.",
+        "label": "Ruolo",
+        "toAdmin": "Un admin gestisce la piattaforma e non partecipa ai progetti: le sue candidature e gli inviti ricevuti in attesa verranno annullati.",
+        "samePermissions": "Studente e Docente hanno gli stessi permessi: cambia solo il tag \"Docente\" sul profilo.",
+        "confirm": "Cambia ruolo"
+      },
+      "suspendDialog": {
+        "title": "Sospendi {name}",
+        "text": "L'account esce subito da tutti i dispositivi e non può più accedere: al login vede il motivo. Le sue candidature e gli inviti ricevuti in attesa vengono annullati. Potrai riattivarlo in qualsiasi momento.",
+        "confirm": "Sospendi account"
+      },
+      "done": {
+        "role": "{name} ora è {role}.",
+        "suspended": "Account di {name} sospeso.",
+        "reactivated": "Account di {name} riattivato."
+      }
+    },
+    "domains": {
+      "title": "Domini email",
+      "intro": "Solo chi ha un'email di questi domini può registrarsi. Un dominio disattivato blocca le nuove registrazioni: chi è già dentro resta.",
+      "add": {
+        "label": "Nuovo dominio",
+        "placeholder": "studenti.itsincom.it",
+        "hint": "Senza {'@'}, per esempio itsincom.it.",
+        "submit": "Aggiungi"
+      },
+      "columns": {
+        "domain": "Dominio",
+        "users": "Utenti",
+        "createdAt": "Aggiunto il",
+        "active": "Registrazione"
+      },
+      "active": "Attivo",
+      "inactive": "Disattivato",
+      "empty": "Nessun dominio: nessuno può registrarsi.",
+      "done": {
+        "added": "Dominio {domain} aggiunto.",
+        "activated": "Dominio {domain} attivato.",
+        "deactivated": "Dominio {domain} disattivato: nessuna nuova registrazione."
+      }
     }
   },
   "reasonDialog": {
