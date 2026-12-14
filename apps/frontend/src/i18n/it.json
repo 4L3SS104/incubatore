@@ -131,7 +131,14 @@
     "restoring": "Caricamento della sessione…"
   },
   "home": {
-    "empty": "Il nido è ancora vuoto: crea il primo progetto"
+    "title": "Progetti",
+    "empty": "Ancora nessun progetto",
+    "createFirst": "Crea il primo",
+    "loading": "Caricamento dei progetti",
+    "loadedMore": "Caricati altri {count} progetti",
+    "loadFailed": "Non riesco a caricare i progetti.",
+    "retry": "Riprova",
+    "end": "Hai visto tutti i progetti"
   },
   "common": {
     "todo": "Pagina in costruzione: {page}",
@@ -321,5 +328,177 @@
     "labelOptional": "Motivo (facoltativo)",
     "required": "Scrivi la motivazione per continuare",
     "cancel": "Annulla"
+  },
+  "availability": {
+    "DISPONIBILE": "Disponibile",
+    "POCO_DISPONIBILE": "Poco disponibile",
+    "NON_DISPONIBILE": "Non disponibile",
+    "DA_AGGIORNARE": "Disponibilità da aggiornare"
+  },
+  "userChip": {
+    "teacher": "Docente"
+  },
+  "projectStatus": {
+    "APERTO": "Aperto",
+    "IN_LAVORAZIONE": "In lavorazione",
+    "CONCLUSO": "Concluso"
+  },
+  "roleStatus": {
+    "APERTO": "Aperto",
+    "CHIUSO": "Chiuso"
+  },
+  "skillLevel": {
+    "ANY": "Qualsiasi livello",
+    "BASE": "Base",
+    "INTERMEDIO": "Intermedio",
+    "AVANZATO": "Avanzato"
+  },
+  "projects": {
+    "loading": "Caricamento del progetto",
+    "hidden": "Nascosto",
+    "matchesMe": "Adatto a te",
+    "seatsFree": "{free}/{total} liberi",
+    "card": {
+      "openRoles": "Ruoli aperti",
+      "apply": "Candidati",
+      "details": "Dettagli",
+      "detailsOf": "Dettagli di {title}",
+      "copyLink": "Copia link",
+      "copied": "Link copiato",
+      "copyPrompt": "Copia il link del progetto"
+    },
+    "form": {
+      "newTitle": "Nuovo progetto",
+      "editTitle": "Modifica progetto",
+      "image": "Immagine di copertina",
+      "addImage": "Aggiungi immagine di copertina",
+      "imageHint": "JPG, PNG o WebP, fino a 5 MB · facoltativa",
+      "imagePreview": "Anteprima della copertina",
+      "changeImage": "Cambia immagine",
+      "removeImage": "Togli immagine",
+      "imageNotUploaded": "Il progetto è stato creato, ma l'immagine non è stata caricata. Riprova da qui.",
+      "title": "Titolo",
+      "description": "Descrizione",
+      "roles": "Ruoli ricercati",
+      "rolesHint": "almeno 1",
+      "roleN": "Ruolo {n}",
+      "roleTitle": "Nome del ruolo",
+      "roleDescription": "Descrizione breve (facoltativa)",
+      "seats": "Posti",
+      "seatsHint": "Quante persone servono per questo ruolo",
+      "seatsTaken": "Già occupati: {n}. I posti non possono scendere sotto questo numero.",
+      "seatsMore": "Un posto in più",
+      "seatsLess": "Un posto in meno",
+      "skills": "Competenze richieste (livello minimo)",
+      "skillsPlaceholder": "Cerca una competenza",
+      "noSkills": "Nessuna competenza richiesta",
+      "minLevelOf": "Livello minimo di {skill}",
+      "removeSkill": "Togli",
+      "removeSkillOf": "Togli {skill}",
+      "addRole": "Aggiungi ruolo",
+      "removeRole": "Rimuovi ruolo",
+      "removeRoleOf": "Rimuovi il ruolo {n}",
+      "savedRoleHint": "Un ruolo già pubblicato non si rimuove: puoi chiuderlo dal dettaglio del progetto.",
+      "cancel": "Annulla",
+      "publish": "Pubblica progetto",
+      "save": "Salva modifiche",
+      "errors": {
+        "fixFields": "Controlla i campi segnati.",
+        "titleRequired": "Scrivi il titolo del progetto",
+        "descriptionRequired": "Scrivi una descrizione",
+        "rolesRequired": "Serve almeno un ruolo per pubblicare",
+        "tooManyRoles": "Al massimo 10 ruoli",
+        "roleTitleRequired": "Scrivi il nome del ruolo",
+        "seatsInvalid": "I posti vanno da 1 a 20",
+        "seatsBelowTaken": "Non puoi scendere sotto i posti già occupati",
+        "tooManySkills": "Al massimo 10 competenze per ruolo",
+        "tooLong": "Testo troppo lungo"
+      }
+    },
+    "detail": {
+      "createdOn": "creato il {date}",
+      "owner": "Proprietario",
+      "concludedBanner": "Progetto concluso il {date}: è in sola lettura.",
+      "hiddenBanner": "Questo progetto è stato nascosto dalla moderazione: lo vedi solo tu e l'amministrazione.",
+      "hiddenBannerAdmin": "Progetto nascosto dalla moderazione.",
+      "deletedBanner": "Progetto eliminato il {date}. Motivo: {reason}",
+      "notFound": "Questo progetto non esiste o non è più disponibile.",
+      "backHome": "Torna alla home",
+      "tabs": {
+        "overview": "Panoramica",
+        "team": "Team",
+        "log": "Storico"
+      },
+      "rolesTitle": "Ruoli ricercati",
+      "noRoles": "Nessun ruolo",
+      "seatsTaken": "{taken} su {total} posti occupati",
+      "anyLevel": "qualsiasi livello",
+      "noSkillsRequired": "Nessuna competenza richiesta",
+      "teamTitle": "Membri del team",
+      "logEmpty": "Ancora niente nello storico.",
+      "logReason": "Motivo: {reason}",
+      "manage": {
+        "title": "Gestisci il progetto",
+        "edit": "Modifica",
+        "changeStatus": "Cambia stato",
+        "toStatus": "Passa a «{status}»",
+        "manageRole": "Gestisci",
+        "manageRoleOf": "Gestisci il ruolo {role}",
+        "delete": "Elimina progetto"
+      },
+      "conclude": {
+        "title": "Concludere il progetto?",
+        "text": "Un progetto concluso non si può riaprire né modificare. I ruoli si chiudono e candidature e inviti in attesa vengono annullati.",
+        "confirm": "Concludi",
+        "cancel": "Annulla"
+      },
+      "deleteDialog": {
+        "title": "Eliminare il progetto?",
+        "description": "I membri e chi ha richieste in attesa riceveranno una notifica con la motivazione.",
+        "confirm": "Elimina"
+      },
+      "roleDialog": {
+        "title": "Gestisci «{role}»",
+        "seats": "Posti",
+        "seatsHint": "Occupati: {taken}. Non puoi scendere sotto questo numero.",
+        "saveSeats": "Salva posti",
+        "close": "Chiudi il ruolo",
+        "closeHint": "Chiudendo il ruolo, candidature e inviti in attesa vengono annullati.",
+        "reopen": "Riapri il ruolo",
+        "done": "Fatto"
+      },
+      "statusChanged": "Stato cambiato in «{status}»",
+      "roleSaved": "Ruolo aggiornato"
+    },
+    "log": {
+      "INGRESSO": "{target} è entrato nel team come «{role}»",
+      "INGRESSO_NO_ROLE": "{target} è entrato nel team",
+      "RIMOZIONE": "{actor} ha rimosso {target} dal team",
+      "USCITA": "{actor} è uscito dal progetto",
+      "PASSAGGIO_PROPRIETA": "{actor} ha passato la proprietà a {target}",
+      "CAMBIO_STATO": "{actor} ha cambiato lo stato da {from} a {to}",
+      "POSTI_MODIFICATI": "{actor} ha cambiato i posti di «{role}» da {oldSeats} a {newSeats}",
+      "ELIMINAZIONE": "{actor} ha eliminato il progetto"
+    },
+    "errors": {
+      "PROJECT_NOT_FOUND": "Progetto non trovato.",
+      "PROJECT_CONCLUDED": "Il progetto è concluso: non si può più modificare.",
+      "INVALID_STATUS_TRANSITION": "Questo cambio di stato non è permesso.",
+      "ROLE_NOT_FOUND": "Ruolo non trovato.",
+      "SEATS_BELOW_TAKEN": "I posti non possono scendere sotto quelli già occupati.",
+      "ROLE_ALREADY_CLOSED": "Il ruolo è già chiuso.",
+      "ROLE_ALREADY_OPEN": "Il ruolo è già aperto.",
+      "ROLE_FULL": "Il ruolo non ha posti liberi: aumenta prima i posti.",
+      "SKILL_NOT_AVAILABLE": "Una delle competenze scelte non è più nel catalogo.",
+      "TOO_MANY_ROLES": "Al massimo 10 ruoli per progetto.",
+      "ROLES_REQUIRED": "Serve almeno un ruolo per pubblicare.",
+      "FILE_TYPE_NOT_ALLOWED": "L'immagine deve essere JPG, PNG o WebP.",
+      "FILE_TOO_LARGE": "L'immagine supera i 5 MB.",
+      "IMAGE_REQUIRED": "Scegli un'immagine.",
+      "REASON_REQUIRED": "Scrivi la motivazione.",
+      "FORBIDDEN": "Non hai i permessi per questa azione.",
+      "NETWORK_ERROR": "Connessione assente: riprova.",
+      "generic": "Qualcosa non ha funzionato. Riprova."
+    }
   }
 }
