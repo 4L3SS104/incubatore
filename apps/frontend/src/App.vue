@@ -28,6 +28,9 @@ async function logout() {
       <RouterLink :to="{ name: 'home' }" :aria-label="t('nav.home')"><NidoLogo /></RouterLink>
       <nav v-if="auth.user" class="actions">
         <RouterLink v-if="auth.user.role === 'ADMIN'" :to="{ name: 'admin-dashboard' }">{{ t('nav.admin') }}</RouterLink>
+        <RouterLink v-else v-slot="{ navigate, href }" :to="{ name: 'project-new' }" custom>
+          <Button as="a" :href="href" :label="t('nav.newProject')" size="small" @click="navigate" />
+        </RouterLink>
         <Button :label="t('nav.logout')" severity="secondary" text @click="logout" />
       </nav>
     </header>

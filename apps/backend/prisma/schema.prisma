@@ -342,6 +342,7 @@ model ProjectRole {
   applications Application[]
   invitations  Invitation[]
   members      ProjectMember[]
+  logs         ProjectLog[]
 
   @@index([projectId, status])
   @@map("project_roles")
@@ -385,6 +386,7 @@ model ProjectLog {
   action       ProjectLogAction
   actorId      String           @db.Uuid
   targetUserId String?          @db.Uuid
+  roleId       String?          @db.Uuid // ruolo coinvolto (POSTI_MODIFICATI, INGRESSO, RIMOZIONE, USCITA)
   reason       String? // obbligatoria (validazione) per RIMOZIONE, USCITA, PASSAGGIO_PROPRIETA, ELIMINAZIONE
   fromStatus   ProjectStatus?
   toStatus     ProjectStatus?
@@ -392,9 +394,10 @@ model ProjectLog {
   newSeats     Int?
   createdAt    DateTime         @default(now()) @db.Timestamptz(3)
 
-  project    Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
-  actor      User    @relation("LogActor", fields: [actorId], references: [id])
-  targetUser User?   @relation("LogTarget", fields: [targetUserId], references: [id])
+  project    Project      @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  actor      User         @relation("LogActor", fields: [actorId], references: [id])
+  targetUser User?        @relation("LogTarget", fields: [targetUserId], references: [id])
+  role       ProjectRole? @relation(fields: [roleId], references: [id], onDelete: SetNull)
 
   @@index([projectId, createdAt])
   @@map("project_logs")

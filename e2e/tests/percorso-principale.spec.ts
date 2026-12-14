@@ -9,7 +9,8 @@ import { type APIRequestContext, expect, test } from '@playwright/test';
 
 const ADMIN = { email: 'admin@itsincom.it', password: process.env.SEED_ADMIN_PASSWORD ?? 'Admin123!' };
 const OWNER = { email: 'docente@itsincom.it', password: process.env.SEED_DEMO_PASSWORD ?? 'Demo123!' };
-const stamp = Date.now();
+// Desktop e mobile girano in parallelo: l'indice del worker evita la stessa email nello stesso millisecondo.
+const stamp = `${Date.now()}${process.env.TEST_PARALLEL_INDEX ?? ''}`;
 const NEW_USER = {
   firstName: 'Test',
   lastName: `E2E${stamp}`,
@@ -49,15 +50,21 @@ test("2. l'admin approva l'account", async ({ page }) => {
   await expect(row).toBeHidden();
 });
 
-test.fixme('3. un utente crea un progetto con un ruolo aperto', async ({ page }) => {
+test('3. un utente crea un progetto con un ruolo aperto', async ({ page }) => {
   await login(page, OWNER);
   await page.goto('/progetti/nuovo');
-  await page.getByLabel('Titolo').fill(PROJECT_TITLE);
-  await page.getByLabel('Descrizione').fill('Progetto creato dal test end-to-end.');
-  await page.getByRole('button', { name: 'Aggiungi ruolo' }).click();
+  await page.getByLabel('Titolo', { exact: true }).fill(PROJECT_TITLE);
+  await page.getByLabel('Descrizione', { exact: true }).fill('Progetto creato dal test end-to-end.');
+  // Il form parte già con un blocco ruolo.
   await page.getByLabel('Nome del ruolo').fill('Sviluppatore frontend');
-  await page.getByRole('button', { name: 'Pubblica' }).click();
-  await expect(page.getByRole('heading', { name: PROJECT_TITLE })).toBeVisible();
+  await page.getByRole('button', { name: 'Pubblica progetto' }).click();
+  await expect(page).toHaveURL(/\/progetti\/[0-9a-f-]{36}$/);
+  await expect(page.getByRole('heading', { level: 1, name: PROJECT_TITLE })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Sviluppatore frontend' })).toBeVisible();
+
+  // Il nuovo progetto è nel feed della Home (tra i più recenti).
+  await page.goto('/');
+  await expect(page.getByRole('article').getByRole('heading', { name: PROJECT_TITLE })).toBeVisible();
 });
 
 test.fixme('4. lo studente approvato si candida al ruolo', async ({ page }) => {
