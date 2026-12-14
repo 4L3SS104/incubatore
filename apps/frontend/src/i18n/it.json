@@ -15,9 +15,120 @@
   },
   "auth": {
     "login": "Accedi",
-    "register": "Registrati",
+    "register": {
+      "title": "Crea il tuo account",
+      "intro": "Registrati con l'email della scuola. Dopo la verifica dell'email, la segreteria approverà l'account.",
+      "firstName": "Nome",
+      "lastName": "Cognome",
+      "email": "Email",
+      "emailHint": "Usa l'email della scuola",
+      "password": "Password",
+      "passwordHint": "Almeno 8 caratteri, con una maiuscola, un numero e un carattere speciale (es. ! ? # {'@'})",
+      "confirmPassword": "Conferma password",
+      "studyPath": "Percorso di studio (facoltativo)",
+      "studyPathPlaceholder": "Scegli il percorso",
+      "studyPathsUnavailable": "Non riesco a caricare i percorsi: puoi registrarti lo stesso e aggiungerlo dopo nel profilo.",
+      "submit": "Registrati",
+      "submitting": "Registrazione in corso…",
+      "haveAccount": "Hai già un account?",
+      "goToLogin": "Accedi",
+      "successTitle": "Controlla la tua email",
+      "successText": "Ti abbiamo mandato un'email di verifica a {email}. Dopo la verifica l'account dovrà essere approvato dalla segreteria.",
+      "successHint": "Non trovi l'email? Guarda anche nella posta indesiderata. Il link vale 24 ore.",
+      "strength": {
+        "prompt": "Scegli una password",
+        "weak": "Debole",
+        "medium": "Media",
+        "strong": "Forte"
+      }
+    },
     "email": "Email",
-    "password": "Password"
+    "password": "Password",
+    "verify": {
+      "title": "Verifica email",
+      "loading": "Verifica in corso…",
+      "successTitle": "Email verificata",
+      "pending": "Il tuo account è in attesa di approvazione da parte della segreteria. Potrai accedere appena verrà approvato.",
+      "active": "Il tuo account è già attivo: puoi accedere.",
+      "expired": "Il link di verifica è scaduto. Inserisci la tua email per riceverne uno nuovo.",
+      "used": "Questo link è già stato usato. Se hai già verificato l'email, l'account è in attesa di approvazione da parte della segreteria.",
+      "invalid": "Il link di verifica non è valido. Controlla di averlo copiato per intero, oppure chiedine uno nuovo.",
+      "resendEmail": "La tua email",
+      "resend": "Reinvia email",
+      "resending": "Invio in corso…",
+      "resent": "Se l'email è registrata e non ancora verificata, ti abbiamo mandato un nuovo link. Il nuovo link annulla i precedenti.",
+      "goToLogin": "Vai all'accesso"
+    },
+    "validation": {
+      "required": "Campo obbligatorio",
+      "email": "Inserisci un'email valida",
+      "passwordRule": "Almeno 8 caratteri, con una maiuscola, un numero e un carattere speciale (es. ! ? # {'@'})",
+      "passwordMismatch": "Le due password non coincidono"
+    },
+    "errors": {
+      "EMAIL_DOMAIN_NOT_ALLOWED": "Questa email non è di un dominio ammesso. Usa l'email della scuola.",
+      "EMAIL_ALREADY_REGISTERED": "Esiste già un account con questa email. Prova ad accedere.",
+      "STUDY_PATH_NOT_FOUND": "Il percorso scelto non è più disponibile. Scegline un altro.",
+      "generic": "Qualcosa non ha funzionato. Riprova tra poco.",
+      "invalidData": "Controlla i dati inseriti e riprova.",
+      "INVALID_CREDENTIALS": "Email o password non corrette.",
+      "TOO_MANY_ATTEMPTS": "Troppi tentativi. Aspetta un minuto e riprova.",
+      "ACCOUNT_PENDING": "Il tuo account aspetta l'approvazione della segreteria. Potrai accedere appena verrà approvato.",
+      "ACCOUNT_REJECTED": "La richiesta di account è stata rifiutata dalla segreteria.",
+      "ACCOUNT_SUSPENDED": "Il tuo account è sospeso.",
+      "EMAIL_NOT_VERIFIED": "Non hai ancora verificato l'email. Apri il link che ti abbiamo mandato, oppure chiedine uno nuovo.",
+      "CURRENT_PASSWORD_WRONG": "La password attuale non è corretta.",
+      "PASSWORD_TOO_WEAK": "La password deve avere almeno 8 caratteri, con una maiuscola, un numero e un carattere speciale.",
+      "PASSWORD_TOO_LONG": "La password può avere al massimo 128 caratteri.",
+      "NETWORK_ERROR": "Il server non risponde. Controlla la connessione e riprova."
+    },
+    "loginPage": {
+      "title": "Accedi a Nido",
+      "intro": "Entra con l'email della scuola.",
+      "submit": "Accedi",
+      "submitting": "Accesso in corso…",
+      "forgot": "Password dimenticata?",
+      "noAccount": "Non hai un account?",
+      "goToRegister": "Registrati",
+      "reason": "Motivo: {reason}",
+      "resendVerification": "Rimanda l'email di verifica"
+    },
+    "forgot": {
+      "title": "Password dimenticata",
+      "intro": "Scrivi l'email del tuo account: ti mandiamo un link per sceglierne una nuova.",
+      "submit": "Mandami il link",
+      "submitting": "Invio in corso…",
+      "sent": "Se l'email appartiene a un account attivo, ti abbiamo mandato un link per reimpostare la password. Il link vale 1 ora.",
+      "sentHint": "Non trovi l'email? Guarda anche nella posta indesiderata.",
+      "backToLogin": "Torna all'accesso"
+    },
+    "reset": {
+      "title": "Reimposta la password",
+      "intro": "Scegli una nuova password per il tuo account.",
+      "newPassword": "Nuova password",
+      "confirmPassword": "Conferma la nuova password",
+      "submit": "Salva la nuova password",
+      "submitting": "Salvataggio in corso…",
+      "successTitle": "Password cambiata",
+      "success": "La password è stata cambiata e tutte le sessioni aperte sono state chiuse. Ora puoi accedere con la nuova password.",
+      "missingToken": "Il link non è completo. Apri di nuovo il link dell'email, oppure chiedine uno nuovo.",
+      "TOKEN_INVALID": "Il link per reimpostare la password non è valido. Chiedine uno nuovo.",
+      "TOKEN_USED": "Questo link è già stato usato. Se serve, chiedine uno nuovo.",
+      "TOKEN_EXPIRED": "Il link è scaduto (vale 1 ora). Chiedine uno nuovo.",
+      "requestNew": "Chiedi un nuovo link",
+      "goToLogin": "Vai all'accesso"
+    },
+    "changePassword": {
+      "title": "Cambia password",
+      "intro": "Dopo il cambio le sessioni aperte sugli altri dispositivi verranno chiuse.",
+      "current": "Password attuale",
+      "new": "Nuova password",
+      "confirm": "Conferma la nuova password",
+      "submit": "Cambia password",
+      "submitting": "Salvataggio in corso…",
+      "success": "Password cambiata. Le sessioni sugli altri dispositivi sono state chiuse."
+    },
+    "restoring": "Caricamento della sessione…"
   },
   "home": {
     "empty": "Il nido è ancora vuoto: crea il primo progetto"

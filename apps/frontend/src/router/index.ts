@@ -8,14 +8,15 @@ export const router = createRouter({
   routes,
 });
 
-let restored = false;
-
 router.beforeEach(async (to) => {
   const auth = useAuthStore();
-  // Prima navigazione: l'access token è in memoria e si è perso con la ricarica.
-  if (!restored) {
-    restored = true;
-    await auth.refresh();
+  // Prima navigazione: l'access token stava in memoria e si è perso con la ricarica.
+  await auth.restore();
+
+  const result = resolveAccess(to, auth.user, { onboardingPrompted: auth.onboardingPrompted });
+  // L'onboarding si propone una volta sola: dopo, l'utente può andare altrove.
+  if (to.name === 'onboarding' || (typeof result === 'object' && 'name' in result && result.name === 'onboarding')) {
+    auth.onboardingPrompted = true;
   }
-  return resolveAccess(to, auth.user);
+  return result;
 });

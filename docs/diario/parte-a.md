@@ -1,0 +1,515 @@
+# Diario di lavoro · Parte A (Testi)
+
+Questo file racconta passo per passo cosa facciamo nella **colonna A** del piano (`docs/rf/README.md`, "Ordine consigliato"), perché lo facciamo e cosa bisogna saper spiegare. Lo aggiorniamo a ogni passo, insieme ai commit.
+
+La parte B (Russo) ha la sua colonna: RF-01, RF-05, RF-08, RF-09, RF-12, RF-15, RF-16 e l'extra chat.
+
+## Cosa fa la Parte A
+
+| Fase | Requisiti | Stato |
+|---|---|---|
+| 1 | **RF-04** login, logout, password + guard dei ruoli; layout generale (`AppLayout`) | in corso |
+| 2 | RF-02 approvazione account, RF-03 gestione utenti | da fare |
+| 3 | RF-06 profilo, RF-07 disponibilità | da fare |
+| 4 | RF-10 candidature, RF-11 inviti | da fare |
+| 5 | RF-13 ricerca persone, RF-14 ricerca progetti e ruoli | da fare |
+| 6 | Test E2E e correzioni | da fare |
+
+Ogni RF viene fatto completo (backend + frontend) da chi lo prende: una PR contiene la funzione intera (ADR-001) e all'esposizione ognuno sa spiegare il suo RF dall'inizio alla fine.
+
+## Come lavoriamo
+
+- **Un branch per ogni RF**, partito da `develop` aggiornato (es. `feat/rf-04-login`). Non un branch per ogni piccola cosa.
+- **Dentro il branch, un commit per ogni passo piccolo**, in italiano: `test(rf-04): …`, `feat(rf-04): …`, `docs: …`.
+- **TDD sempre**, a giri piccoli:
+  1. **Rosso**: scriviamo prima il test, lo lanciamo e deve fallire. Commit `test(...)`.
+  2. **Verde**: scriviamo il codice minimo che lo fa passare. Commit `feat(...)`.
+  3. **Refactor**: sistemiamo il codice tenendo i test verdi (solo se serve).
+- Prima di ogni commit: test, lint e typecheck verdi (tranne il commit "rosso", che contiene apposta un test che fallisce).
+- Alla fine dell'RF: `pnpm lint && pnpm typecheck && pnpm test && pnpm build`, poi **PR verso `develop`**, revisione di Russo, CI verde. Mai push diretti su `develop` o `main`.
+- Se un documento e il codice non sono d'accordo, si decide insieme e si corregge il documento.
+
+## Ambiente locale (solo sul mio PC, non va su git)
+
+- Docker: `docker compose up -d` nella cartella del progetto.
+- La porta 8080 è occupata da un altro progetto, quindi il file `docker-compose.override.yml` (ignorato da git tramite `.git/info/exclude`) sposta:
+  - il **frontend** su http://localhost:8090 (in `.env` anche `CORS_ORIGIN` e `APP_URL` puntano a 8090);
+  - il **database** su `localhost:5433` (la 5432 è occupata da un Postgres installato sul PC), visibile solo dal mio computer.
+- `apps/backend/.env`: copia del `.env` con il database su `localhost:5433`, serve a Prisma Studio, `pnpm dev`, `pnpm db:migrate`.
+- **Vedere il database**: `cd apps/backend` e `npx prisma studio`, poi http://localhost:5555. Oppure DBeaver/pgAdmin con host `localhost`, porta `5433`, DB e utente `nido`, password `POSTGRES_PASSWORD` del `.env`.
+- **Sul mio PC il comando `pnpm` dà `CommandNotFound`**: usare `corepack pnpm …` (es. `corepack pnpm add cookie-parser`). Corepack è incluso in Node e scarica la versione di pnpm scritta in `package.json` (`packageManager`).
+- Se il typecheck dice `Module '@prisma/client' has no exported member 'User'`: il client Prisma non è stato generato. Si risolve con `npx prisma generate` in `apps/backend` (i tipi come `User` vengono creati dallo schema, non sono scritti a mano).
+
+---
+
+## RF-04 · Login, logout e password
+
+Branch: `feat/rf-04-login` (pubblicato su GitHub l'11/12 con `git push -u origin feat/rf-04-login`; la PR verso `develop` si apre a RF-04 finito). Documento: `docs/rf/RF-04-login-logout-password.md`. ADR: `docs/adr/005-autenticazione-jwt.md`.
+
+### Decisioni prese prima di partire
+
+- **Guard JWT scritta da noi con `JwtService`**, senza Passport. Il documento RF-04 nominava `@nestjs/passport`, ma non è installato: una guard nostra è una sola classe, senza 3 dipendenze in più, ed è più facile da spiegare e testare.
+- **Path del cookie di refresh: `/api/auth`**. L'ADR-005 diceva `/api/auth/refresh`, ma così il cookie non arriverebbe al logout, che deve leggerlo per revocare il token nel DB. ADR-005 corretto (commit `7c273b3`).
+
+### Piano dei giri TDD
+
+1. `validateLogin`: credenziali e stato dell'account. **Fatto.**
+2. `issueTokens`: access JWT + refresh token salvato come hash. **Fatto.**
+3. `refresh`: rotazione del refresh token, riuso = furto. **Fatto.**
+4. `logout`: revoca del token della sessione corrente. **Fatto.**
+5. Guard, divisa in due:
+   - 5a. `JwtAuthGuard` globale + `@Public()` + `@CurrentUser()`. **Fatto.**
+   - 5b. `RolesGuard` + `@Roles()`. **Fatto.**
+6. Controller e cookie, diviso in tre:
+   - 6a. `POST /api/auth/login` + `AuthModule` + guard globali attive. **Fatto.**
+   - 6b. `POST /api/auth/refresh` e `POST /api/auth/logout` (leggono il cookie). **Fatto.**
+   - 6c. `GET /api/auth/me`. **Fatto.**
+7. Cambio password, diviso in due:
+   - 7a. Regole condivise della password (`auth/password.rules.ts`). **Fatto.**
+   - 7b. `POST /api/auth/change-password`. **Fatto.**
+8. *Rimandato finché Russo non ha il `MailModule`.* Password dimenticata e reset (serve il `MailModule` di RF-01, parte B: **da coordinare con Russo**).
+9. Limite ai tentativi di login (throttler). **Fatto.**
+10. Frontend, diviso in cinque:
+    - 10a. Client API (`api/client.ts`). **Fatto.**
+    - *(11/12: prima del 10b, allineamento con RF-01 di Russo, vedi sezione dedicata.)*
+    - 10b. Store `auth` (login, logout, refresh all'avvio, `me`). *Prossimo.*
+    - 10c. Guard del router (ospiti, loggati, ruoli, onboarding, admin → `/admin`).
+    - 10d. Pagina di login.
+    - 10e. Cambio password in Modifica profilo › Account.
+
+### Giro 1 · `validateLogin` (credenziali e stato dell'account)
+
+Commit: `e52366a` (test rosso), `992d38b` (codice).
+File: `apps/backend/src/auth/auth.service.ts` e `auth.service.spec.ts`.
+
+**Cosa fa:** riceve email e password e risponde alla domanda "questa persona può entrare?". Restituisce l'utente oppure lancia un errore HTTP.
+
+| Caso | Risposta |
+|---|---|
+| Credenziali giuste, account ATTIVO | l'utente |
+| Email inesistente | 401 `CREDENZIALI_ERRATE` |
+| Password sbagliata | 401 `CREDENZIALI_ERRATE` (stesso errore) |
+| Password sbagliata su account sospeso | 401 `CREDENZIALI_ERRATE` (lo stato non si rivela) |
+| RIFIUTATO | 403 `ACCOUNT_RIFIUTATO` + motivo |
+| SOSPESO | 403 `ACCOUNT_SOSPESO` + motivo |
+| Email non verificata | 403 `EMAIL_NON_VERIFICATA` |
+| Email verificata, in attesa dell'admin | 403 `ACCOUNT_IN_ATTESA` |
+
+**Da saper spiegare:**
+- **Stesso errore per email inesistente e password sbagliata**: altrimenti un attaccante potrebbe scoprire quali email sono registrate.
+- **Lo stato si controlla solo dopo la password giusta**: chi non conosce la password non deve sapere che un account è sospeso.
+- **Il backend manda un codice, non una frase**: il frontend traduce il codice con `it.json` (regola di `CLAUDE.md`: testi solo lì).
+- **401 vs 403**: 401 = "non so chi sei"; 403 = "so chi sei, ma non puoi entrare".
+- **Ordine dei controlli**: prima RIFIUTATO e SOSPESO, poi email non verificata, poi IN_ATTESA. Un utente appena registrato è IN_ATTESA e non verificato: la prima cosa che gli manca è verificare l'email.
+- **argon2**: nel DB c'è solo l'hash della password. `argon2.verify(hash, password)` calcola l'hash della password inserita e lo confronta. Dall'hash non si torna alla password.
+- **`@Injectable()` e dependency injection**: Nest crea il servizio e gli passa `PrismaService` nel costruttore. Per questo nel test possiamo passare un **Prisma finto** (una lista in memoria): il test è veloce e non ha bisogno del database. È questo che lo rende un test **unitario**.
+- **`UnauthorizedException` / `ForbiddenException`**: errori di Nest che diventano da soli risposte HTTP 401 / 403; l'oggetto `{ code, reason }` diventa il corpo della risposta.
+
+### Giro 2 · `issueTokens` (access token e refresh token)
+
+Commit: `94c6372` (test rosso), `d84970c` (codice).
+File: `auth.service.ts`, `auth.service.spec.ts`, `config/env.ts`.
+
+**Cosa fa:** dopo un login riuscito crea due token.
+
+| Token | Cos'è | Durata | Dove sta |
+|---|---|---|---|
+| Access | JWT firmato con `JWT_ACCESS_SECRET`, contiene `{ sub: id, role }` | 15 minuti | memoria del frontend, header `Authorization: Bearer` |
+| Refresh | 32 byte casuali (`randomBytes`) in `base64url`, non contiene dati | 7 giorni | cookie httpOnly; nel DB (`refresh_tokens`) **solo l'hash** |
+
+**Da saper spiegare:**
+- **JWT**: stringa firmata. Il backend la verifica senza leggere il DB: se la firma è valida, nessuno l'ha modificata. `iat` = quando è stato creato, `exp` = quando scade. Dura poco (15 min) così, se rubato, serve per poco tempo.
+- **Refresh token**: serve solo a chiedere un nuovo access token quando quello vecchio scade, senza rifare il login.
+- **Perché salviamo l'hash e non il token**: se qualcuno ruba una copia del DB, con gli hash non può entrare.
+- **Perché HMAC-SHA256 e non argon2 per il refresh token**:
+  - argon2 aggiunge un "sale" casuale: lo stesso token darebbe un hash diverso ogni volta, quindi non potremmo cercarlo nel DB con `findUnique({ tokenHash })`;
+  - HMAC dà **sempre lo stesso hash** per lo stesso token, e senza `JWT_REFRESH_SECRET` (che sta nel `.env`, non nel DB) non si può ricalcolare;
+  - per le **password** resta argon2: sono corte e indovinabili, serve un hash lento con il sale. Un token casuale di 32 byte non si indovina.
+- **`APP_CONFIG`** (in `config/env.ts`): chiave con cui Nest passa la configurazione ai servizi (`@Inject(APP_CONFIG)`). Nei test passiamo segreti finti, in produzione quelli del `.env`.
+
+**Test (4):** il JWT contiene id e ruolo e dura 900 secondi; il refresh token è lungo e diverso a ogni chiamata; nel DB finisce solo l'hash, con scadenza a 7 giorni; l'hash cambia se cambia il segreto.
+
+### Giro 3 · `refresh` (rotazione del refresh token)
+
+Commit: `82251b6` (test rosso), `a95143b` (codice).
+File: `auth.service.ts`, `auth.service.spec.ts`.
+
+**Cosa fa:** il frontend manda il refresh token (dal cookie) quando l'access token è scaduto o quando si ricarica la pagina. Il backend:
+
+1. calcola l'hash del token e lo cerca in `refresh_tokens` (insieme all'utente);
+2. se non lo trova → 401 `REFRESH_NON_VALIDO`;
+3. se il token **era già stato ruotato** (`replacedById` pieno) → è un **riuso**: revoca **tutte** le sessioni dell'utente e risponde 401;
+4. se è revocato (logout), scaduto, o l'utente non è più ATTIVO → 401;
+5. altrimenti crea una coppia nuova e segna il vecchio come revocato, con `replacedById` = id del nuovo.
+
+**Da saper spiegare:**
+- **Rotazione**: ogni refresh token si usa **una volta sola**. A ogni uso se ne crea uno nuovo e il vecchio viene revocato.
+- **Perché il riuso vuol dire furto**: dopo la rotazione l'utente vero ha il token nuovo. Se qualcuno presenta quello vecchio, esiste una copia in mani sbagliate. Non sappiamo chi dei due è il ladro, quindi chiudiamo **tutte** le sessioni: il ladro resta fuori, l'utente vero rifà il login.
+- **Logout ≠ furto**: un token revocato dal logout ha `revokedAt` ma **non** `replacedById`. In quel caso rifiutiamo solo quel token e le altre sessioni (es. il telefono) restano aperte. È per questo che nello schema c'è il campo `replacedById`.
+- **Utente sospeso**: se l'admin sospende l'account, al prossimo refresh la sessione si chiude. Insieme alla guard (giro 5) la sospensione ha effetto subito.
+- **Un solo codice di errore** (`REFRESH_NON_VALIDO`) per tutti i casi: il frontend fa sempre la stessa cosa, cioè manda al login. Più dettagli aiuterebbero solo un attaccante.
+- **Refactor dentro il giro**: la creazione dei token è passata in un metodo privato `createTokens`, che restituisce anche l'id del refresh token salvato. Serve alla rotazione per riempire `replacedById`. `issueTokens` ora lo usa e i suoi test sono rimasti verdi.
+
+**Limite noto (da dire se chiedono):** se due schede del browser fanno il refresh nello stesso istante con lo stesso token, la seconda sembra un riuso e chiude tutte le sessioni. Per una demo di scuola è accettabile; la soluzione sarebbe un piccolo periodo di tolleranza dopo la rotazione.
+
+**Test (6):** rotazione riuscita; token sconosciuto; token scaduto; riuso di un token ruotato (tutte le sessioni revocate); token revocato dal logout (le altre sessioni restano); utente sospeso dopo il login.
+
+### Giro 4 · `logout`
+
+Commit: `d59fe03` (test rosso), `64b9f35` (codice).
+File: `auth.service.ts`, `auth.service.spec.ts`.
+
+**Cosa fa:** riceve il refresh token della sessione (dal cookie) e lo revoca: `revokedAt` = adesso, `replacedById` resta vuoto. L'access token non si può "spegnere" (è un JWT, vive da solo), ma dura al massimo 15 minuti e il frontend lo butta via subito dalla memoria.
+
+**Da saper spiegare:**
+- **Solo la sessione corrente**: chi esce dal PC resta dentro dal telefono. Per chiudere tutte le sessioni c'è `revokeAllSessions` (riuso del token, e più avanti cambio/reset della password).
+- **Il logout riesce sempre**: con un token sconosciuto, già revocato o senza cookie non lancia errori. Dal punto di vista dell'utente il risultato è comunque "sono uscito"; un errore lo confonderebbe e basta.
+- **`updateMany` invece di `update`**: `update` lancia un errore se non trova il record; `updateMany` con il filtro `revokedAt: null` aggiorna 0 o 1 righe senza errori, e non riscrive la data di un token già revocato.
+- **Perché senza `replacedById`**: così il giro 3 distingue un logout (token rifiutato e basta) da un furto (tutte le sessioni chiuse).
+
+**Test (3):** dopo il logout il refresh con quel token dà 401; le altre sessioni restano valide; token sconosciuto, già revocato o assente non dà errori e non cambia la data della prima revoca.
+
+### Giro 5a · `JwtAuthGuard`, `@Public()`, `@CurrentUser()`
+
+Commit: `1dffeae` (test rosso), `6f2b047` (codice).
+File: `auth/jwt-auth.guard.ts`, `auth/decorators/public.decorator.ts`, `auth/decorators/current-user.decorator.ts`, `auth/jwt-auth.guard.spec.ts`.
+
+**Cosa fa:**
+- **`JwtAuthGuard`**: una *guard* è una classe che Nest esegue **prima** del metodo del controller e che decide se la richiesta può passare (`true`) o no (errore). Questa guard:
+  1. se la rotta ha `@Public()` → lascia passare;
+  2. legge l'header `Authorization: Bearer <token>`; se manca → 401 `NON_AUTENTICATO`;
+  3. verifica firma e scadenza del JWT con `JWT_ACCESS_SECRET`; se non va → 401;
+  4. cerca l'utente nel DB; se non esiste o non è ATTIVO → 401;
+  5. mette in `request.user` solo `{ id, email, role }`.
+- **`@Public()`**: un decoratore che attacca un'etichetta (metadato `isPublic`) alla rotta. La guard la legge con il `Reflector`.
+- **`@CurrentUser()`**: un decoratore per i parametri dei metodi: `metodo(@CurrentUser() user)` riceve l'utente che la guard ha messo nella richiesta.
+
+**Da saper spiegare:**
+- **Guard globale = "chiuso di default"**: la registreremo per tutta l'app (giro 6, con `APP_GUARD`). Se qualcuno scrive una rotta nuova e dimentica di proteggerla, è protetta lo stesso. Per aprirla bisogna scrivere `@Public()` apposta. È il contrario, più sicuro, di "aperto di default". Corrisponde alla regola "app chiusa" del progetto.
+- **Perché leggiamo il DB a ogni richiesta** anche se il JWT basterebbe da solo: l'ADR-005 chiede che la **sospensione abbia effetto subito**. Senza il controllo nel DB, un utente sospeso resterebbe dentro fino alla scadenza del token (15 min). Per lo stesso motivo il **ruolo** si prende dal DB: se l'admin cambia il ruolo, vale subito.
+- **`request.user` senza `passwordHash`**: nella richiesta mettiamo solo i dati che servono ai permessi. Così non può succedere che un controller restituisca per sbaglio l'hash della password.
+- **Un solo codice `NON_AUTENTICATO`** per tutti i casi: il frontend, su un 401, prova una volta il refresh; se fallisce manda al login.
+- **Test HTTP**: qui il test crea una piccola app Nest con un controller finto (`ProvaController`, esiste solo nel test) e fa richieste vere con **supertest**. Così proviamo guard e decoratori insieme, come funzioneranno davvero.
+
+**Test (7):** rotta pubblica senza token → 200; rotta protetta senza token → 401; token firmato con un altro segreto → 401; token scaduto → 401; token valido → `@CurrentUser()` dà id, email, ruolo e niente hash; utente sospeso con token ancora valido → 401; ruolo cambiato nel DB → vale subito.
+
+**Nota per il giro 6:** quando registriamo la guard globale, la rotta `/api/health` dovrà avere `@Public()`, altrimenti Docker e la CI riceverebbero 401.
+
+### Giro 5b · `RolesGuard` e `@Roles()`
+
+Commit: `3a1847a` (test rosso), `3e3da27` (codice).
+File: `auth/roles.guard.ts`, `auth/decorators/roles.decorator.ts`, `auth/roles.guard.spec.ts`.
+
+**Cosa fa:**
+- **`@Roles('ADMIN')`** su un metodo o su un intero controller: etichetta la rotta con i ruoli ammessi.
+- **`RolesGuard`** legge l'etichetta: se c'è e il ruolo di `request.user` non è tra quelli → 403 `PERMESSO_NEGATO`. Se l'etichetta non c'è, lascia passare.
+
+**Da saper spiegare:**
+- **Due guard, due domande**: `JwtAuthGuard` risponde a "chi sei?" (**autenticazione**, errore 401); `RolesGuard` risponde a "cosa puoi fare?" (**autorizzazione**, errore 403). Girano in quest'ordine: senza token si riceve 401, non 403.
+- **Senza `@Roles` basta il login**: quasi tutte le rotte sono per qualsiasi utente loggato; solo l'area admin usa `@Roles('ADMIN')`.
+- **Docente = Studente**: non c'è nessun caso speciale. Il ruolo DOCENTE è solo un tag; nessuna rotta usa `@Roles('DOCENTE')`.
+- **`@Roles` sul controller**: tutta l'area admin (RF-02, RF-03, RF-05, RF-16) potrà avere un solo `@Roles('ADMIN')` sulla classe, invece di ripeterlo su ogni metodo.
+- **I permessi sui progetti** (proprietario, membro) non sono ruoli: li controllerà la policy `ProjectAccess` negli RF dei progetti (parte B e RF-10/11).
+- **Il ruolo usato è quello del DB**: lo mette `JwtAuthGuard` in `request.user` (giro 5a), quindi un cambio di ruolo vale subito.
+
+**Test (6):** admin → 200; studente → 403 `PERMESSO_NEGATO`; docente → 403; rotta senza `@Roles` → 200 per studente e docente; `@Roles` sul controller vale per tutti i metodi; senza token → 401.
+
+### Dipendenza nuova · `cookie-parser`
+
+Commit: `f97c612`.
+
+Express sa **scrivere** un cookie (`res.cookie(...)`) ma non sa **leggere** quelli in arrivo: il browser li manda tutti in un unico header di testo (`Cookie: tema=scuro; refresh_token=Xk3...; altro=1`). `cookie-parser` trasforma quella stringa nell'oggetto `req.cookies`.
+
+Scelta: libreria standard (indicata dalla documentazione di NestJS) invece di una funzione scritta a mano. Gestisce già i casi scomodi (spazi, caratteri codificati, cookie malformati); il nostro tempo va sugli RF. Costo: una dipendenza in più.
+
+### Giro 6a · `POST /api/auth/login`, `AuthModule`, guard globali
+
+Commit: `ccf64dd` (test rosso), `1880616` (codice).
+File nuovi: `auth/auth.controller.ts`, `auth/auth.module.ts`, `auth/dto/login.dto.ts`, `config/app-config.module.ts`, `auth/auth.controller.spec.ts`.
+File cambiati: `app.module.ts`, `setup.ts` (cookie-parser), `health/health.controller.ts` (`@Public()`), `test/health.e2e.spec.ts`.
+
+**Cosa fa:**
+- **`LoginDto`**: descrive il body accettato (`email`, `password`). Con `class-validator` l'email deve essere un'email valida e la password non vuota; con `@Transform` l'email viene ripulita da spazi e messa in minuscolo. Campi in più (es. `role: 'ADMIN'`) → 400, grazie a `forbidNonWhitelisted` in `setup.ts`.
+- **`AuthController.login`**: `@Public()`; chiama `validateLogin` e `issueTokens`, mette il refresh token nel cookie e restituisce `{ accessToken }`. Il controller è "sottile": la logica sta nel service (regola di `CLAUDE.md`).
+- **Il cookie `refresh_token`**:
+
+  | Opzione | Valore | Perché |
+  |---|---|---|
+  | `httpOnly` | sì | il JavaScript della pagina non può leggerlo: un attacco XSS non lo ruba |
+  | `secure` | sì | viaggia solo su HTTPS (i browser fanno eccezione per `http://localhost`) |
+  | `sameSite` | `strict` | il browser non lo manda se la richiesta parte da un altro sito (protegge da CSRF) |
+  | `path` | `/api/auth` | il browser lo manda solo alle rotte di auth, non a tutta l'API |
+  | `maxAge` | 7 giorni | come la scadenza nel DB |
+
+- **`AuthModule`**: mette insieme controller, service e le **due guard globali** (`APP_GUARD`), registrate in ordine: prima `JwtAuthGuard`, poi `RolesGuard`. Da questo commit **tutta l'API è chiusa di default**.
+- **`AppConfigModule`**: modulo `@Global()` che fornisce `APP_CONFIG` (letto da `loadConfig()`) a tutti i moduli.
+- **`/api/health` con `@Public()`**: Docker e la CI la chiamano senza login. Il test di health ora attiva la guard globale: prima della modifica dava **401** (l'abbiamo visto nel test rosso), dopo dà 200.
+
+**Da saper spiegare:**
+- **Perché l'access token nel body e il refresh nel cookie**: l'access token serve al JavaScript per metterlo nell'header `Authorization`, quindi deve poterlo leggere; lo teniamo solo in memoria (store Pinia). Il refresh token invece non serve al JavaScript: lo manda il browser da solo, e con `httpOnly` nessuno script può rubarlo.
+- **`@Res({ passthrough: true })`**: ci dà l'oggetto `Response` di Express per scrivere il cookie, ma lascia a Nest il compito di mandare la risposta (il valore restituito diventa il JSON).
+- **`@HttpCode(200)`**: in Nest una `POST` risponde 201 ("creato") di default; il login non crea una risorsa, quindi 200.
+- **Test del controller con un `AuthService` finto**: la logica è già provata in `auth.service.spec.ts`. Qui controlliamo solo il lavoro del controller (validazione, cookie, risposta). Ogni test prova una cosa sola.
+- **Swagger**: `@ApiTags`, `@ApiOperation` e le risposte con i codici di errore documentano la rotta su `/api/docs` (regola OpenAPI di `CLAUDE.md`).
+
+**Prova dal vivo (Docker):** `POST /api/auth/login` con `Admin@itsincom.it` (maiuscola apposta) e `Admin123!` → 200, cookie `refresh_token` con `HttpOnly; Secure; SameSite=Strict; Path=/api/auth; Max-Age=604800`, e nella tabella `refresh_tokens` una riga con l'hash. Con la password sbagliata → `{"code":"CREDENZIALI_ERRATE"}`.
+
+**Test (6 + 1):** login giusto → 200 con solo l'access token; cookie con tutte le opzioni; email ripulita; email non valida o password mancante → 400 senza chiamare il servizio; campi in più → 400; errori del servizio passano così come sono e senza cookie. In più: health resta aperta con la guard globale.
+
+### Giro 6b · `POST /api/auth/refresh` e `POST /api/auth/logout`
+
+Commit: `212730d` (test rosso), `aaff4bf` (codice), `f820ecc` (refactor).
+File: `auth/auth.controller.ts`, `auth/auth.controller.spec.ts`.
+
+**Cosa fa:**
+- **`POST /api/auth/refresh`**: legge `req.cookies.refresh_token` (grazie a `cookie-parser`).
+  - Senza cookie → 401 `REFRESH_NON_VALIDO`, senza nemmeno chiamare il servizio.
+  - Con il cookie → `auth.refresh` (giro 3) → 200 con il nuovo access token nel body e il **nuovo** refresh token nel cookie (rotazione).
+  - Se il servizio rifiuta il token → 401 e il controller **cancella il cookie**, così il browser smette di rimandare un token morto.
+- **`POST /api/auth/logout`**: chiama `auth.logout` (giro 4) con il cookie (anche se manca) e **cancella il cookie**. Risponde sempre **204 No Content**.
+
+**Da saper spiegare:**
+- **Perché `@Public()` su refresh e logout**: il refresh serve proprio quando l'access token è scaduto, e uscire deve essere possibile anche con l'access token scaduto. Queste rotte non usano l'access token: usano il cookie.
+- **Come si cancella un cookie**: il server non può cancellarlo direttamente nel browser. Manda lo stesso cookie, vuoto e con una scadenza nel passato (`Expires=Thu, 01 Jan 1970`); il browser allora lo butta. Deve avere lo **stesso nome e lo stesso path** (`/api/auth`), altrimenti il browser lo considera un cookie diverso.
+- **204 No Content**: "fatto, non ho niente da restituire". Giusto per il logout.
+- **`try/catch` con `throw err`**: catturiamo l'errore solo per cancellare il cookie, poi lo rilanciamo così com'è; Nest lo trasforma nella risposta 401.
+- **Refactor**: prima, per cancellare il cookie, toglievamo `maxAge` dalle opzioni con un trucco che richiedeva di spegnere una regola di ESLint. Ora ci sono le opzioni base (`refreshCookieBase`, senza durata) usate da `clearCookie`, e `refreshCookieOptions` = base + 7 giorni usate da `cookie`. Test ancora verdi: il comportamento non è cambiato, il codice è più pulito. Questo è il passo **refactor** del TDD.
+
+**Prova dal vivo (Docker), tutto il ciclo dei token:**
+
+| # | Azione | Risultato |
+|---|---|---|
+| 1 | login admin | 200, cookie con T1 |
+| 2 | refresh con T1 | 200, nuovo token T2 diverso da T1 |
+| 3 | refresh di nuovo con T1 (simula il furto) | 401 `REFRESH_NON_VALIDO` |
+| 4 | refresh con T2 | 401: il riuso ha revocato **tutte** le sessioni |
+| 5 | nuovo login (T3), poi logout | 204 e cookie cancellato (`Expires=1970`) |
+| 6 | refresh con T3 | 401 |
+
+Nel DB, alla fine: 4 token, 0 attivi, 1 con `replacedById` (T1, ruotato in T2).
+
+Nota pratica: con `curl` su `http://` il cookie `Secure` va passato a mano nell'header `Cookie` (il "cookie jar" di curl non rimanda i cookie Secure su http). Il browser invece fa un'eccezione per `localhost`.
+
+**Test (5):** refresh con cookie → 200, nuovo access token e nuovo cookie; refresh senza cookie → 401 senza chiamare il servizio; refresh rifiutato → 401 e cookie cancellato; logout con cookie → 204, token revocato, cookie cancellato; logout senza cookie → 204 lo stesso.
+
+### Giro 6c · `GET /api/auth/me`
+
+Commit: `a4f6c32` (test rosso), `77639a3` (codice).
+File: `auth/auth.service.ts` (`getMe`, tipo `Me`), `auth/auth.controller.ts`, `auth/dto/me.dto.ts`, i due spec.
+
+**Cosa fa:** rotta **protetta** (niente `@Public()`): senza token → 401. Con il token restituisce l'utente loggato:
+
+```json
+{ "id": "…", "email": "…", "firstName": "Giulia", "lastName": "Bianchi",
+  "role": "STUDENTE", "status": "ATTIVO", "onboardingDoneAt": "2026-12-11T14:46:24.264Z" }
+```
+
+Il frontend la chiama dopo il login e quando si ricarica la pagina (dopo il refresh), e decide dove mandare l'utente: `onboardingDoneAt: null` → onboarding (primo accesso), `role: "ADMIN"` → area admin.
+
+**Da saper spiegare:**
+- **Controller sottilissimo**: `@CurrentUser()` dà l'id preso dal token (verificato dalla guard), il servizio legge il resto dal DB.
+- **Campi copiati uno per uno**: non restituiamo l'oggetto `User` intero. Così `passwordHash` non esce mai, e se domani lo schema avrà un campo nuovo, non finirà nella risposta per sbaglio. Il test lo controlla con `toEqual` (uguaglianza esatta: nessun campo in più).
+- **Date in UTC ISO 8601** (vincolo del progetto): Prisma restituisce oggetti `Date`; quando Nest li trasforma in JSON diventano stringhe tipo `2026-12-02T08:30:00.000Z` (la `Z` finale vuol dire UTC). Il test del controller lo verifica.
+- **`MeDto`**: classe usata solo da Swagger per documentare la risposta (`type: MeDto`), con `role` e `status` come enum.
+- **Utente non trovato → 401**: caso raro (la guard l'ha appena trovato), ma se l'utente sparisse tra un passo e l'altro la risposta resta coerente.
+
+**Prova dal vivo (Docker):** senza token → 401; admin → `role: ADMIN`, `onboardingDoneAt: null`; studentessa demo → `role: STUDENTE`, `onboardingDoneAt` con la data.
+
+**Da ricordare per il frontend:** l'admin ha `onboardingDoneAt: null` ma **non** deve finire nell'onboarding: deve andare in `/admin`. La regola va nella guard del router (`guard.ts`).
+
+**Test (3 + 2):** servizio: risposta con esattamente i 7 campi; `onboardingDoneAt` null se l'onboarding non è fatto; utente non trovato → 401. Controller: senza token → 401; con token → 200 con le date in ISO 8601 UTC.
+
+### Giro 7a · Regole della password
+
+Commit: `7fad8b6` (test rosso), `4fa18ad` (codice).
+File: `auth/password.rules.ts`, `auth/password.rules.spec.ts`.
+
+**Decisione (non era scritta nei documenti):** una password nuova deve avere **almeno 8 caratteri, una maiuscola, un numero e un simbolo**, e al massimo 128 caratteri. Scelta da me (Testi) tra tre proposte: solo lunghezza, lettera + numero, oppure questa (la più severa). Le password demo del seed (`Demo123!`, `Admin123!`) la rispettano.
+
+**Cosa fa:** `@PasswordRules()` è un **decoratore composto**: con `applyDecorators` mette insieme in uno solo:
+- `ApiProperty` → documentazione Swagger (esempio, lunghezze, descrizione);
+- `IsString` → deve essere una stringa;
+- `IsStrongPassword` di `class-validator` con le nostre soglie → altrimenti errore `PASSWORD_DEBOLE`;
+- `MaxLength(128)` → altrimenti errore `PASSWORD_TROPPO_LUNGA`.
+
+**Da saper spiegare:**
+- **Perché un file condiviso**: la stessa regola serve al cambio password (7b), al reset (giro 8) e alla **registrazione di Russo (RF-01)**. Scritta una volta sola, non può succedere che la registrazione accetti una password che il cambio password rifiuta. Nei DTO basta scrivere `@PasswordRules() password: string`.
+- **Perché un massimo di 128**: argon2 è lento apposta; una "password" di un megabyte costerebbe molto tempo al server. È un piccolo freno contro chi vuole rallentarlo.
+- **Messaggi come codici** (`PASSWORD_DEBOLE`, `PASSWORD_TROPPO_LUNGA`): il frontend li traduce con `it.json`, come per gli errori del login.
+- **Il controllo vero è nel backend**: il frontend mostrerà le regole e controllerà mentre scrivi, ma solo per comodità; chi chiama l'API direttamente passa comunque da qui.
+- **Come si testa un decoratore**: il test crea una classe finta `ProvaDto` con un solo campo decorato e la valida con `validate` di `class-validator`, la stessa funzione che usa il `ValidationPipe` di Nest.
+
+**Test (7):** accetta le password demo; rifiuta: troppo corta, senza maiuscola, senza numero, senza simbolo, più lunga di 128, non stringa.
+
+### Giro 7b · `POST /api/auth/change-password`
+
+Commit: `cdf75a8` (test rosso), `0ebaa55` (codice).
+File: `auth/auth.service.ts` (`changePassword`), `auth/auth.controller.ts`, `auth/dto/change-password.dto.ts`, i due spec.
+
+**Cosa fa:** rotta protetta, body `{ currentPassword, newPassword }`.
+1. `ChangePasswordDto` valida: `currentPassword` stringa non vuota; `newPassword` con `@PasswordRules()` (giro 7a).
+2. Il servizio controlla la password attuale con argon2: se è sbagliata → **400** `PASSWORD_ATTUALE_ERRATA` e non cambia nulla.
+3. Salva il nuovo hash (`argon2.hash`).
+4. `revokeAllSessions` → chiude **tutte** le sessioni (giro 3).
+5. `issueTokens` → apre una sessione nuova solo per questo dispositivo: nuovo access token nel body, nuovo cookie.
+
+**Da saper spiegare:**
+- **Perché chiedere la password attuale** se l'utente è già loggato: se qualcuno trova il PC sbloccato, non può cambiare la password e chiudere fuori il proprietario.
+- **Perché chiudere tutte le sessioni**: se la password è stata cambiata perché qualcuno la conosceva, quella persona potrebbe essere già dentro da un altro dispositivo. Chiudendo tutto, resta fuori (lo chiede RF-04).
+- **Perché riaprire subito questa sessione**: chi ha cambiato la password sa quella nuova; buttarlo fuori anche da qui sarebbe solo fastidioso.
+- **Perché 400 e non 401** per la password attuale sbagliata: per il frontend un 401 vuol dire "sessione scaduta" e lo porterebbe a fare il refresh e poi il login. Qui la sessione è valida: è solo un dato del modulo sbagliato.
+- **`currentPassword` non usa `@PasswordRules()`**: la password attuale potrebbe essere stata creata prima delle regole nuove; deve solo coincidere con quella salvata.
+- **Due formati di errore 400** (da ricordare per il frontend): gli errori di validazione del DTO arrivano come `{ "message": ["PASSWORD_DEBOLE"], "statusCode": 400, … }`, quelli del servizio come `{ "code": "PASSWORD_ATTUALE_ERRATA" }`. Il client API del frontend dovrà gestire entrambi.
+
+**Prova dal vivo (Docker)** con `studente2@studenti.itsincom.it`, due sessioni aperte (PC e telefono):
+
+| # | Azione | Risultato |
+|---|---|---|
+| 1 | nuova password `debole` | 400 `["PASSWORD_DEBOLE"]` |
+| 2 | password attuale sbagliata | 400 `PASSWORD_ATTUALE_ERRATA` |
+| 3 | cambio corretto dal PC | 200, nuovo cookie |
+| 4 | refresh dal telefono | 401: sessione chiusa |
+| 5 | login con la vecchia password / con la nuova | `CREDENZIALI_ERRATE` / 200 |
+| 6 | ripristino a `Demo123!` | 200 (l'account demo resta come prima) |
+
+**Test (3 + 5):** servizio: password attuale sbagliata → 400 e nulla cambia; nuovo hash valido e vecchio no; tutte le sessioni chiuse e una sola nuova attiva. Controller: senza token → 401; nuova password debole → 400 senza chiamare il servizio; password attuale mancante → 400; ok → 200 con nuovo token e cookie, id preso dal token; errore del servizio passa al client.
+
+### Giro 8 · rimandato
+
+Password dimenticata e reset devono **inviare un'email**, e il `MailModule` fa parte di RF-01 (Russo). Decisione: lo facciamo quando il `MailModule` è pronto, per non scrivere lo stesso modulo in due e avere conflitti.
+
+### Giro 9 · Limite ai tentativi di login
+
+Commit: `f6c1f7b` (dipendenza `@nestjs/throttler`), `01af03c` (test rosso), `28f16a6` (codice).
+File: `auth/login-throttler.guard.ts`, `auth/login-throttler.guard.spec.ts`, `auth/auth.controller.ts` (`@UseGuards`), `auth/auth.module.ts` (`ThrottlerModule`), `setup.ts` (`trust proxy`), `auth/auth.controller.spec.ts`.
+
+**Regola:** al massimo **5 tentativi di login al minuto per ogni coppia IP + email**. Al sesto → **429** `TROPPI_TENTATIVI`, con l'header `Retry-After: <secondi>` che dice quanto aspettare.
+
+**Cosa fa:**
+- **`@nestjs/throttler`**: libreria ufficiale di Nest che conta le richieste in una finestra di tempo e blocca quando si supera il limite.
+- **`LoginThrottlerGuard`**: estende la guard della libreria e cambia due cose:
+  - `getTracker` → la **chiave** del contatore è `IP|email` (email ripulita da spazi e maiuscole, perché la guard gira **prima** della validazione del DTO);
+  - `throwThrottlingException` → l'errore ha il nostro formato `{ code: 'TROPPI_TENTATIVI' }`.
+- Applicata **solo al login** con `@UseGuards(LoginThrottlerGuard)`: le altre rotte non sono limitate.
+- **`trust proxy`** in `setup.ts`: davanti al backend c'è nginx. Senza questa riga Express vedrebbe come IP di tutti quello di nginx; con `trust proxy = 1` prende l'IP vero dall'header `X-Forwarded-For` che nginx aggiunge.
+
+**Da saper spiegare:**
+- **A cosa serve**: chi prova a indovinare una password (attacco "brute force") può fare al massimo 5 prove al minuto invece di migliaia.
+- **Perché IP + email** e non uno solo dei due:
+  - **solo IP**: a scuola molti escono su Internet con lo stesso IP; 5 studenti che sbagliano bloccherebbero tutti gli altri;
+  - **solo email**: chiunque potrebbe bloccare l'account di un altro sbagliando apposta 5 volte con la sua email.
+- **Perché `Retry-After` e niente nome al limite**: con un nome (`name: 'login'`) la libreria chiama l'header `Retry-After-login`; senza nome usa lo standard `Retry-After`, che il frontend può leggere per dire "riprova tra 60 secondi". L'abbiamo scoperto perché il test sull'header falliva.
+- **Il contatore sta in memoria**: si azzera se il backend riparte, e con più copie del backend ognuna avrebbe il suo. Per un solo server di demo va bene.
+- **Conta anche i login riusciti**: 5 login giusti di fila in un minuto bloccano il sesto. Nell'uso normale non succede.
+- **Perché il test del controller ha un limite alto (1000)**: quei test fanno molti login di fila con la stessa email. Il limite vero ha il suo spec separato.
+
+**Prova dal vivo (Docker, attraverso nginx):** 5 login sbagliati con `docente@itsincom.it` → 401 `CREDENZIALI_ERRATE`; il sesto → **429** `TROPPI_TENTATIVI` con `Retry-After: 60`; subito dopo, login dell'admin → 200.
+
+**Test (4):** al sesto tentativo 429 con `Retry-After`; altra email dallo stesso IP passa; stessa email da un altro IP passa; maiuscole e spazi non aggirano il limite.
+
+### Giro 10a · Client API del frontend (`apps/frontend/src/api/client.ts`)
+
+Commit: `f7e2e06` (test rosso), `eb14dfe` (codice).
+File: `apps/frontend/src/api/client.ts`, `apps/frontend/src/api/client.spec.ts`.
+
+**Cosa fa `api(path, init)`:** è la funzione che tutte le pagine useranno per parlare con il backend.
+1. Chiama `/api` + `path` con `fetch`, con `credentials: 'include'` (così il browser manda il cookie del refresh token).
+2. Se c'è un access token nello store, aggiunge `Authorization: Bearer …`.
+3. Se la risposta è **401** su una rotta normale → chiama **una volta** `auth.refresh()`; se riesce, ripete la richiesta con il token nuovo.
+4. Se la risposta non è ok → lancia un **`ApiError`** con `status`, `code`, `codes` e `reason`.
+
+**Cosa abbiamo corretto** (lo scheletro iniziale c'era già, i test hanno trovato 3 problemi):
+- **Login sbagliato e refresh**: prima un 401 su `/auth/login` faceva partire il refresh. Ma lì 401 vuol dire "credenziali errate", non "sessione scaduta". Ora su `/auth/login` e `/auth/refresh` il refresh non si prova (`NO_REFRESH_PATHS`).
+- **Codici di errore**: prima `ApiError` teneva solo il testo grezzo. Ora legge i **due formati** del backend (vedi giro 7b):
+  - errori dei servizi `{ code: 'ACCOUNT_SOSPESO', reason: '…' }` → `code = 'ACCOUNT_SOSPESO'`, `reason = '…'`;
+  - errori di validazione `{ message: ['PASSWORD_DEBOLE', …] }` → `codes = ['PASSWORD_DEBOLE', …]`, `code` = il primo.
+- **Errori senza JSON**: un 502 di nginx (pagina HTML) → `code = 'ERRORE_SCONOSCIUTO'`; rete assente o server spento (`fetch` fallisce) → `status = 0`, `code = 'RETE_NON_DISPONIBILE'`. Così la pagina può sempre mostrare un messaggio tradotto.
+
+**Da saper spiegare:**
+- **Un solo punto per tutte le chiamate**: token, refresh ed errori sono gestiti qui; le pagine scrivono solo `await api('/projects')` e, in caso di errore, `t('errors.' + err.code)`.
+- **Perché il refresh si prova una volta sola** (`retry = false` alla seconda chiamata): se anche dopo il refresh arriva 401, insistere creerebbe un ciclo infinito. C'è un test apposta.
+- **Perché `credentials: 'include'`**: senza, il browser non manderebbe il cookie `refresh_token`.
+- **Test con `fetch` finto**: `vi.stubGlobal('fetch', …)` sostituisce `fetch` con una funzione che restituisce risposte preparate; `vi.spyOn(store, 'refresh')` sostituisce il refresh dello store. Così il client si prova senza backend.
+
+**Test (11):** URL, Bearer e cookie; niente Authorization senza token; 204 → undefined; 401 → refresh e ripetizione con il token nuovo; refresh fallito → 401 senza ripetere; niente secondo refresh (no ciclo infinito); niente refresh su `/auth/login`; errore `{ code, reason }`; errori di validazione con più codici; risposta non JSON → `ERRORE_SCONOSCIUTO` (poi `UNKNOWN_ERROR`); rete assente → `RETE_NON_DISPONIBILE` (poi `NETWORK_ERROR`).
+
+### Allineamento con la parte B (RF-01 di Russo) · 11/12
+
+**Cosa abbiamo trovato con `git fetch`:** Russo ha finito **RF-01** (registrazione, verifica email, `MailModule`, pagine Registrati e Verifica email) e l'ha unito con la PR #4 **direttamente in `main`**, non in `develop` come chiede `CLAUDE.md`. Quindi `develop` non ha RF-01. → **Da dire a Russo** (vedi punti aperti).
+
+Lui e io avevamo toccato **gli stessi file** (`auth.service.ts`, `auth.controller.ts`, `auth.module.ts`, `auth.service.spec.ts`, `env.ts`, `app.module.ts`, `client.ts`, `package.json`, `pnpm-lock.yaml`): lui per la registrazione, io per il login. Git non può decidere da solo come unirli: sono **conflitti** da risolvere a mano.
+
+**Tre punti in cui eravamo in disaccordo, e cosa abbiamo deciso:**
+
+| Punto | Russo | Noi | Decisione |
+|---|---|---|---|
+| Formato degli errori | `{ statusCode, code, message }` con `apiError()`, codici in inglese | `{ code, reason }`, codici in italiano | **Quello di Russo** (già in `main`; `CLAUDE.md`: nomi nel codice in inglese). `apiError()` ha in più un `reason` facoltativo |
+| Regola della password | lettera + numero + speciale | maiuscola + numero + simbolo | **La nostra**, scritta con le regex Unicode di Russo |
+| Rotte di registrazione | senza `@Public()` (quando le ha scritte la guard globale non c'era) | guard globale attiva | **`@Public()` obbligatorio**, altrimenti nessuno potrebbe registrarsi |
+
+#### Passo 1 · Merge di `origin/main` nel branch
+
+Commit: `3ae30d5` (commit di merge).
+
+- `git merge --no-ff --no-commit origin/main` → 8 file in conflitto.
+- **`package.json`**: tenute le dipendenze di entrambi (`cookie-parser`, `@nestjs/throttler`, `nodemailer`). **`pnpm-lock.yaml`**: presa la versione di `main` e rigenerata con `corepack pnpm install` (un lockfile non si unisce a mano).
+- **`app.module.ts`**: tutti i moduli (`AppConfigModule`, `MailModule`, `CatalogModule`, …).
+- **`auth.module.ts`**: la nostra versione (guard globali, throttler); `MailService` arriva da `MailModule`, che è `@Global()`.
+- **`auth.service.ts`**: una sola classe con **due sezioni** (`RF-01 · Registrazione` di Russo e `RF-04 · Login` nostra). Il costruttore ora riceve `prisma, jwt, config, mail`.
+- **`auth.controller.ts`**: le sue 3 rotte (`register`, `verify-email`, `resend-verification`) + le nostre, con **`@Public()` aggiunto alle sue**.
+- **Spec separati**: `auth.service.spec.ts` (nostro, liste in memoria) e `auth.service.register.spec.ts` (suo, `vi.fn()`); nel suo ho cambiato solo la riga del costruttore. Due stili diversi nello stesso file avrebbero confuso.
+- **`test/auth.e2e.spec.ts`** (suo): aggiunti `ThrottlerModule` e la **guard globale**, così il test dimostra che le rotte di registrazione funzionano senza token.
+- **`client.ts`** del frontend: tenuta la nostra versione, che legge già il `code` come la sua; le sue pagine (`RegisterPage`, `VerifyEmailPage`) usano `err.code` e funzionano uguale.
+
+**Prova dal vivo:** registrazione senza token → 201 e email in Mailpit; login dell'utente appena registrato → `EMAIL_NOT_VERIFIED`: RF-01 e RF-04 lavorano insieme.
+
+#### Passo 2 · Codici di errore in inglese con `apiError()`
+
+Commit: `d2de103` (test rosso), `634654d` (codice).
+
+| Prima | Dopo |
+|---|---|
+| `CREDENZIALI_ERRATE` | `INVALID_CREDENTIALS` |
+| `ACCOUNT_RIFIUTATO` / `ACCOUNT_SOSPESO` / `ACCOUNT_IN_ATTESA` | `ACCOUNT_REJECTED` / `ACCOUNT_SUSPENDED` / `ACCOUNT_PENDING` |
+| `EMAIL_NON_VERIFICATA` | `EMAIL_NOT_VERIFIED` |
+| `REFRESH_NON_VALIDO` | `REFRESH_TOKEN_INVALID` |
+| `NON_AUTENTICATO` / `PERMESSO_NEGATO` | `UNAUTHENTICATED` / `FORBIDDEN` |
+| `PASSWORD_ATTUALE_ERRATA` | `CURRENT_PASSWORD_WRONG` |
+| `TROPPI_TENTATIVI` | `TOO_MANY_ATTEMPTS` |
+| `PASSWORD_DEBOLE` / `PASSWORD_TROPPO_LUNGA` | `PASSWORD_TOO_WEAK` / `PASSWORD_TOO_LONG` |
+| `ERRORE_SCONOSCIUTO` / `RETE_NON_DISPONIBILE` (frontend) | `UNKNOWN_ERROR` / `NETWORK_ERROR` |
+
+- Ogni errore ora si crea con `apiError(HttpStatus.X, 'CODICE', 'messaggio in italiano', reason?)` e risponde `{ statusCode, code, message, reason? }`. Il `message` serve a chi legge l'API (Swagger, log); **all'utente si mostra sempre il testo di `it.json`** cercato con il `code`.
+- Il test helper `catchHttpError` controlla anche che `statusCode` e `message` ci siano sempre.
+- Le **regole restano le stesse**: è cambiato solo il nome dei codici e il formato. Per questo il commit è un `refactor`.
+- Prova dal vivo: `{"statusCode":401,"code":"INVALID_CREDENTIALS","message":"Email o password non corrette"}`.
+
+#### Passo 3 · Una sola regola della password
+
+Commit: `2e5d257` (test rosso), `49d17f3` (codice).
+
+- **`@PasswordRules()` riscritta** con `MinLength`, `MaxLength` e tre `Matches` con regex **Unicode**:
+  - `\p{Lu}` = una lettera **maiuscola** (anche accentata: `È`);
+  - `\p{N}` = un **numero**;
+  - `[^\p{L}\p{N}\s]` = un carattere **speciale**: né lettera, né numero, né spazio (es. `! ? # @ . _ - €`).
+- **Perché non più `IsStrongPassword`**: riconosce come maiuscole solo `A–Z` (per lei `È` non lo è) e considera lo **spazio** un simbolo. Il form nel browser invece usa le regex Unicode: browser e server avrebbero potuto dare risposte diverse sulla stessa password. Ora usano **le stesse regex**.
+- **`RegisterDto`** (Russo) usa `@PasswordRules()` al posto delle sue regole.
+- **`register-form.ts`** (form nel browser, Russo): `\p{L}` → `\p{Lu}` (da "una lettera" a "una maiuscola").
+- **`it.json`**: testo del suggerimento e dell'errore aggiornati ("con una maiuscola, …").
+- **`docs/rf/RF-01-registrazione.md`**: regola aggiornata e indicato dove è scritta.
+
+**Prova dal vivo:** `prova123!` (senza maiuscola) → 400 `PASSWORD_TOO_WEAK`; `Èlite2026_` → 201.
+
+**Imprevisto utile da sapere:** con `curl` da Git Bash su Windows, `Èlite2026_` veniva rifiutata. Abbiamo controllato passo per passo: la regola dentro il container accetta la password; la stessa richiesta fatta con Node (`fetch`), sia diretta al backend sia attraverso nginx, risponde 201. Quindi l'app è giusta: è `curl` su Windows che rovina i caratteri accentati. **Per provare l'API con lettere accentate usare Node, Swagger (`/api/docs`) o il browser, non `curl` da Git Bash.**
+
+---
+
+## Punti aperti
+
+- [x] Correggere l'ADR-005: path del cookie `/api/auth` (non `/api/auth/refresh`). Fatto (commit `7c273b3`).
+- [x] **Giro 8** (password dimenticata e reset): fatto da Russo il 14/12 sul branch `feat/rf-04-login` (commit `79f21a9`), insieme allo store della sessione, alla guard del router e alle pagine Accedi, Password dimenticata, Reimposta password e cambio password (`1d8fb92`, `6de1377`). Da provare dal vivo con Mailpit.
+- [ ] **Dire a Russo**:
+  - la PR #4 è andata in `main` invece che in `develop`: serve una PR `main` → `develop` (o la apriamo noi) e le prossime vanno su `develop`;
+  - nel nostro branch: codici di errore suoi (inglese, `apiError()`) adottati anche per RF-04; regola password comune in `auth/password.rules.ts` (**ora serve la maiuscola**) usata anche da `RegisterDto` e dal suo `register-form.ts`; `@Public()` aggiunto alle sue rotte; il suo spec del servizio ora si chiama `auth.service.register.spec.ts`;
+  - le sue rotte future vanno chiuse di default (guard globale): per aprirne una serve `@Public()`.
+- [ ] In sviluppo locale (`pnpm dev`) Mailpit non espone la porta SMTP 1025 sul PC: servirà aggiungerla all'override quando useremo le email.
