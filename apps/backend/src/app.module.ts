@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
+import { AdminModule } from './admin/admin.module.js';
 import { AuditModule } from './audit/audit.module.js';
 import { AuthModule } from './auth/auth.module.js';
 import { CatalogModule } from './catalog/catalog.module.js';
@@ -21,6 +22,7 @@ import { StorageModule } from './storage/storage.module.js';
     AuditModule,
     NotificationsModule,
     AuthModule,
+    AdminModule,
     CatalogModule,
     ChatModule,
   ],
