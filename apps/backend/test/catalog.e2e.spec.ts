@@ -15,7 +15,8 @@ import { setupApp } from '../src/setup.js';
 
 /**
  * Rotte di RF-05 con i service finti. L'utente loggato lo mette un middleware
- * (al posto di JwtAuthGuard, che arriva con RF-04): qui si provano rotte, DTO e permessi dichiarati.
+ * (al posto di JwtAuthGuard): qui si provano rotte, DTO e permessi dichiarati.
+ * Le guard vere di RF-04 sono provate in `catalog-permissions.e2e.spec.ts`.
  */
 describe('API catalogo (RF-05)', () => {
   let app: INestApplication;
