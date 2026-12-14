@@ -1,9 +1,15 @@
 import { INestApplication } from '@nestjs/common';
+import { APP_GUARD } from '@nestjs/core';
+import { JwtService } from '@nestjs/jwt';
 import { Test } from '@nestjs/testing';
+import { ThrottlerModule } from '@nestjs/throttler';
 import request from 'supertest';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AuthController } from '../src/auth/auth.controller.js';
 import { AuthService } from '../src/auth/auth.service.js';
+import { JwtAuthGuard } from '../src/auth/jwt-auth.guard.js';
+import { APP_CONFIG } from '../src/config/env.js';
+import { PrismaService } from '../src/prisma/prisma.service.js';
 import { setupApp } from '../src/setup.js';
 
 /** Rotte e validazione dei DTO di RF-01, con il service finto. */
@@ -17,8 +23,17 @@ describe('API auth (RF-01)', () => {
 
   beforeAll(async () => {
     const moduleRef = await Test.createTestingModule({
+      // ThrottlerModule serve alla rotta di login (RF-04), che sta nello stesso controller.
+      imports: [ThrottlerModule.forRoot([{ ttl: 60_000, limit: 1000 }])],
       controllers: [AuthController],
-      providers: [{ provide: AuthService, useValue: auth }],
+      providers: [
+        { provide: AuthService, useValue: auth },
+        // Guard globale attiva come nell'app vera: le rotte di RF-01 devono funzionare senza token (@Public).
+        { provide: APP_GUARD, useClass: JwtAuthGuard },
+        { provide: JwtService, useValue: new JwtService() },
+        { provide: APP_CONFIG, useValue: { jwtAccessSecret: 'test' } },
+        { provide: PrismaService, useValue: {} },
+      ],
     }).compile();
     app = moduleRef.createNestApplication();
     setupApp(app);
@@ -48,7 +63,8 @@ describe('API auth (RF-01)', () => {
   });
 
   it('POST /api/auth/register: 400 se la password è debole o manca un campo', async () => {
-    for (const password of ['solalettere!', 'Prova1234', 'Pr1!']) {
+    // 'prova1234!': senza maiuscola (regola comune di password.rules.ts).
+    for (const password of ['solalettere!', 'Prova1234', 'Pr1!', 'prova1234!']) {
       await request(app.getHttpServer())
         .post('/api/auth/register')
         .send({ ...valid, password })

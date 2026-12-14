@@ -1,208 +1,400 @@
 import { HttpException } from '@nestjs/common';
-import { Prisma } from '@prisma/client';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { JwtService } from '@nestjs/jwt';
+import type { User } from '@prisma/client';
+import * as argon2 from 'argon2';
+import { beforeAll, describe, expect, it } from 'vitest';
+import type { AppConfig } from '../config/env.js';
 import type { MailService } from '../mail/mail.service.js';
 import type { PrismaService } from '../prisma/prisma.service.js';
-import { AuthService, RESEND_COOLDOWN_MS } from './auth.service.js';
-import { hashToken } from './tokens.js';
+import { AuthService } from './auth.service.js';
 
-const input = {
-  firstName: 'Giulia',
-  lastName: 'Rossi',
-  email: 'Giulia.Rossi@Studenti.ItsIncom.it',
-  password: 'Prova123!',
+const PASSWORD = 'Password123!';
+let passwordHash: string;
+
+/** Utente di prova: di base è ATTIVO con email verificata; ogni test cambia solo quello che gli serve. */
+function makeUser(overrides: Partial<User> = {}): User {
+  return {
+    id: '00000000-0000-4000-8000-000000000001',
+    email: 'mario.rossi@studenti.itsincom.it',
+    passwordHash,
+    firstName: 'Mario',
+    lastName: 'Rossi',
+    role: 'STUDENTE',
+    status: 'ATTIVO',
+    statusReason: null,
+    emailVerifiedAt: new Date('2026-12-01T10:00:00Z'),
+    bio: null,
+    avatarPath: null,
+    profileHiddenAt: null,
+    studyPathId: null,
+    onboardingDoneAt: null,
+    availability: 'DA_AGGIORNARE',
+    availableUntil: null,
+    hoursPerWeek: null,
+    availabilityPurposes: [],
+    createdAt: new Date('2026-12-01T09:00:00Z'),
+    updatedAt: new Date('2026-12-01T09:00:00Z'),
+    ...overrides,
+  };
+}
+
+const config = {
+  jwtAccessSecret: 'test-access-secret',
+  jwtRefreshSecret: 'test-refresh-secret',
+} as AppConfig;
+
+type SavedRefreshToken = {
+  id: string;
+  userId: string;
+  tokenHash: string;
+  expiresAt: Date;
+  revokedAt: Date | null;
+  replacedById: string | null;
 };
 
-function makePrisma() {
+/**
+ * Finto PrismaService: utenti e refresh token in liste in memoria, senza database.
+ * `savedTokens` permette al test di vedere (e cambiare) cosa il servizio ha salvato.
+ */
+function makeService(users: User[]) {
+  const savedTokens: SavedRefreshToken[] = [];
   const prisma = {
-    allowedEmailDomain: { findFirst: vi.fn().mockResolvedValue({ id: 'd1', domain: 'studenti.itsincom.it', active: true }) },
-    studyPath: { findFirst: vi.fn().mockResolvedValue({ id: 'sp1', name: 'Web Developer', active: true }) },
     user: {
-      findUnique: vi.fn().mockResolvedValue(null),
-      create: vi.fn().mockResolvedValue({ id: 'u1' }),
-      update: vi.fn().mockResolvedValue({}),
+      // Cerca per email (login) o per id (me).
+      findUnique: async ({ where }: { where: { email?: string; id?: string } }) =>
+        users.find((u) => (where.id ? u.id === where.id : u.email === where.email)) ?? null,
+      update: async ({ where, data }: { where: { id: string }; data: Partial<User> }) =>
+        Object.assign(users.find((u) => u.id === where.id)!, data),
     },
-    authToken: {
-      findUnique: vi.fn(),
-      findFirst: vi.fn().mockResolvedValue(null),
-      updateMany: vi.fn().mockResolvedValue({ count: 1 }),
-      create: vi.fn().mockResolvedValue({}),
+    refreshToken: {
+      create: async ({ data }: { data: Pick<SavedRefreshToken, 'userId' | 'tokenHash' | 'expiresAt'> }) => {
+        const record = { id: `token-${savedTokens.length + 1}`, revokedAt: null, replacedById: null, ...data };
+        savedTokens.push(record);
+        return record;
+      },
+      findUnique: async ({ where }: { where: { tokenHash: string } }) => {
+        const record = savedTokens.find((t) => t.tokenHash === where.tokenHash);
+        return record ? { ...record, user: users.find((u) => u.id === record.userId)! } : null;
+      },
+      update: async ({ where, data }: { where: { id: string }; data: Partial<SavedRefreshToken> }) => {
+        const record = savedTokens.find((t) => t.id === where.id)!;
+        return Object.assign(record, data);
+      },
+      // Filtra per `userId` o `tokenHash` (quelli presenti), sempre solo tra i token non revocati.
+      updateMany: async ({
+        where,
+        data,
+      }: {
+        where: { userId?: string; tokenHash?: string; revokedAt: null };
+        data: Partial<SavedRefreshToken>;
+      }) => {
+        const records = savedTokens.filter(
+          (t) =>
+            t.revokedAt === null &&
+            (where.userId === undefined || t.userId === where.userId) &&
+            (where.tokenHash === undefined || t.tokenHash === where.tokenHash),
+        );
+        records.forEach((t) => Object.assign(t, data));
+        return { count: records.length };
+      },
     },
-    $transaction: vi.fn(),
-  };
-  // Transazione interattiva: callback con lo stesso client; array: si aspettano le promise.
-  prisma.$transaction.mockImplementation((arg: unknown) =>
-    typeof arg === 'function' ? (arg as (tx: typeof prisma) => unknown)(prisma) : Promise.all(arg as unknown[]),
-  );
-  return prisma;
+  } as unknown as PrismaService;
+  const jwt = new JwtService({ secret: config.jwtAccessSecret });
+  // MailService serve solo alla registrazione (RF-01, altro spec): qui un oggetto vuoto.
+  return Object.assign(new AuthService(prisma, jwt, config, {} as MailService), { savedTokens });
 }
 
-/** Il `code` della risposta di errore, per confrontarlo nei test. */
-async function errorCode(promise: Promise<unknown>): Promise<string> {
-  const err = await promise.then(
-    () => null,
-    (e: unknown) => e,
-  );
-  expect(err).toBeInstanceOf(HttpException);
-  return ((err as HttpException).getResponse() as { code: string }).code;
+/**
+ * Esegue la funzione e restituisce l'errore HTTP lanciato: stato, codice e (se c'è) motivo.
+ * Il corpo completo è `{ statusCode, code, message, reason? }` (vedi `common/api-error.ts`).
+ */
+async function catchHttpError(fn: () => Promise<unknown>) {
+  try {
+    await fn();
+  } catch (err) {
+    if (err instanceof HttpException) {
+      const body = err.getResponse() as { statusCode?: number; code?: string; message?: string; reason?: string };
+      // statusCode e message devono esserci sempre: il formato è quello condiviso con RF-01.
+      expect(body.statusCode).toBe(err.getStatus());
+      expect(typeof body.message).toBe('string');
+      return { status: err.getStatus(), code: body.code, reason: body.reason };
+    }
+    throw err;
+  }
+  throw new Error('Mi aspettavo un errore HTTP, ma la funzione non ha lanciato nulla');
 }
 
-describe('AuthService', () => {
-  let prisma: ReturnType<typeof makePrisma>;
-  let mail: { sendVerifyEmail: ReturnType<typeof vi.fn> };
-  let service: AuthService;
-
-  beforeEach(() => {
-    prisma = makePrisma();
-    mail = { sendVerifyEmail: vi.fn().mockResolvedValue(undefined) };
-    service = new AuthService(prisma as unknown as PrismaService, mail as unknown as MailService);
+describe('AuthService.validateLogin', () => {
+  beforeAll(async () => {
+    passwordHash = await argon2.hash(PASSWORD);
   });
 
-  describe('register', () => {
-    it("crea l'utente IN_ATTESA con email in minuscolo, password hashata e token salvato come hash", async () => {
-      const res = await service.register(input);
+  it('restituisce l\'utente se le credenziali sono giuste e l\'account è ATTIVO', async () => {
+    const user = makeUser();
+    const result = await makeService([user]).validateLogin(user.email, PASSWORD);
+    expect(result.id).toBe(user.id);
+  });
 
-      expect(res).toEqual({ email: 'giulia.rossi@studenti.itsincom.it', status: 'IN_ATTESA' });
-      expect(prisma.allowedEmailDomain.findFirst).toHaveBeenCalledWith({
-        where: { domain: 'studenti.itsincom.it', active: true },
-      });
-      const data = prisma.user.create.mock.calls[0][0].data;
-      expect(data.email).toBe('giulia.rossi@studenti.itsincom.it');
-      expect(data.passwordHash).toMatch(/^\$argon2/);
-      expect(data.passwordHash).not.toContain(input.password);
+  it('email inesistente: 401 INVALID_CREDENTIALS', async () => {
+    const err = await catchHttpError(() => makeService([]).validateLogin('nessuno@itsincom.it', PASSWORD));
+    expect(err).toEqual({ status: 401, code: 'INVALID_CREDENTIALS' });
+  });
 
-      const tokenRow = data.authTokens.create;
-      expect(tokenRow.type).toBe('VERIFICA_EMAIL');
-      const sentToken = mail.sendVerifyEmail.mock.calls[0][2] as string;
-      expect(tokenRow.tokenHash).toBe(hashToken(sentToken));
-      expect(tokenRow.tokenHash).not.toBe(sentToken);
-      const ttl = tokenRow.expiresAt.getTime() - Date.now();
-      expect(ttl).toBeGreaterThan(23 * 3600 * 1000);
-      expect(ttl).toBeLessThanOrEqual(24 * 3600 * 1000);
-    });
+  it('password sbagliata: stesso errore dell\'email inesistente (non si scopre se l\'email esiste)', async () => {
+    const user = makeUser();
+    const err = await catchHttpError(() => makeService([user]).validateLogin(user.email, 'sbagliata'));
+    expect(err).toEqual({ status: 401, code: 'INVALID_CREDENTIALS' });
+  });
 
-    it('rifiuta un dominio non ammesso o disattivato', async () => {
-      prisma.allowedEmailDomain.findFirst.mockResolvedValue(null);
-      expect(await errorCode(service.register({ ...input, email: 'giulia@gmail.com' }))).toBe('EMAIL_DOMAIN_NOT_ALLOWED');
-      expect(prisma.user.create).not.toHaveBeenCalled();
-      expect(mail.sendVerifyEmail).not.toHaveBeenCalled();
-    });
+  it('password sbagliata su un account sospeso: non rivela lo stato', async () => {
+    const user = makeUser({ status: 'SOSPESO', statusReason: 'Spam' });
+    const err = await catchHttpError(() => makeService([user]).validateLogin(user.email, 'sbagliata'));
+    expect(err).toEqual({ status: 401, code: 'INVALID_CREDENTIALS' });
+  });
 
-    it("rifiuta un'email già registrata", async () => {
-      prisma.user.findUnique.mockResolvedValue({ id: 'esistente' });
-      expect(await errorCode(service.register(input))).toBe('EMAIL_ALREADY_REGISTERED');
-      expect(prisma.user.create).not.toHaveBeenCalled();
-    });
+  it('account RIFIUTATO: 403 con il motivo', async () => {
+    const user = makeUser({ status: 'RIFIUTATO', statusReason: 'Non sei iscritto all\'ITS' });
+    const err = await catchHttpError(() => makeService([user]).validateLogin(user.email, PASSWORD));
+    expect(err).toEqual({ status: 403, code: 'ACCOUNT_REJECTED', reason: 'Non sei iscritto all\'ITS' });
+  });
 
-    it("rifiuta l'email doppia anche se arriva nello stesso istante (vincolo unique)", async () => {
-      prisma.user.create.mockRejectedValue(
-        new Prisma.PrismaClientKnownRequestError('Unique constraint failed', { code: 'P2002', clientVersion: 'test' }),
-      );
-      expect(await errorCode(service.register(input))).toBe('EMAIL_ALREADY_REGISTERED');
-    });
+  it('account SOSPESO: 403 con il motivo', async () => {
+    const user = makeUser({ status: 'SOSPESO', statusReason: 'Spam nei messaggi' });
+    const err = await catchHttpError(() => makeService([user]).validateLogin(user.email, PASSWORD));
+    expect(err).toEqual({ status: 403, code: 'ACCOUNT_SUSPENDED', reason: 'Spam nei messaggi' });
+  });
 
-    it('rifiuta un percorso di studio inesistente o disattivato', async () => {
-      prisma.studyPath.findFirst.mockResolvedValue(null);
-      const studyPathId = '6f1c1d3a-1b2c-4d5e-8f90-1234567890ab';
-      expect(await errorCode(service.register({ ...input, studyPathId }))).toBe('STUDY_PATH_NOT_FOUND');
-    });
+  it('email non ancora verificata: 403 EMAIL_NOT_VERIFIED', async () => {
+    const user = makeUser({ status: 'IN_ATTESA', emailVerifiedAt: null });
+    const err = await catchHttpError(() => makeService([user]).validateLogin(user.email, PASSWORD));
+    expect(err).toEqual({ status: 403, code: 'EMAIL_NOT_VERIFIED' });
+  });
 
-    it("se l'email non parte l'account resta creato", async () => {
-      mail.sendVerifyEmail.mockRejectedValue(new Error('SMTP giù'));
-      await expect(service.register(input)).resolves.toMatchObject({ status: 'IN_ATTESA' });
-      expect(prisma.user.create).toHaveBeenCalled();
+  it('email verificata ma in attesa dell\'admin: 403 ACCOUNT_PENDING', async () => {
+    const user = makeUser({ status: 'IN_ATTESA' });
+    const err = await catchHttpError(() => makeService([user]).validateLogin(user.email, PASSWORD));
+    expect(err).toEqual({ status: 403, code: 'ACCOUNT_PENDING' });
+  });
+});
+
+describe('AuthService.issueTokens', () => {
+  const SEVEN_DAYS_MS = 7 * 24 * 60 * 60 * 1000;
+
+  it('crea un access token JWT con id e ruolo, valido 15 minuti', async () => {
+    const user = makeUser({ role: 'DOCENTE' });
+    const { accessToken } = await makeService([user]).issueTokens(user);
+
+    const payload = await new JwtService().verifyAsync(accessToken, { secret: config.jwtAccessSecret });
+    expect(payload.sub).toBe(user.id);
+    expect(payload.role).toBe('DOCENTE');
+    expect(payload.exp - payload.iat).toBe(15 * 60);
+  });
+
+  it('crea un refresh token casuale e lungo, diverso a ogni chiamata', async () => {
+    const user = makeUser();
+    const service = makeService([user]);
+    const first = await service.issueTokens(user);
+    const second = await service.issueTokens(user);
+
+    expect(first.refreshToken.length).toBeGreaterThanOrEqual(43); // 32 byte in base64url
+    expect(first.refreshToken).not.toBe(second.refreshToken);
+  });
+
+  it('salva nel DB solo l\'hash del refresh token, con scadenza a 7 giorni', async () => {
+    const user = makeUser();
+    const service = makeService([user]);
+    const { refreshToken } = await service.issueTokens(user);
+
+    expect(service.savedTokens).toHaveLength(1);
+    const saved = service.savedTokens[0];
+    expect(saved.userId).toBe(user.id);
+    expect(saved.tokenHash).not.toContain(refreshToken);
+    expect(saved.tokenHash).toBe(service.hashRefreshToken(refreshToken));
+
+    const msUntilExpiry = saved.expiresAt.getTime() - Date.now();
+    expect(msUntilExpiry).toBeGreaterThan(SEVEN_DAYS_MS - 5000);
+    expect(msUntilExpiry).toBeLessThanOrEqual(SEVEN_DAYS_MS);
+  });
+
+  it('l\'hash dipende dal segreto: senza JWT_REFRESH_SECRET non si può ricalcolare', () => {
+    const service = makeService([]);
+    const other = new AuthService({} as PrismaService, new JwtService(), { ...config, jwtRefreshSecret: 'altro' }, {} as MailService);
+    expect(service.hashRefreshToken('abc')).not.toBe(other.hashRefreshToken('abc'));
+  });
+});
+
+describe('AuthService.refresh', () => {
+  it('ruota il token: restituisce una coppia nuova e segna il vecchio come sostituito', async () => {
+    const user = makeUser();
+    const service = makeService([user]);
+    const first = await service.issueTokens(user);
+
+    const second = await service.refresh(first.refreshToken);
+
+    expect(second.refreshToken).not.toBe(first.refreshToken);
+    const payload = await new JwtService().verifyAsync(second.accessToken, { secret: config.jwtAccessSecret });
+    expect(payload.sub).toBe(user.id);
+
+    const [oldRecord, newRecord] = service.savedTokens;
+    expect(oldRecord.revokedAt).toBeInstanceOf(Date);
+    expect(oldRecord.replacedById).toBe(newRecord.id);
+    expect(newRecord.revokedAt).toBeNull();
+  });
+
+  it('token sconosciuto: 401 REFRESH_TOKEN_INVALID', async () => {
+    const err = await catchHttpError(() => makeService([]).refresh('token-inventato'));
+    expect(err).toEqual({ status: 401, code: 'REFRESH_TOKEN_INVALID' });
+  });
+
+  it('token scaduto: 401 REFRESH_TOKEN_INVALID', async () => {
+    const user = makeUser();
+    const service = makeService([user]);
+    const { refreshToken } = await service.issueTokens(user);
+    service.savedTokens[0].expiresAt = new Date(Date.now() - 1000);
+
+    const err = await catchHttpError(() => service.refresh(refreshToken));
+    expect(err).toEqual({ status: 401, code: 'REFRESH_TOKEN_INVALID' });
+  });
+
+  it('riuso di un token già ruotato (furto): 401 e revoca di tutte le sessioni dell\'utente', async () => {
+    const user = makeUser();
+    const service = makeService([user]);
+    const stolen = await service.issueTokens(user);
+    await service.issueTokens(user); // un'altra sessione, es. dal telefono
+    await service.refresh(stolen.refreshToken); // l'utente vero ruota il token
+
+    const err = await catchHttpError(() => service.refresh(stolen.refreshToken)); // il ladro lo riusa
+    expect(err).toEqual({ status: 401, code: 'REFRESH_TOKEN_INVALID' });
+    expect(service.savedTokens.every((t) => t.revokedAt !== null)).toBe(true);
+  });
+
+  it('token revocato dal logout: 401, ma le altre sessioni restano valide', async () => {
+    const user = makeUser();
+    const service = makeService([user]);
+    const loggedOut = await service.issueTokens(user);
+    await service.issueTokens(user);
+    service.savedTokens[0].revokedAt = new Date(); // logout: revocato senza sostituto
+
+    const err = await catchHttpError(() => service.refresh(loggedOut.refreshToken));
+    expect(err).toEqual({ status: 401, code: 'REFRESH_TOKEN_INVALID' });
+    expect(service.savedTokens[1].revokedAt).toBeNull();
+  });
+
+  it('utente sospeso dopo il login: 401 REFRESH_TOKEN_INVALID', async () => {
+    const user = makeUser();
+    const service = makeService([user]);
+    const { refreshToken } = await service.issueTokens(user);
+    user.status = 'SOSPESO';
+
+    const err = await catchHttpError(() => service.refresh(refreshToken));
+    expect(err).toEqual({ status: 401, code: 'REFRESH_TOKEN_INVALID' });
+  });
+});
+
+describe('AuthService.logout', () => {
+  it('revoca il token senza sostituto: dopo il logout il refresh non funziona più', async () => {
+    const user = makeUser();
+    const service = makeService([user]);
+    const { refreshToken } = await service.issueTokens(user);
+
+    await service.logout(refreshToken);
+
+    expect(service.savedTokens[0].revokedAt).toBeInstanceOf(Date);
+    expect(service.savedTokens[0].replacedById).toBeNull();
+    const err = await catchHttpError(() => service.refresh(refreshToken));
+    expect(err).toEqual({ status: 401, code: 'REFRESH_TOKEN_INVALID' });
+  });
+
+  it('chiude solo la sessione corrente: le altre restano valide', async () => {
+    const user = makeUser();
+    const service = makeService([user]);
+    const pc = await service.issueTokens(user);
+    const phone = await service.issueTokens(user);
+
+    await service.logout(pc.refreshToken);
+
+    await expect(service.refresh(phone.refreshToken)).resolves.toHaveProperty('accessToken');
+  });
+
+  it('token sconosciuto, già revocato o assente: nessun errore (il logout riesce sempre)', async () => {
+    const user = makeUser();
+    const service = makeService([user]);
+    const { refreshToken } = await service.issueTokens(user);
+    await service.logout(refreshToken);
+    const firstRevokedAt = service.savedTokens[0].revokedAt;
+
+    await expect(service.logout('token-inventato')).resolves.toBeUndefined();
+    await expect(service.logout(refreshToken)).resolves.toBeUndefined();
+    await expect(service.logout(undefined)).resolves.toBeUndefined();
+    expect(service.savedTokens[0].revokedAt).toBe(firstRevokedAt); // la data del primo logout non cambia
+  });
+});
+
+describe('AuthService.getMe', () => {
+  it('restituisce solo i dati che servono al frontend, mai l\'hash della password', async () => {
+    const onboardingDoneAt = new Date('2026-12-02T08:30:00Z');
+    const user = makeUser({ role: 'DOCENTE', onboardingDoneAt });
+
+    const me = await makeService([user]).getMe(user.id);
+
+    expect(me).toEqual({
+      id: user.id,
+      email: user.email,
+      firstName: 'Mario',
+      lastName: 'Rossi',
+      role: 'DOCENTE',
+      status: 'ATTIVO',
+      onboardingDoneAt,
     });
   });
 
-  describe('verifyEmail', () => {
-    const token = 'x'.repeat(43);
-    const validRecord = () => ({
-      id: 't1',
-      userId: 'u1',
-      type: 'VERIFICA_EMAIL',
-      usedAt: null,
-      expiresAt: new Date(Date.now() + 60_000),
-      user: { status: 'IN_ATTESA', emailVerifiedAt: null },
-    });
-
-    it("verifica l'email, consuma il token e restituisce lo stato dell'account", async () => {
-      prisma.authToken.findUnique.mockResolvedValue(validRecord());
-
-      const res = await service.verifyEmail(token);
-
-      expect(prisma.authToken.findUnique.mock.calls[0][0].where).toEqual({ tokenHash: hashToken(token) });
-      expect(prisma.authToken.updateMany).toHaveBeenCalledWith({
-        where: { id: 't1', usedAt: null },
-        data: { usedAt: expect.any(Date) },
-      });
-      expect(prisma.user.update).toHaveBeenCalledWith({ where: { id: 'u1' }, data: { emailVerifiedAt: expect.any(Date) } });
-      expect(res.status).toBe('IN_ATTESA');
-      expect(new Date(res.emailVerifiedAt).toISOString()).toBe(res.emailVerifiedAt);
-    });
-
-    it('token sconosciuto o di un altro tipo: non valido', async () => {
-      prisma.authToken.findUnique.mockResolvedValue(null);
-      expect(await errorCode(service.verifyEmail(token))).toBe('TOKEN_INVALID');
-
-      prisma.authToken.findUnique.mockResolvedValue({ ...validRecord(), type: 'RESET_PASSWORD' });
-      expect(await errorCode(service.verifyEmail(token))).toBe('TOKEN_INVALID');
-    });
-
-    it('token già usato', async () => {
-      prisma.authToken.findUnique.mockResolvedValue({ ...validRecord(), usedAt: new Date() });
-      expect(await errorCode(service.verifyEmail(token))).toBe('TOKEN_USED');
-      expect(prisma.user.update).not.toHaveBeenCalled();
-    });
-
-    it('token scaduto', async () => {
-      prisma.authToken.findUnique.mockResolvedValue({ ...validRecord(), expiresAt: new Date(Date.now() - 1000) });
-      expect(await errorCode(service.verifyEmail(token))).toBe('TOKEN_EXPIRED');
-      expect(prisma.user.update).not.toHaveBeenCalled();
-    });
-
-    it('due click contemporanei: il secondo trova il token già consumato', async () => {
-      prisma.authToken.findUnique.mockResolvedValue(validRecord());
-      prisma.authToken.updateMany.mockResolvedValue({ count: 0 });
-      expect(await errorCode(service.verifyEmail(token))).toBe('TOKEN_USED');
-      expect(prisma.user.update).not.toHaveBeenCalled();
-    });
+  it('onboarding non fatto: onboardingDoneAt è null (il frontend manda all\'onboarding)', async () => {
+    const user = makeUser();
+    expect((await makeService([user]).getMe(user.id)).onboardingDoneAt).toBeNull();
   });
 
-  describe('resendVerification', () => {
-    const pending = { id: 'u1', firstName: 'Giulia', status: 'IN_ATTESA', emailVerifiedAt: null };
+  it('utente non trovato (es. cancellato nel frattempo): 401 UNAUTHENTICATED', async () => {
+    const err = await catchHttpError(() => makeService([]).getMe('id-inesistente'));
+    expect(err).toEqual({ status: 401, code: 'UNAUTHENTICATED' });
+  });
+});
 
-    it('invalida i link precedenti e ne manda uno nuovo', async () => {
-      prisma.user.findUnique.mockResolvedValue(pending);
+describe('AuthService.changePassword', () => {
+  const NEW_PASSWORD = 'NuovaPass1!';
 
-      await service.resendVerification(' Giulia.Rossi@studenti.itsincom.it ');
+  it('password attuale sbagliata: 400 CURRENT_PASSWORD_WRONG, nulla cambia', async () => {
+    const user = makeUser();
+    const service = makeService([user]);
+    await service.issueTokens(user);
 
-      expect(prisma.user.findUnique.mock.calls[0][0].where).toEqual({ email: 'giulia.rossi@studenti.itsincom.it' });
-      expect(prisma.authToken.updateMany).toHaveBeenCalledWith({
-        where: { userId: 'u1', type: 'VERIFICA_EMAIL', usedAt: null },
-        data: { usedAt: expect.any(Date) },
-      });
-      expect(prisma.authToken.create).toHaveBeenCalled();
-      expect(mail.sendVerifyEmail).toHaveBeenCalledWith('giulia.rossi@studenti.itsincom.it', 'Giulia', expect.any(String));
-    });
+    const err = await catchHttpError(() => service.changePassword(user.id, 'sbagliata', NEW_PASSWORD));
 
-    it("non fa nulla (in silenzio) se l'email non esiste o è già verificata", async () => {
-      prisma.user.findUnique.mockResolvedValue(null);
-      await expect(service.resendVerification('nessuno@itsincom.it')).resolves.toBeUndefined();
+    expect(err).toEqual({ status: 400, code: 'CURRENT_PASSWORD_WRONG' });
+    expect(user.passwordHash).toBe(passwordHash);
+    expect(service.savedTokens[0].revokedAt).toBeNull();
+  });
 
-      prisma.user.findUnique.mockResolvedValue({ ...pending, emailVerifiedAt: new Date() });
-      await expect(service.resendVerification('giulia.rossi@studenti.itsincom.it')).resolves.toBeUndefined();
+  it('salva il nuovo hash: la nuova password funziona, la vecchia no', async () => {
+    const user = makeUser();
+    const service = makeService([user]);
 
-      expect(mail.sendVerifyEmail).not.toHaveBeenCalled();
-    });
+    await service.changePassword(user.id, PASSWORD, NEW_PASSWORD);
 
-    it("non manda più di un'email al minuto", async () => {
-      prisma.user.findUnique.mockResolvedValue(pending);
-      prisma.authToken.findFirst.mockResolvedValue({ createdAt: new Date(Date.now() - RESEND_COOLDOWN_MS / 2) });
+    expect(await argon2.verify(user.passwordHash, NEW_PASSWORD)).toBe(true);
+    expect(await argon2.verify(user.passwordHash, PASSWORD)).toBe(false);
+  });
 
-      await service.resendVerification('giulia.rossi@studenti.itsincom.it');
+  it('chiude tutte le sessioni e ne apre una nuova solo per questo dispositivo', async () => {
+    const user = makeUser();
+    const service = makeService([user]);
+    await service.issueTokens(user); // PC
+    await service.issueTokens(user); // telefono
 
-      expect(prisma.authToken.create).not.toHaveBeenCalled();
-      expect(mail.sendVerifyEmail).not.toHaveBeenCalled();
-    });
+    const tokens = await service.changePassword(user.id, PASSWORD, NEW_PASSWORD);
+
+    const active = service.savedTokens.filter((t) => t.revokedAt === null);
+    expect(active).toHaveLength(1);
+    expect(active[0].tokenHash).toBe(service.hashRefreshToken(tokens.refreshToken));
+    expect(tokens.accessToken).toBeTruthy();
   });
 });

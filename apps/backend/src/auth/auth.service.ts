@@ -1,7 +1,15 @@
-import { HttpStatus, Injectable, Logger } from '@nestjs/common';
-import { Prisma } from '@prisma/client';
-import argon2 from 'argon2';
+import {
+  HttpStatus,
+  Inject,
+  Injectable,
+  Logger,
+} from '@nestjs/common';
+import { JwtService } from '@nestjs/jwt';
+import { Prisma, type User } from '@prisma/client';
+import * as argon2 from 'argon2';
+import { createHmac, randomBytes } from 'node:crypto';
 import { apiError } from '../common/api-error.js';
+import { APP_CONFIG, type AppConfig } from '../config/env.js';
 import { MailService } from '../mail/mail.service.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import type { RegisterDto, RegisterResponseDto } from './dto/register.dto.js';
@@ -12,6 +20,25 @@ import { createOneTimeToken, hashToken } from './tokens.js';
 export const VERIFY_EMAIL_TTL_MS = 24 * 60 * 60 * 1000;
 /** Tempo minimo tra due email di verifica per lo stesso account. */
 export const RESEND_COOLDOWN_MS = 60 * 1000;
+/** Validità del link per reimpostare la password. */
+export const RESET_PASSWORD_TTL_MS = 60 * 60 * 1000;
+/** Tempo minimo tra due email di reset per lo stesso account. */
+export const RESET_COOLDOWN_MS = 60 * 1000;
+
+const ACCESS_TOKEN_TTL = '15m';
+const REFRESH_TOKEN_TTL_MS = 7 * 24 * 60 * 60 * 1000; // 7 giorni
+
+/** Utente corrente per il frontend (`GET /auth/me`): mai l'hash della password. */
+export type Me = Pick<
+  User,
+  'id' | 'email' | 'firstName' | 'lastName' | 'role' | 'status' | 'onboardingDoneAt'
+>;
+
+/** Coppia di token restituita dopo login e refresh. */
+export interface AuthTokens {
+  accessToken: string;
+  refreshToken: string;
+}
 
 @Injectable()
 export class AuthService {
@@ -19,8 +46,12 @@ export class AuthService {
 
   constructor(
     private readonly prisma: PrismaService,
+    private readonly jwt: JwtService,
+    @Inject(APP_CONFIG) private readonly config: AppConfig,
     private readonly mail: MailService,
   ) {}
+
+  // ─── RF-01 · Registrazione e verifica email (Russo) ───
 
   /** RF-01: crea l'account `IN_ATTESA` e manda l'email di verifica. */
   async register(dto: RegisterDto): Promise<RegisterResponseDto> {
@@ -142,7 +173,241 @@ export class AuthService {
       this.logger.error(`Invio dell'email di verifica non riuscito: ${(err as Error).message}`);
     }
   }
+
+  // ─── RF-04 · Login, sessioni e password (Testi) ───
+
+
+  /**
+   * Controlla email, password e stato dell'account (RF-04).
+   * Gli errori hanno un `code` che il frontend traduce con `it.json`.
+   */
+  async validateLogin(email: string, password: string): Promise<User> {
+    const user = await this.prisma.user.findUnique({ where: { email } });
+
+    // Stesso errore per email inesistente e password sbagliata:
+    // chi prova non scopre quali email sono registrate.
+    if (!user || !(await argon2.verify(user.passwordHash, password))) {
+      throw apiError(HttpStatus.UNAUTHORIZED, 'INVALID_CREDENTIALS', 'Email o password non corrette');
+    }
+
+    // Lo stato si rivela solo a chi conosce la password.
+    if (user.status === 'RIFIUTATO') {
+      throw apiError(HttpStatus.FORBIDDEN, 'ACCOUNT_REJECTED', "L'account è stato rifiutato", user.statusReason);
+    }
+    if (user.status === 'SOSPESO') {
+      throw apiError(HttpStatus.FORBIDDEN, 'ACCOUNT_SUSPENDED', "L'account è sospeso", user.statusReason);
+    }
+    if (!user.emailVerifiedAt) {
+      throw apiError(HttpStatus.FORBIDDEN, 'EMAIL_NOT_VERIFIED', "L'email non è ancora verificata");
+    }
+    if (user.status === 'IN_ATTESA') {
+      throw apiError(HttpStatus.FORBIDDEN, 'ACCOUNT_PENDING', "L'account aspetta l'approvazione dell'admin");
+    }
+
+    return user;
+  }
+
+  /**
+   * Crea l'access token (JWT, 15 min) e un refresh token casuale (7 giorni).
+   * Del refresh token il DB conserva solo l'hash (ADR-005).
+   */
+  async issueTokens(user: Pick<User, 'id' | 'role'>): Promise<AuthTokens> {
+    const { tokens } = await this.createTokens(user);
+    return tokens;
+  }
+
+  /**
+   * Scambia un refresh token valido con una coppia nuova (rotazione, ADR-005).
+   * Il vecchio token viene revocato e collegato al nuovo con `replacedById`.
+   */
+  async refresh(refreshToken: string): Promise<AuthTokens> {
+    const record = await this.prisma.refreshToken.findUnique({
+      where: { tokenHash: this.hashRefreshToken(refreshToken) },
+      include: { user: true },
+    });
+    if (!record) throw this.invalidRefresh();
+
+    // Già ruotato e usato di nuovo: qualcuno ha una copia del token.
+    // Revochiamo tutte le sessioni dell'utente, che dovrà rifare il login.
+    if (record.replacedById) {
+      await this.revokeAllSessions(record.userId);
+      throw this.invalidRefresh();
+    }
+
+    if (record.revokedAt || record.expiresAt <= new Date() || record.user.status !== 'ATTIVO') {
+      throw this.invalidRefresh();
+    }
+
+    const { tokens, refreshTokenId } = await this.createTokens(record.user);
+    await this.prisma.refreshToken.update({
+      where: { id: record.id },
+      data: { revokedAt: new Date(), replacedById: refreshTokenId },
+    });
+    return tokens;
+  }
+
+  /** Dati dell'utente loggato: il frontend li usa per decidere onboarding, area admin e menu. */
+  async getMe(userId: string): Promise<Me> {
+    const user = await this.prisma.user.findUnique({ where: { id: userId } });
+    if (!user) throw apiError(HttpStatus.UNAUTHORIZED, 'UNAUTHENTICATED', 'Serve il login');
+
+    // Copiamo i campi uno per uno: un campo nuovo dello schema non finisce nella risposta per sbaglio.
+    const { id, email, firstName, lastName, role, status, onboardingDoneAt } = user;
+    return { id, email, firstName, lastName, role, status, onboardingDoneAt };
+  }
+
+  /**
+   * Cambio password da utente loggato (RF-04): serve quella attuale.
+   * Chiude tutte le sessioni (chi conosceva la vecchia password resta fuori)
+   * e ne apre una nuova solo per il dispositivo da cui si è fatto il cambio.
+   */
+  async changePassword(userId: string, currentPassword: string, newPassword: string): Promise<AuthTokens> {
+    const user = await this.prisma.user.findUnique({ where: { id: userId } });
+    if (!user) throw apiError(HttpStatus.UNAUTHORIZED, 'UNAUTHENTICATED', 'Serve il login');
+
+    // 400 e non 401: con un 401 il frontend penserebbe alla sessione scaduta e proverebbe il refresh.
+    if (!(await argon2.verify(user.passwordHash, currentPassword))) {
+      throw apiError(HttpStatus.BAD_REQUEST, 'CURRENT_PASSWORD_WRONG', 'La password attuale non è corretta');
+    }
+
+    await this.prisma.user.update({
+      where: { id: user.id },
+      data: { passwordHash: await argon2.hash(newPassword) },
+    });
+    await this.revokeAllSessions(user.id);
+    return this.issueTokens(user);
+  }
+
+  /**
+   * Password dimenticata (RF-04): manda il link per sceglierne una nuova.
+   * Non lancia mai errori e il controller risponde sempre allo stesso modo,
+   * così non si scopre quali email sono registrate.
+   * Solo gli account ATTIVI ricevono l'email: per gli altri una password nuova non aprirebbe l'accesso.
+   */
+  async forgotPassword(rawEmail: string): Promise<void> {
+    const email = rawEmail.trim().toLowerCase();
+    const user = await this.prisma.user.findUnique({
+      where: { email },
+      select: { id: true, firstName: true, status: true },
+    });
+    if (!user || user.status !== 'ATTIVO') return;
+
+    // Al massimo un'email al minuto: nessuno può riempire la casella di un altro.
+    const last = await this.prisma.authToken.findFirst({
+      where: { userId: user.id, type: 'RESET_PASSWORD' },
+      orderBy: { createdAt: 'desc' },
+      select: { createdAt: true },
+    });
+    if (last && Date.now() - last.createdAt.getTime() < RESET_COOLDOWN_MS) return;
+
+    const now = new Date();
+    const { token, hash } = createOneTimeToken();
+    await this.prisma.$transaction([
+      // Vale solo l'ultimo link inviato.
+      this.prisma.authToken.updateMany({
+        where: { userId: user.id, type: 'RESET_PASSWORD', usedAt: null },
+        data: { usedAt: now },
+      }),
+      this.prisma.authToken.create({
+        data: {
+          userId: user.id,
+          type: 'RESET_PASSWORD',
+          tokenHash: hash,
+          expiresAt: new Date(now.getTime() + RESET_PASSWORD_TTL_MS),
+        },
+      }),
+    ]);
+
+    try {
+      await this.mail.sendResetPassword(email, user.firstName, token);
+    } catch (err) {
+      this.logger.error(`Invio dell'email di reset non riuscito: ${(err as Error).message}`);
+    }
+  }
+
+  /**
+   * Reimposta la password con il token del link (RF-04).
+   * Consuma il token, salva il nuovo hash e chiude tutte le sessioni:
+   * chi conosceva la vecchia password resta fuori.
+   */
+  async resetPassword(token: string, newPassword: string): Promise<void> {
+    const record = await this.prisma.authToken.findUnique({ where: { tokenHash: hashToken(token) } });
+
+    if (!record || record.type !== 'RESET_PASSWORD') {
+      throw apiError(HttpStatus.BAD_REQUEST, 'TOKEN_INVALID', 'Il link per reimpostare la password non è valido');
+    }
+    if (record.usedAt) throw resetTokenUsed();
+    if (record.expiresAt.getTime() <= Date.now()) {
+      throw apiError(HttpStatus.BAD_REQUEST, 'TOKEN_EXPIRED', 'Il link per reimpostare la password è scaduto');
+    }
+
+    const passwordHash = await argon2.hash(newPassword);
+    const now = new Date();
+    await this.prisma.$transaction(async (tx) => {
+      // Condizione su usedAt: se due richieste arrivano insieme, solo una consuma il token.
+      const { count } = await tx.authToken.updateMany({ where: { id: record.id, usedAt: null }, data: { usedAt: now } });
+      if (count === 0) throw resetTokenUsed();
+      await tx.user.update({ where: { id: record.userId }, data: { passwordHash } });
+      await tx.refreshToken.updateMany({ where: { userId: record.userId, revokedAt: null }, data: { revokedAt: now } });
+    });
+  }
+
+  /**
+   * Chiude la sessione corrente: revoca solo questo refresh token, senza sostituto.
+   * Non lancia mai errori: anche con un token sconosciuto, già revocato o assente
+   * l'utente deve risultare uscito.
+   */
+  async logout(refreshToken: string | undefined): Promise<void> {
+    if (!refreshToken) return;
+    await this.prisma.refreshToken.updateMany({
+      where: { tokenHash: this.hashRefreshToken(refreshToken), revokedAt: null },
+      data: { revokedAt: new Date() },
+    });
+  }
+
+  /** Revoca tutti i refresh token ancora attivi dell'utente (tutte le sessioni). */
+  private async revokeAllSessions(userId: string) {
+    await this.prisma.refreshToken.updateMany({
+      where: { userId, revokedAt: null },
+      data: { revokedAt: new Date() },
+    });
+  }
+
+  /** Un solo errore per ogni refresh rifiutato: il frontend in ogni caso rimanda al login. */
+  private invalidRefresh() {
+    return apiError(HttpStatus.UNAUTHORIZED, 'REFRESH_TOKEN_INVALID', 'Sessione scaduta: rifai il login');
+  }
+
+  /** Crea i due token e restituisce anche l'id del refresh token salvato (serve alla rotazione). */
+  private async createTokens(user: Pick<User, 'id' | 'role'>) {
+    const accessToken = await this.jwt.signAsync(
+      { sub: user.id, role: user.role },
+      { secret: this.config.jwtAccessSecret, expiresIn: ACCESS_TOKEN_TTL },
+    );
+
+    const refreshToken = randomBytes(32).toString('base64url');
+    const saved = await this.prisma.refreshToken.create({
+      data: {
+        userId: user.id,
+        tokenHash: this.hashRefreshToken(refreshToken),
+        expiresAt: new Date(Date.now() + REFRESH_TOKEN_TTL_MS),
+      },
+    });
+
+    return { tokens: { accessToken, refreshToken }, refreshTokenId: saved.id };
+  }
+
+  /**
+   * HMAC-SHA256 con `JWT_REFRESH_SECRET`: sempre uguale per lo stesso token,
+   * così si ritrova nel DB con `findUnique`; senza il segreto non si ricalcola.
+   */
+  hashRefreshToken(token: string): string {
+    return createHmac('sha256', this.config.jwtRefreshSecret).update(token).digest('hex');
+  }
 }
+
 
 const emailTaken = () => apiError(HttpStatus.CONFLICT, 'EMAIL_ALREADY_REGISTERED', 'Email già registrata');
 const tokenUsed = () => apiError(HttpStatus.BAD_REQUEST, 'TOKEN_USED', 'Il link di verifica è già stato usato');
+const resetTokenUsed = () =>
+  apiError(HttpStatus.BAD_REQUEST, 'TOKEN_USED', 'Il link per reimpostare la password è già stato usato');

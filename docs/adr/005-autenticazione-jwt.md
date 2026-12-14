@@ -10,10 +10,11 @@ App chiusa: senza login si vedono solo accesso e registrazione. Registrazione so
 | Token | Durata | Dove sta |
 |---|---|---|
 | Access (JWT: id, ruolo) | 15 minuti | memoria del frontend, header `Authorization: Bearer` |
-| Refresh (casuale) | 7 giorni | cookie httpOnly, Secure, SameSite=Strict, path `/api/auth/refresh`; nel DB solo l'hash |
+| Refresh (casuale) | 7 giorni | cookie httpOnly, Secure, SameSite=Strict, path `/api/auth`; nel DB solo l'hash (HMAC-SHA256 con `JWT_REFRESH_SECRET`) |
 
+- Il path del cookie è `/api/auth` (non solo `/api/auth/refresh`): anche il logout deve leggerlo per revocare il token nel DB. *(Corretto l'11/12 durante RF-04.)*
 - Il refresh si **ruota** a ogni uso; un refresh già usato revoca tutte le sessioni dell'utente (furto).
-- Password con **argon2**. Limite ai tentativi di login.
+- Password con **argon2**. Limite ai tentativi di login: 5 al minuto per IP + email (429 `TROPPI_TENTATIVI`).
 - Solo account `ATTIVO` possono entrare; la guard controlla anche lo stato, così la sospensione ha effetto subito.
 - Verifica email e reset password con token monouso a scadenza (tabella `auth_tokens`); in demo le email arrivano in Mailpit.
 

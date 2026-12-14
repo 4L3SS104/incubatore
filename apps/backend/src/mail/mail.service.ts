@@ -1,7 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { createTransport, type Transporter } from 'nodemailer';
 import { loadConfig } from '../config/env.js';
-import { type MailContent, verifyEmailTemplate } from './templates.js';
+import { type MailContent, resetPasswordTemplate, verifyEmailTemplate } from './templates.js';
 
 /** Invio delle email via SMTP (in sviluppo e in demo: Mailpit, http://localhost:8025). */
 @Injectable()
@@ -24,6 +24,11 @@ export class MailService {
   sendVerifyEmail(to: string, firstName: string, token: string): Promise<void> {
     const link = this.link('verifica-email', { token });
     return this.send(to, verifyEmailTemplate(firstName, link));
+  }
+
+  sendResetPassword(to: string, firstName: string, token: string): Promise<void> {
+    const link = this.link('reimposta-password', { token });
+    return this.send(to, resetPasswordTemplate(firstName, link));
   }
 
   private async send(to: string, content: MailContent): Promise<void> {

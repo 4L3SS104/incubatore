@@ -1,3 +1,6 @@
+/** Chiave per iniettare la configurazione nei servizi: `@Inject(APP_CONFIG) config: AppConfig`. */
+export const APP_CONFIG = Symbol('APP_CONFIG');
+
 /** Variabili d'ambiente lette all'avvio. I valori di esempio sono in `.env.example`. */
 export interface AppConfig {
   port: number;
