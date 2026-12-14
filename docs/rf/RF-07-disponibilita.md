@@ -29,6 +29,15 @@ Ogni utente dichiara quanto è disponibile, e gli altri lo vedono (anche nella r
 - Unitario: data scaduta → `DA_AGGIORNARE`; data nel passato rifiutata.
 
 ## Fatto quando
-- [ ] Il pallino è uguale ovunque (profilo, card, ricerca, chat)
-- [ ] Alla scadenza lo stato torna "da aggiornare" senza intervento
-- [ ] Il colore non è l'unica informazione (testo accessibile)
+- [ ] Il pallino è uguale ovunque (profilo, card, ricerca, chat) — `AvailabilityDot` è usato in profilo, card, dettaglio progetto, Home e form; ricerca (RF-13) e chat lo useranno quando ci sono
+- [x] Alla scadenza lo stato torna "da aggiornare" senza intervento
+- [x] Il colore non è l'unica informazione (testo accessibile)
+
+## Scelte fatte nell'implementazione
+- **Scadenza calcolata in lettura**: `effectiveAvailability()` (`profile/availability.ts`) restituisce `DA_AGGIORNARE` se `availableUntil` è passato; il DB non cambia. Ogni persona in breve (`UserChipDto`, costruito da `toUserChip`) e il profilo la usano. Per filtrare nel DB (ricerca persone, RF-13) c'è `availableNowWhere()` con la stessa regola.
+- **"Fino al"**: data futura, al massimo un anno (`UNTIL_IN_PAST`, `UNTIL_TOO_FAR`). Senza scadenza = `null`. Nel frontend "1 settimana" e "1 mese" partono da adesso; una data scelta vale fino a fine giornata (ora locale).
+- **`DA_AGGIORNARE` non si sceglie**: lo mette solo il sistema.
+- **Ore a settimana** 1–40, facoltative; **per cosa** facoltativo (scolastici, personali, startup).
+- **Profilo**: riga "Disponibile fino al 20/12 · 8 h a settimana · per progetti scolastici e startup" con pallino e colore dello stato. **Home**: riga "Il tuo stato · Cambia" che porta a Modifica profilo › Disponibilità.
+- **Admin**: niente disponibilità (403).
+
