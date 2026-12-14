@@ -4,7 +4,8 @@ import type { AuthUser } from '../auth/decorators/current-user.decorator.js';
 import { apiError } from '../common/api-error.js';
 import { NotificationsService } from '../notifications/notifications.service.js';
 import { PrismaService } from '../prisma/prisma.service.js';
-import { detectFileType, IMAGE_TYPES, MIME_TYPES } from '../storage/file-type.js';
+import { MIME_TYPES } from '../storage/file-type.js';
+import { checkImage, IMAGE_MAX_BYTES, type UploadedImage } from '../storage/image-upload.js';
 import { StorageService } from '../storage/storage.service.js';
 import type { CreateProjectDto, UpdateProjectDto } from './dto/project-input.dto.js';
 import type { ProjectDetailDto } from './dto/project-output.dto.js';
@@ -15,14 +16,8 @@ import { ProjectViewService } from './project-view.service.js';
 import { RoleSeatsService } from './role-seats.service.js';
 
 /** Copertina: JPG, PNG o WebP fino a 5 MB (ADR-006). */
-export const PROJECT_IMAGE_MAX_BYTES = 5 * 1024 * 1024;
-
-/** File caricato con multipart (quello che serve di `Express.Multer.File`). */
-export interface UploadedImage {
-  buffer: Buffer;
-  originalname: string;
-  size: number;
-}
+export const PROJECT_IMAGE_MAX_BYTES = IMAGE_MAX_BYTES;
+export type { UploadedImage };
 
 /**
  * RF-08, ciclo di vita del progetto: crea, modifica, copertina, cambio di stato, eliminazione logica.
@@ -90,17 +85,10 @@ export class ProjectsService {
 
   /** Nuova copertina: tipo controllato dal contenuto, non dal nome. La vecchia si cancella dal disco. */
   async setImage(user: AuthUser, projectId: string, file: UploadedImage | undefined): Promise<ProjectDetailDto> {
-    if (!file) throw apiError(HttpStatus.BAD_REQUEST, 'IMAGE_REQUIRED', 'Manca il file immagine');
-    if (file.size > PROJECT_IMAGE_MAX_BYTES) {
-      throw apiError(HttpStatus.PAYLOAD_TOO_LARGE, 'FILE_TOO_LARGE', "L'immagine supera i 5 MB");
-    }
-    const type = detectFileType(file.buffer, file.originalname);
-    if (!type || !IMAGE_TYPES.includes(type)) {
-      throw apiError(HttpStatus.BAD_REQUEST, 'FILE_TYPE_NOT_ALLOWED', "L'immagine deve essere JPG, PNG o WebP");
-    }
+    const type = checkImage(file);
 
     const old = await this.access.ownerEditable(this.prisma, projectId, user.id);
-    const path = await this.storage.save('projects', file.buffer, type);
+    const path = await this.storage.save('projects', file!.buffer, type);
     try {
       await this.prisma.project.update({ where: { id: projectId }, data: { imagePath: path } });
     } catch (err) {

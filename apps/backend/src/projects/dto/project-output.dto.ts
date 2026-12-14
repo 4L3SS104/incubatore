@@ -15,8 +15,11 @@ export class UserChipDto {
   @ApiProperty({ enum: UserRole })
   role: UserRole;
 
-  @ApiProperty({ enum: Availability })
+  @ApiProperty({ enum: Availability, description: 'Disponibilità effettiva: DA_AGGIORNARE se la data "fino al" è passata' })
   availability: Availability;
+
+  @ApiProperty({ nullable: true, type: String, example: '/api/users/…/avatar?v=…', description: 'null senza avatar o con profilo nascosto' })
+  avatarUrl: string | null;
 }
 
 export class RoleSkillDto {

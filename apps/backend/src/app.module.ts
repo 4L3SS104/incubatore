@@ -10,6 +10,7 @@ import { HealthController } from './health/health.controller.js';
 import { MailModule } from './mail/mail.module.js';
 import { NotificationsModule } from './notifications/notifications.module.js';
 import { PrismaModule } from './prisma/prisma.module.js';
+import { ProfileModule } from './profile/profile.module.js';
 import { ProjectsModule } from './projects/projects.module.js';
 import { StorageModule } from './storage/storage.module.js';
 
@@ -26,6 +27,7 @@ import { StorageModule } from './storage/storage.module.js';
     AdminModule,
     CatalogModule,
     ProjectsModule,
+    ProfileModule,
     ChatModule,
   ],
   controllers: [HealthController],

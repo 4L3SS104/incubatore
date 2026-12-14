@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { Prisma, type SkillLevel } from '@prisma/client';
 import type { AuthUser } from '../auth/decorators/current-user.decorator.js';
 import { PrismaService } from '../prisma/prisma.service.js';
+import { toUserChip, userChipSelect } from '../profile/user-chip.js';
 import type {
   FeedPageDto,
   ProjectCardDto,
@@ -15,14 +16,6 @@ import { decodeCursor, encodeCursor, matchesRole, projectImageUrl } from './proj
 
 type Viewer = Pick<AuthUser, 'id' | 'role'>;
 type Db = Prisma.TransactionClient;
-
-export const userChipSelect = {
-  id: true,
-  firstName: true,
-  lastName: true,
-  role: true,
-  availability: true,
-} satisfies Prisma.UserSelect;
 
 const roleSelect = {
   id: true,
@@ -108,7 +101,7 @@ export class ProjectViewService {
       imageUrl: projectImageUrl(p.id, p.imagePath),
       status: p.status,
       createdAt: p.createdAt.toISOString(),
-      owner: p.owner,
+      owner: toUserChip(p.owner),
       hidden: p.hiddenAt !== null,
       openRoles:
         p.status === 'CONCLUSO'
@@ -143,10 +136,10 @@ export class ProjectViewService {
       hidden: p.hiddenAt !== null,
       deletedAt: p.deletedAt?.toISOString() ?? null,
       deletionReason: isAdmin ? p.deletionReason : null,
-      owner: p.owner,
+      owner: toUserChip(p.owner),
       roles: p.roles.map((r) => toRole(r, mine)),
       members: p.members.map((m) => ({
-        user: m.user,
+        user: toUserChip(m.user),
         roleId: m.roleId,
         roleTitle: m.role?.title ?? null,
         isOwner: m.userId === p.ownerId,
@@ -177,8 +170,10 @@ export class ProjectViewService {
         role: { select: { title: true } },
       },
     });
-    return rows.map(({ role, createdAt, ...row }) => ({
+    return rows.map(({ role, createdAt, actor, targetUser, ...row }) => ({
       ...row,
+      actor: toUserChip(actor),
+      targetUser: targetUser ? toUserChip(targetUser) : null,
       roleTitle: role?.title ?? null,
       createdAt: createdAt.toISOString(),
     }));
