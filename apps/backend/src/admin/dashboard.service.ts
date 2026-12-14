@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service.js';
+import { auditLogSelect } from './audit-log-query.service.js';
 import type { AdminCountsDto, AdminDashboardDto } from './dto/dashboard.dto.js';
 
 /** Quante righe del log mostra la dashboard. */
@@ -26,16 +27,7 @@ export class DashboardService {
       this.prisma.adminAuditLog.findMany({
         orderBy: { createdAt: 'desc' },
         take: DASHBOARD_LOG_SIZE,
-        select: {
-          id: true,
-          action: true,
-          targetType: true,
-          targetId: true,
-          reason: true,
-          details: true,
-          createdAt: true,
-          admin: { select: { id: true, firstName: true, lastName: true } },
-        },
+        select: auditLogSelect,
       }),
     ]);
     return { counts, recentLog: rows.map((r) => ({ ...r, createdAt: r.createdAt.toISOString() })) };
