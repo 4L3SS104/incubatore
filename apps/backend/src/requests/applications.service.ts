@@ -14,6 +14,7 @@ import {
   assertPending,
   expiresFrom,
   fullName,
+  lockRole,
   roleClosed,
   roleFull,
   statusWhere,
@@ -118,6 +119,8 @@ export class ApplicationsService {
     await this.prisma.$transaction(async (tx) => {
       const app = await this.forOwner(tx, id, user);
       assertPending(app);
+      // Prima il ruolo, poi la richiesta: stesso ordine di blocco per tutti (niente deadlock con altre accettazioni).
+      await lockRole(tx, app.roleId);
       await this.mark(tx, id, 'ACCETTATA', message);
       const role = await this.membership.join(tx, app.roleId, app.applicantId, user.id);
       await this.notifications.notify(

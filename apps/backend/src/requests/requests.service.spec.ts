@@ -212,7 +212,10 @@ describe('ApplicationsService · candidature (RF-10)', () => {
       return role({ _count: { members: 2 } });
     });
     expect(await code(t.applications.accept(OWNER, 'a1', null))).toBe('ROLE_FULL');
-    expect(order).toEqual(['lock', 'count']);
+    expect(order[0]).toBe('lock');
+    expect(order).toContain('count');
+    // il ruolo si blocca prima di cambiare lo stato della candidatura
+    expect(t.prisma.$queryRaw.mock.invocationCallOrder[0]).toBeLessThan(t.prisma.application.updateMany.mock.invocationCallOrder[0]);
     expect(t.prisma.projectMember.create).not.toHaveBeenCalled();
   });
 

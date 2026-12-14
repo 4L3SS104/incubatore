@@ -15,6 +15,7 @@ import {
   expiresFrom,
   fullName,
   invitationNotFound,
+  lockRole,
   roleClosed,
   roleFull,
   statusWhere,
@@ -126,6 +127,8 @@ export class InvitationsService {
     await this.prisma.$transaction(async (tx) => {
       const inv = await this.forInvitee(tx, id, user);
       assertPending(inv);
+      // Prima il ruolo, poi la richiesta: stesso ordine di blocco delle candidature.
+      await lockRole(tx, inv.roleId);
       await this.mark(tx, id, 'ACCETTATA', message);
       const role = await this.membership.join(tx, inv.roleId, user.id, user.id);
       await this.notifications.notify(

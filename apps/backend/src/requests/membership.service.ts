@@ -23,7 +23,8 @@ export class MembershipService {
   constructor(private readonly seats: RoleSeatsService) {}
 
   /**
-   * Controlli sul ruolo **bloccato** (niente due ingressi sull'ultimo posto), poi:
+   * Controlli sul ruolo **bloccato** (niente due ingressi sull'ultimo posto; chi chiama può averlo già bloccato,
+   * e va fatto prima di toccare la richiesta per non incrociare i blocchi), poi:
    * riga in project_members, log INGRESSO, ricalcolo dei posti (RF-09: a ruolo pieno si chiude
    * e le altre richieste in attesa si annullano) e annullamento silenzioso delle altre richieste
    * della persona sullo stesso progetto (ora è nel team).
