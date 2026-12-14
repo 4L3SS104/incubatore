@@ -507,7 +507,7 @@ Commit: `2e5d257` (test rosso), `49d17f3` (codice).
 ## Punti aperti
 
 - [x] Correggere l'ADR-005: path del cookie `/api/auth` (non `/api/auth/refresh`). Fatto (commit `7c273b3`).
-- [ ] **Giro 8** (password dimenticata e reset): ora il `MailModule` c'è, si può fare. Il reset dovrà usare `@PasswordRules()` e chiudere tutte le sessioni (`revokeAllSessions`); per il token monouso riusare `createOneTimeToken` di `auth/tokens.ts` (Russo).
+- [x] **Giro 8** (password dimenticata e reset): fatto da Russo il 14/12 sul branch `feat/rf-04-login` (commit `79f21a9`), insieme allo store della sessione, alla guard del router e alle pagine Accedi, Password dimenticata, Reimposta password e cambio password (`1d8fb92`, `6de1377`). Da provare dal vivo con Mailpit.
 - [ ] **Dire a Russo**:
   - la PR #4 è andata in `main` invece che in `develop`: serve una PR `main` → `develop` (o la apriamo noi) e le prossime vanno su `develop`;
   - nel nostro branch: codici di errore suoi (inglese, `apiError()`) adottati anche per RF-04; regola password comune in `auth/password.rules.ts` (**ora serve la maiuscola**) usata anche da `RegisterDto` e dal suo `register-form.ts`; `@Public()` aggiunto alle sue rotte; il suo spec del servizio ora si chiama `auth.service.register.spec.ts`;
