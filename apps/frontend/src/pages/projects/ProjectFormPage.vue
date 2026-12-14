@@ -219,7 +219,6 @@ function cancel() {
           <img v-if="imagePreview" :src="imagePreview" :alt="t('projects.form.imagePreview')">
           <label v-else for="cover-input" class="cover-drop">
             <strong>{{ t('projects.form.addImage') }}</strong>
-            <small>{{ t('projects.form.imageHint') }}</small>
           </label>
         </div>
         <input
