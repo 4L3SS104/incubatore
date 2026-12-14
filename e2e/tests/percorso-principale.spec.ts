@@ -41,7 +41,7 @@ test('1. un nuovo studente si registra con email del dominio ammesso e la verifi
   await expect(page.getByText('in attesa di approvazione')).toBeVisible();
 });
 
-test.fixme("2. l'admin approva l'account", async ({ page }) => {
+test("2. l'admin approva l'account", async ({ page }) => {
   await login(page, ADMIN);
   await page.goto('/admin/approvazioni');
   const row = page.getByRole('row', { name: new RegExp(NEW_USER.email) });

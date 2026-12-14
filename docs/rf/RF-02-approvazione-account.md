@@ -37,7 +37,7 @@ Solo `ADMIN`. Il controllo vero è nel backend; la guard del router serve solo a
 - E2E: passo 2 del percorso principale (l'admin approva il nuovo studente).
 
 ## Fatto quando
-- [ ] Approva disattivato per chi non ha verificato l'email, e il backend lo blocca
-- [ ] L'utente approvato può fare login, il rifiutato vede il motivo al login
-- [ ] Email di esito su Mailpit
-- [ ] Ogni azione compare nel log admin
+- [x] Approva disattivato per chi non ha verificato l'email, e il backend lo blocca
+- [x] L'utente approvato può fare login, il rifiutato vede il motivo al login
+- [x] Email di esito su Mailpit
+- [x] Ogni azione compare nel log admin
