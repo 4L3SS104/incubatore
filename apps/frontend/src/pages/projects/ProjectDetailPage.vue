@@ -1,6 +1,6 @@
 <script setup lang="ts">
-// U3 · Dettaglio progetto (RF-08, RF-09): intestazione, schede Panoramica · Team · Storico, azioni del proprietario.
-// Candidature (RF-10), uscita e gestione membri (RF-12), Segnala e moderazione (RF-16) si aggiungono qui.
+// U3 · Dettaglio progetto (RF-08, RF-09, RF-10): intestazione, schede Panoramica · Team · Candidature · Storico,
+// azioni del proprietario, Candidati / Ritira. Uscita e gestione membri (RF-12), Segnala e moderazione (RF-16) si aggiungono qui.
 import Button from 'primevue/button';
 import Dialog from 'primevue/dialog';
 import Menu from 'primevue/menu';
@@ -28,11 +28,25 @@ import {
   type ProjectLogEntry,
   type ProjectStatus,
 } from '@/api/projects';
+import {
+  acceptApplication,
+  getProjectRequests,
+  type Application,
+  type Invitation,
+  rejectApplication,
+  requestErrorKey,
+  withdrawApplication,
+  withdrawInvitation,
+} from '@/api/requests';
 import ManageRoleDialog from '@/components/projects/ManageRoleDialog.vue';
+import ApplicationCard from '@/components/requests/ApplicationCard.vue';
+import ApplyDialog from '@/components/requests/ApplyDialog.vue';
+import RespondDialog from '@/components/requests/RespondDialog.vue';
+import { useRespond } from '@/components/requests/use-respond';
 import ReasonDialog from '@/components/ReasonDialog.vue';
 import StatusTag from '@/components/StatusTag.vue';
 import UserChip from '@/components/UserChip.vue';
-import { formatDate, formatDateTime } from '@/utils/relative-time';
+import { formatDate, formatDateTime, relativeTime } from '@/utils/relative-time';
 import { logEntryText } from './log-format';
 
 const { t } = useI18n();
@@ -57,6 +71,7 @@ async function load(id: string) {
   notFound.value = false;
   loadError.value = null;
   log.value = null;
+  requests.value = null;
   try {
     project.value = await getProject(id);
     tab.value = 'overview';
@@ -158,6 +173,80 @@ function onRoleUpdated(updated: ProjectDetail) {
 
 const seatsPercent = (taken: number, total: number) => (total > 0 ? Math.round((taken / total) * 100) : 0);
 
+// ─── Candidature (RF-10) ───
+const applyRoleId = ref<string | null>(null);
+const applyRole = computed(() => project.value?.roles.find((r) => r.id === applyRoleId.value) ?? null);
+const applyOpen = computed({
+  get: () => applyRoleId.value !== null,
+  set: (open: boolean) => {
+    if (!open) applyRoleId.value = null;
+  },
+});
+const myApplication = (roleId: string) => project.value?.myApplications.find((a) => a.roleId === roleId) ?? null;
+const canApplyTo = (role: { status: string; seatsFree: number }) =>
+  !!can.value?.canApply && role.status === 'APERTO' && role.seatsFree > 0;
+
+async function onApplied() {
+  actionError.value = null;
+  actionDone.value = t('requests.apply.sent');
+  project.value = await getProject(p.value.id);
+}
+
+async function withdrawMine(applicationId: string) {
+  busy.value = true;
+  actionError.value = actionDone.value = null;
+  try {
+    await withdrawApplication(applicationId);
+    project.value = await getProject(p.value.id);
+    actionDone.value = t('requests.mine.withdrawn');
+  } catch (err) {
+    actionError.value = t(requestErrorKey(err));
+  } finally {
+    busy.value = false;
+  }
+}
+
+/** Scheda Candidature (solo il proprietario): caricata quando si apre. */
+const requests = ref<{ applications: Application[]; invitations: Invitation[] } | null>(null);
+const requestsError = ref<string | null>(null);
+async function loadRequests() {
+  if (!project.value) return;
+  try {
+    requests.value = await getProjectRequests(project.value.id);
+    requestsError.value = null;
+  } catch (err) {
+    requestsError.value = t(requestErrorKey(err));
+  }
+}
+watch(tab, (value) => {
+  if (value === 'requests' && !requests.value) void loadRequests();
+});
+
+const respond = useRespond(async () => {
+  project.value = await getProject(p.value.id);
+  log.value = null;
+  await loadRequests();
+});
+function answer(a: Application, accept: boolean) {
+  const name = `${a.applicant.firstName} ${a.applicant.lastName}`;
+  respond.open({
+    title: t(accept ? 'requests.received.acceptTitle' : 'requests.received.rejectTitle', { name, role: a.role.title }),
+    accept,
+    run: (message) => (accept ? acceptApplication(a.id, message) : rejectApplication(a.id, message)),
+    doneText: t(accept ? 'requests.received.accepted' : 'requests.received.rejected', { name }),
+  });
+}
+async function withdrawSent(i: Invitation) {
+  requestsError.value = null;
+  try {
+    await withdrawInvitation(i.id);
+    respond.done.value = t('requests.mine.withdrawn');
+    await loadRequests();
+  } catch (err) {
+    requestsError.value = t(requestErrorKey(err));
+  }
+}
+
 // In fondo: `immediate` chiama subito `load`, che usa le variabili dichiarate sopra.
 watch(() => String(route.params.id), load, { immediate: true });
 </script>
@@ -209,6 +298,9 @@ watch(() => String(route.params.id), load, { immediate: true });
             <TabList>
               <Tab value="overview">{{ t('projects.detail.tabs.overview') }}</Tab>
               <Tab value="team">{{ t('projects.detail.tabs.team') }} ({{ p.members.length }})</Tab>
+              <Tab v-if="can?.canViewApplications" value="requests">
+                {{ t('requests.received.tab') }}<template v-if="p.pendingApplications"> ({{ p.pendingApplications }})</template>
+              </Tab>
               <Tab v-if="can?.canViewLog" value="log">{{ t('projects.detail.tabs.log') }}</Tab>
             </TabList>
             <TabPanels>
@@ -248,6 +340,26 @@ watch(() => String(route.params.id), load, { immediate: true });
                       />
                       <span>{{ t('projects.detail.seatsTaken', { taken: role.seatsTaken, total: role.seats }) }}</span>
                     </div>
+                    <div v-if="myApplication(role.id)" class="applied">
+                      <span>{{ t('requests.apply.alreadySent') }}</span>
+                      <Button
+                        :label="t('requests.withdraw')"
+                        :aria-label="t('requests.apply.withdrawFor', { role: role.title })"
+                        severity="danger"
+                        text
+                        size="small"
+                        :loading="busy"
+                        @click="withdrawMine(myApplication(role.id)!.id)"
+                      />
+                    </div>
+                    <Button
+                      v-else-if="canApplyTo(role)"
+                      :label="t('requests.apply.button')"
+                      :aria-label="t('requests.apply.buttonFor', { role: role.title })"
+                      size="small"
+                      class="self-start"
+                      @click="applyRoleId = role.id"
+                    />
                     <Button
                       v-if="can?.canManageRoles"
                       :label="t('projects.detail.manage.manageRole')"
@@ -272,6 +384,42 @@ watch(() => String(route.params.id), load, { immediate: true });
                     />
                   </li>
                 </ul>
+              </TabPanel>
+
+              <!-- Candidature (solo il proprietario) -->
+              <TabPanel v-if="can?.canViewApplications" value="requests">
+                <div aria-live="polite">
+                  <Message v-if="requestsError" severity="error" :closable="false">{{ requestsError }}</Message>
+                  <Message v-else-if="respond.done.value" severity="success" :closable="false">{{ respond.done.value }}</Message>
+                </div>
+                <ProgressSpinner v-if="!requests && !requestsError" style="width: 2rem; height: 2rem" :aria-label="t('projects.loading')" />
+                <template v-else-if="requests">
+                  <h2>{{ t('requests.received.title') }}</h2>
+                  <p v-if="!requests.applications.length" class="muted">{{ t('requests.received.none') }}</p>
+                  <ul v-else class="request-list">
+                    <li v-for="a in requests.applications" :key="a.id">
+                      <ApplicationCard :application="a" @accept="answer(a, true)" @reject="answer(a, false)" />
+                    </li>
+                  </ul>
+                  <h2>{{ t('requests.received.sentInvitations') }}</h2>
+                  <p v-if="!requests.invitations.length" class="muted">{{ t('requests.received.noInvitations') }}</p>
+                  <ul v-else class="request-list">
+                    <li v-for="i in requests.invitations" :key="i.id" class="invitation">
+                      <span>
+                        {{ t('requests.received.invitationLine', { name: `${i.invitee.firstName} ${i.invitee.lastName}`, role: i.role.title, date: formatDate(i.expiresAt) }) }}
+                        <small class="muted">· {{ relativeTime(i.createdAt) }}</small>
+                      </span>
+                      <Button
+                        :label="t('requests.withdraw')"
+                        :aria-label="t('requests.mine.withdrawInvitation', { name: `${i.invitee.firstName} ${i.invitee.lastName}` })"
+                        severity="danger"
+                        outlined
+                        size="small"
+                        @click="withdrawSent(i)"
+                      />
+                    </li>
+                  </ul>
+                </template>
               </TabPanel>
 
               <!-- Storico -->
@@ -343,6 +491,15 @@ watch(() => String(route.params.id), load, { immediate: true });
         @confirm="confirmDelete"
       />
 
+      <ApplyDialog v-model:visible="applyOpen" :role="applyRole" :project-title="p.title" @applied="onApplied" />
+      <RespondDialog
+        v-model:visible="respond.visible.value"
+        :title="respond.title.value"
+        :accept="respond.accept.value"
+        :loading="respond.loading.value"
+        :error="respond.error.value"
+        @confirm="respond.confirm"
+      />
       <ManageRoleDialog v-model:visible="manageOpen" :project-id="p.id" :role="managedRole" @updated="onRoleUpdated" />
     </template>
   </section>
@@ -513,5 +670,28 @@ h2 {
   display: flex;
   justify-content: flex-end;
   gap: 0.5rem;
+}
+.applied {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  color: var(--p-text-muted-color);
+}
+.self-start {
+  align-self: flex-start;
+}
+.request-list {
+  list-style: none;
+  margin: 0 0 1.25rem;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+.invitation {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
 }
 </style>

@@ -3,8 +3,7 @@ import { type APIRequestContext, expect, test } from '@playwright/test';
 /**
  * Percorso E2E obbligatorio:
  * registrazione → approvazione → crea progetto → candidatura → accettazione.
- * Usa l'admin e gli utenti del seed (vedi README). I passi sono scheletri:
- * togliete `test.fixme` man mano che le pagine esistono.
+ * Usa l'admin e gli utenti del seed (vedi README).
  */
 
 const ADMIN = { email: 'admin@itsincom.it', password: process.env.SEED_ADMIN_PASSWORD ?? 'Admin123!' };
@@ -67,24 +66,31 @@ test('3. un utente crea un progetto con un ruolo aperto', async ({ page }) => {
   await expect(page.getByRole('article').getByRole('heading', { name: PROJECT_TITLE })).toBeVisible();
 });
 
-test.fixme('4. lo studente approvato si candida al ruolo', async ({ page }) => {
+test('4. lo studente approvato si candida al ruolo', async ({ page }) => {
+  // Al primo login si apre l'onboarding (RF-06): "Salta" porta alla Home.
   await login(page, NEW_USER);
-  await page.goto('/');
-  await page.getByRole('link', { name: PROJECT_TITLE }).click();
+  await expect(page).toHaveURL(/\/benvenuto/);
+  await page.getByRole('button', { name: 'Salta' }).click();
+  await expect(page).toHaveURL(/\/$/);
+  await page.getByRole('article').getByRole('link', { name: PROJECT_TITLE, exact: true }).click();
   await page.getByRole('button', { name: 'Candidati' }).click();
   await page.getByLabel('Messaggio').fill('Mi piacerebbe partecipare!');
   await page.getByRole('button', { name: 'Invia candidatura' }).click();
-  await expect(page.getByText('Candidatura inviata')).toBeVisible();
+  await expect(page.getByText('Candidatura inviata', { exact: true })).toBeVisible();
 });
 
-test.fixme('5. il proprietario accetta e lo studente entra nel team', async ({ page }) => {
+test('5. il proprietario accetta e lo studente entra nel team', async ({ page }) => {
   await login(page, OWNER);
   await page.goto('/casella?scheda=candidature');
   const item = page.getByRole('listitem').filter({ hasText: NEW_USER.lastName });
   await item.getByRole('button', { name: 'Accetta' }).click();
-  await page.getByRole('link', { name: PROJECT_TITLE }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Accetta', exact: true }).click();
+  await expect(page.getByText(`${NEW_USER.firstName} ${NEW_USER.lastName} è entrato nel team.`)).toBeVisible();
+
+  await page.goto('/');
+  await page.getByRole('article').getByRole('link', { name: PROJECT_TITLE, exact: true }).click();
   await page.getByRole('tab', { name: 'Team' }).click();
-  await expect(page.getByText(`${NEW_USER.firstName} ${NEW_USER.lastName}`)).toBeVisible();
+  await expect(page.getByRole('tabpanel').getByText(`${NEW_USER.firstName} ${NEW_USER.lastName}`)).toBeVisible();
 });
 
 async function login(page: import('@playwright/test').Page, user: { email: string; password: string }) {

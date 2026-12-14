@@ -99,6 +99,10 @@ export interface ProjectDetail {
   roles: ProjectRole[];
   members: ProjectMember[];
   permissions: ProjectPermissions;
+  /** Le mie candidature in attesa su questo progetto (RF-10). */
+  myApplications: { id: string; roleId: string }[];
+  /** Candidature in attesa: solo per il proprietario, altrimenti 0. */
+  pendingApplications: number;
 }
 
 export interface ProjectLogEntry {
