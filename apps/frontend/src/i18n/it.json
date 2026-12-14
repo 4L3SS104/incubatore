@@ -228,6 +228,98 @@
         "approved": "Competenza approvata e aggiunta al catalogo: {name}.",
         "rejected": "Proposta rifiutata: {name}."
       }
+    },
+    "menu": {
+      "label": "Menu dell'area admin",
+      "dashboard": "Dashboard",
+      "approvals": "Utenti da approvare",
+      "users": "Utenti",
+      "domains": "Domini email",
+      "catalogs": "Cataloghi",
+      "reports": "Segnalazioni",
+      "log": "Log admin",
+      "pending": "{count} in attesa"
+    },
+    "dashboard": {
+      "title": "Area admin",
+      "cards": {
+        "pendingUsers": "Utenti da approvare",
+        "openReports": "Segnalazioni aperte",
+        "pendingSkills": "Competenze proposte"
+      },
+      "links": {
+        "pendingUsers": "Vai alle approvazioni",
+        "openReports": "Vai alle segnalazioni",
+        "pendingSkills": "Vai alle proposte"
+      },
+      "recentLog": "Ultime azioni",
+      "noLog": "Nessuna azione registrata.",
+      "allLog": "Vedi tutto il log"
+    },
+    "log": {
+      "columns": {
+        "date": "Data",
+        "admin": "Admin",
+        "action": "Azione",
+        "target": "Su",
+        "reason": "Motivo"
+      },
+      "actions": {
+        "ACCOUNT_APPROVATO": "Account approvato",
+        "ACCOUNT_RIFIUTATO": "Account rifiutato",
+        "RUOLO_CAMBIATO": "Ruolo cambiato",
+        "ACCOUNT_SOSPESO": "Account sospeso",
+        "ACCOUNT_RIATTIVATO": "Account riattivato",
+        "DOMINIO_MODIFICATO": "Dominio modificato",
+        "CATALOGO_MODIFICATO": "Catalogo modificato",
+        "COMPETENZA_APPROVATA": "Competenza approvata",
+        "COMPETENZA_RIFIUTATA": "Competenza rifiutata",
+        "SEGNALAZIONE_GESTITA": "Segnalazione gestita",
+        "CONTENUTO_NASCOSTO": "Contenuto nascosto",
+        "CONTENUTO_RIPRISTINATO": "Contenuto ripristinato"
+      }
+    },
+    "approvals": {
+      "title": "Utenti da approvare",
+      "intro": "Approva gli account di chi ha verificato l'email. L'utente riceve l'esito per email.",
+      "verifiedTitle": "Email verificata",
+      "unverifiedTitle": "Email non ancora verificata",
+      "unverifiedHint": "Questi account non si possono approvare finché l'utente non verifica l'email: si possono solo rifiutare.",
+      "noneVerified": "Nessun account da approvare.",
+      "noneUnverified": "Nessun account in attesa di verifica.",
+      "approveSelected": "Approva selezionati ({count})",
+      "approve": "Approva",
+      "reject": "Rifiuta",
+      "rejectTitle": "Rifiuta account",
+      "rejectDescription": "L'account di {name} verrà rifiutato. Il motivo, se lo scrivi, arriva all'utente per email e al login.",
+      "columns": {
+        "name": "Nome",
+        "email": "Email",
+        "domain": "Dominio",
+        "studyPath": "Percorso",
+        "registeredAt": "Registrato il",
+        "actions": "Azioni"
+      },
+      "done": {
+        "approved": "Account di {name} approvato.",
+        "rejected": "Account di {name} rifiutato.",
+        "bulkApproved": "Account approvati: {count}.",
+        "bulkSkipped": "{count} account non approvati: lo stato era cambiato. La lista è stata aggiornata."
+      }
+    },
+    "errors": {
+      "loadFailed": "Non riesco a caricare i dati. Ricarica la pagina.",
+      "generic": "Qualcosa non ha funzionato. Riprova tra poco.",
+      "USER_NOT_FOUND": "Utente non trovato.",
+      "USER_NOT_PENDING": "L'account non è più in attesa: forse un altro admin l'ha già gestito.",
+      "EMAIL_NOT_VERIFIED": "L'utente non ha ancora verificato l'email.",
+      "NETWORK_ERROR": "Il server non risponde. Controlla la connessione e riprova."
     }
+  },
+  "reasonDialog": {
+    "labelRequired": "Motivazione",
+    "labelOptional": "Motivo (facoltativo)",
+    "required": "Scrivi la motivazione per continuare",
+    "cancel": "Annulla"
   }
 }

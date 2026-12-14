@@ -12,10 +12,18 @@ import { adminCountProposals } from '@/api/catalog';
 import AdminSkillsTable from '@/components/catalog/AdminSkillsTable.vue';
 import CatalogEntryTable from '@/components/catalog/CatalogEntryTable.vue';
 import SkillProposalsList from '@/components/catalog/SkillProposalsList.vue';
+import { useAdminCountsStore } from '@/stores/adminCounts';
 
 const { t } = useI18n();
 const tab = ref('study-paths');
 const pending = ref(0);
+const adminCounts = useAdminCountsStore();
+
+/** Proposta decisa: aggiorna il contatore della scheda e quello del menu admin. */
+function onProposalsChanged(count: number) {
+  pending.value = count;
+  void adminCounts.refresh();
+}
 
 onMounted(async () => {
   try {
@@ -60,7 +68,7 @@ onMounted(async () => {
           <AdminSkillsTable v-if="tab === 'skills'" />
         </TabPanel>
         <TabPanel value="proposals">
-          <SkillProposalsList v-if="tab === 'proposals'" @changed="(count) => (pending = count)" />
+          <SkillProposalsList v-if="tab === 'proposals'" @changed="onProposalsChanged" />
         </TabPanel>
       </TabPanels>
     </Tabs>
