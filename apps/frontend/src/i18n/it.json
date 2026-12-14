@@ -70,8 +70,65 @@
       "EMAIL_ALREADY_REGISTERED": "Esiste già un account con questa email. Prova ad accedere.",
       "STUDY_PATH_NOT_FOUND": "Il percorso scelto non è più disponibile. Scegline un altro.",
       "generic": "Qualcosa non ha funzionato. Riprova tra poco.",
-      "invalidData": "Controlla i dati inseriti e riprova."
-    }
+      "invalidData": "Controlla i dati inseriti e riprova.",
+      "INVALID_CREDENTIALS": "Email o password non corrette.",
+      "TOO_MANY_ATTEMPTS": "Troppi tentativi. Aspetta un minuto e riprova.",
+      "ACCOUNT_PENDING": "Il tuo account aspetta l'approvazione della segreteria. Potrai accedere appena verrà approvato.",
+      "ACCOUNT_REJECTED": "La richiesta di account è stata rifiutata dalla segreteria.",
+      "ACCOUNT_SUSPENDED": "Il tuo account è sospeso.",
+      "EMAIL_NOT_VERIFIED": "Non hai ancora verificato l'email. Apri il link che ti abbiamo mandato, oppure chiedine uno nuovo.",
+      "CURRENT_PASSWORD_WRONG": "La password attuale non è corretta.",
+      "PASSWORD_TOO_WEAK": "La password deve avere almeno 8 caratteri, con una maiuscola, un numero e un carattere speciale.",
+      "PASSWORD_TOO_LONG": "La password può avere al massimo 128 caratteri.",
+      "NETWORK_ERROR": "Il server non risponde. Controlla la connessione e riprova."
+    },
+    "loginPage": {
+      "title": "Accedi a Nido",
+      "intro": "Entra con l'email della scuola.",
+      "submit": "Accedi",
+      "submitting": "Accesso in corso…",
+      "forgot": "Password dimenticata?",
+      "noAccount": "Non hai un account?",
+      "goToRegister": "Registrati",
+      "reason": "Motivo: {reason}",
+      "resendVerification": "Rimanda l'email di verifica"
+    },
+    "forgot": {
+      "title": "Password dimenticata",
+      "intro": "Scrivi l'email del tuo account: ti mandiamo un link per sceglierne una nuova.",
+      "submit": "Mandami il link",
+      "submitting": "Invio in corso…",
+      "sent": "Se l'email appartiene a un account attivo, ti abbiamo mandato un link per reimpostare la password. Il link vale 1 ora.",
+      "sentHint": "Non trovi l'email? Guarda anche nella posta indesiderata.",
+      "backToLogin": "Torna all'accesso"
+    },
+    "reset": {
+      "title": "Reimposta la password",
+      "intro": "Scegli una nuova password per il tuo account.",
+      "newPassword": "Nuova password",
+      "confirmPassword": "Conferma la nuova password",
+      "submit": "Salva la nuova password",
+      "submitting": "Salvataggio in corso…",
+      "successTitle": "Password cambiata",
+      "success": "La password è stata cambiata e tutte le sessioni aperte sono state chiuse. Ora puoi accedere con la nuova password.",
+      "missingToken": "Il link non è completo. Apri di nuovo il link dell'email, oppure chiedine uno nuovo.",
+      "TOKEN_INVALID": "Il link per reimpostare la password non è valido. Chiedine uno nuovo.",
+      "TOKEN_USED": "Questo link è già stato usato. Se serve, chiedine uno nuovo.",
+      "TOKEN_EXPIRED": "Il link è scaduto (vale 1 ora). Chiedine uno nuovo.",
+      "requestNew": "Chiedi un nuovo link",
+      "goToLogin": "Vai all'accesso"
+    },
+    "changePassword": {
+      "title": "Cambia password",
+      "intro": "Dopo il cambio le sessioni aperte sugli altri dispositivi verranno chiuse.",
+      "current": "Password attuale",
+      "new": "Nuova password",
+      "confirm": "Conferma la nuova password",
+      "submit": "Cambia password",
+      "submitting": "Salvataggio in corso…",
+      "success": "Password cambiata. Le sessioni sugli altri dispositivi sono state chiuse."
+    },
+    "restoring": "Caricamento della sessione…"
   },
   "home": {
     "empty": "Il nido è ancora vuoto: crea il primo progetto"
