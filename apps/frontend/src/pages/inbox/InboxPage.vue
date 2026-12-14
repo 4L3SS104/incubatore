@@ -1,6 +1,6 @@
 <script setup lang="ts">
-// U8 · Casella: quello che arriva a me. Inviti ricevuti (RF-11) e candidature ricevute sui miei progetti (RF-10).
-// La scheda Notifiche arriva con RF-15. Quello che ho inviato sta nella modale M1 "Le mie richieste".
+// U8 · Casella: quello che arriva a me. Notifiche (RF-15), inviti ricevuti (RF-11) e candidature ricevute
+// sui miei progetti (RF-10). Quello che ho inviato sta nella modale M1 "Le mie richieste". L'admin ha solo le notifiche.
 import Button from 'primevue/button';
 import Message from 'primevue/message';
 import ProgressSpinner from 'primevue/progressspinner';
@@ -27,22 +27,25 @@ import {
   requestErrorKey,
   type RequestSummary,
 } from '@/api/requests';
+import NotificationsList from '@/components/notifications/NotificationsList.vue';
 import ApplicationCard from '@/components/requests/ApplicationCard.vue';
 import RespondDialog from '@/components/requests/RespondDialog.vue';
 import { useRespond } from '@/components/requests/use-respond';
 import StatusTag from '@/components/StatusTag.vue';
 import UserChip from '@/components/UserChip.vue';
 import { useAuthStore } from '@/stores/auth';
+import { useNotificationsStore } from '@/stores/notifications';
 import { relativeTime } from '@/utils/relative-time';
 
 const { t } = useI18n();
 const route = useRoute();
 const router = useRouter();
 const auth = useAuthStore();
+const notifications = useNotificationsStore();
 const isAdmin = computed(() => auth.user?.role === 'ADMIN');
 
 const TABS = ['notifiche', 'inviti', 'candidature'] as const;
-const tab = ref<string>(TABS.includes(route.query.scheda as (typeof TABS)[number]) ? (route.query.scheda as string) : 'inviti');
+const tab = ref<string>(TABS.includes(route.query.scheda as (typeof TABS)[number]) ? (route.query.scheda as string) : 'notifiche');
 watch(tab, (scheda) => void router.replace({ query: { ...route.query, scheda } }));
 
 const summary = ref<RequestSummary | null>(null);
@@ -124,7 +127,9 @@ function openMyRequests() {
 
     <Tabs v-model:value="tab">
       <TabList>
-        <Tab value="notifiche">{{ t('requests.inbox.notifications') }}</Tab>
+        <Tab value="notifiche">
+          {{ t('requests.inbox.notifications') }}<template v-if="notifications.unreadCount"> ({{ notifications.unreadCount }})</template>
+        </Tab>
         <Tab v-if="!isAdmin" value="inviti">
           {{ t('requests.inbox.invitations') }}<template v-if="summary?.invitationsReceived"> ({{ summary.invitationsReceived }})</template>
         </Tab>
@@ -134,7 +139,7 @@ function openMyRequests() {
       </TabList>
       <TabPanels>
         <TabPanel value="notifiche">
-          <p class="muted">{{ t('requests.inbox.notificationsSoon') }}</p>
+          <NotificationsList />
         </TabPanel>
 
         <TabPanel v-if="!isAdmin" value="inviti">

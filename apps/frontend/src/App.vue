@@ -1,15 +1,33 @@
 <script setup lang="ts">
 import Button from 'primevue/button';
 import ProgressSpinner from 'primevue/progressspinner';
+import { watch } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { useRouter } from 'vue-router';
+import { useRoute, useRouter } from 'vue-router';
 import NidoLogo from '@/components/NidoLogo.vue';
+import NotificationBell from '@/components/notifications/NotificationBell.vue';
 import MyRequestsDialog from '@/components/requests/MyRequestsDialog.vue';
 import { useAuthStore } from '@/stores/auth';
+import { useNotificationsStore } from '@/stores/notifications';
 
 const { t } = useI18n();
 const auth = useAuthStore();
 const router = useRouter();
+const route = useRoute();
+const notifications = useNotificationsStore();
+
+// Contatore della campanella (RF-15): parte con il login, si ferma al logout, si aggiorna a ogni cambio di pagina.
+watch(
+  () => auth.user?.id,
+  (userId) => (userId ? notifications.start() : notifications.stop()),
+  { immediate: true },
+);
+watch(
+  () => route.fullPath,
+  () => {
+    if (auth.user) void notifications.refreshCount();
+  },
+);
 
 async function logout() {
   await auth.logout();
@@ -33,6 +51,7 @@ async function logout() {
           <Button as="a" :href="href" :label="t('nav.newProject')" size="small" @click="navigate" />
         </RouterLink>
         <RouterLink :to="{ name: 'inbox' }">{{ t('nav.inbox') }}</RouterLink>
+        <NotificationBell />
         <RouterLink v-if="auth.user.role !== 'ADMIN'" :to="{ name: 'my-profile' }">{{ t('nav.profile') }}</RouterLink>
         <Button :label="t('nav.logout')" severity="secondary" text @click="logout" />
       </nav>
