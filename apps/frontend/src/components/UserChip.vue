@@ -17,7 +17,8 @@ const initials = computed(() => `${props.user.firstName[0] ?? ''}${props.user.la
 <template>
   <span class="chip">
     <span class="avatar">
-      <Avatar :label="initials" shape="circle" aria-hidden="true" />
+      <Avatar v-if="user.avatarUrl" :image="user.avatarUrl" shape="circle" aria-hidden="true" />
+      <Avatar v-else :label="initials" shape="circle" aria-hidden="true" />
       <AvailabilityDot class="availability" :value="user.availability" />
     </span>
     <span class="text">

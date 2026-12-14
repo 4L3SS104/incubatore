@@ -4,7 +4,7 @@ import { i18n } from '@/i18n';
 import { logEntryText } from './log-format';
 
 const t = i18n.global.t as unknown as (key: string, params?: Record<string, unknown>) => string;
-const giulia = { id: 'u1', firstName: 'Giulia', lastName: 'Bianchi', role: 'STUDENTE', availability: 'DISPONIBILE' } as const;
+const giulia = { id: 'u1', firstName: 'Giulia', lastName: 'Bianchi', role: 'STUDENTE', availability: 'DISPONIBILE', avatarUrl: null } as const;
 const entry = (over: Partial<ProjectLogEntry>): ProjectLogEntry => ({
   id: 'l1',
   action: 'CAMBIO_STATO',

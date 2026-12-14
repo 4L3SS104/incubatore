@@ -6,7 +6,10 @@ import ProgressSpinner from 'primevue/progressspinner';
 import Skeleton from 'primevue/skeleton';
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
+import { getMyProfile, type Profile } from '@/api/profile';
 import { getFeed } from '@/api/projects';
+import AvailabilityDot from '@/components/AvailabilityDot.vue';
+import { describeAvailability } from '@/components/profile/availability';
 import ProjectCard from '@/components/projects/ProjectCard.vue';
 import { useAuthStore } from '@/stores/auth';
 import { useFeed } from './feed';
@@ -18,6 +21,10 @@ const { items, done, loading, failed, lastLoaded } = feed;
 
 const firstLoad = computed(() => loading.value && items.value.length === 0);
 const canCreate = computed(() => auth.user?.role !== 'ADMIN');
+
+/** RF-07: riga "Il tuo stato · Cambia" (non per l'admin). Se non si carica, la riga non compare. */
+const me = ref<Profile | null>(null);
+const myStatus = computed(() => (me.value ? describeAvailability(me.value, t) : ''));
 /** Annuncio per il lettore di schermo quando arrivano altri progetti (non al primo caricamento). */
 const announcement = ref('');
 watch(lastLoaded, (count) => {
@@ -46,6 +53,7 @@ async function fill() {
 }
 
 onMounted(async () => {
+  if (canCreate.value) getMyProfile().then((p) => (me.value = p), () => undefined);
   await fill();
   observer = new IntersectionObserver(
     (entries) => {
@@ -61,6 +69,14 @@ onBeforeUnmount(() => observer?.disconnect());
 <template>
   <section class="home">
     <h1 class="sr-only">{{ t('home.title') }}</h1>
+
+    <p v-if="me" class="my-status">
+      <AvailabilityDot :value="me.availability" />
+      <span class="my-status-text"><strong>{{ t('home.myStatus') }}:</strong> {{ myStatus }}</span>
+      <RouterLink :to="{ name: 'profile-edit', hash: '#disponibilita' }" class="change">
+        {{ t(me.availability === 'DA_AGGIORNARE' ? 'profile.status.set' : 'profile.status.change') }}
+      </RouterLink>
+    </p>
 
     <div v-if="firstLoad" class="list" aria-busy="true">
       <div v-for="n in 3" :key="n" class="skeleton">
@@ -103,6 +119,24 @@ onBeforeUnmount(() => observer?.disconnect());
   max-width: 38rem;
   margin: 0 auto;
   padding: 1rem;
+}
+.my-status {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 0 0 1rem;
+  padding: 0.6rem 0.9rem;
+  border: 1px solid var(--p-content-border-color);
+  border-radius: 0.75rem;
+  font-size: 0.95rem;
+}
+.my-status-text {
+  flex: 1 1 12rem;
+}
+.change {
+  margin-left: auto;
+  font-weight: 600;
 }
 .list {
   list-style: none;

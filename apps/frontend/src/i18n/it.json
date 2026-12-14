@@ -138,7 +138,8 @@
     "loadedMore": "Caricati altri {count} progetti",
     "loadFailed": "Non riesco a caricare i progetti.",
     "retry": "Riprova",
-    "end": "Hai visto tutti i progetti"
+    "end": "Hai visto tutti i progetti",
+    "myStatus": "Il tuo stato"
   },
   "common": {
     "todo": "Pagina in costruzione: {page}",
@@ -499,6 +500,167 @@
       "FORBIDDEN": "Non hai i permessi per questa azione.",
       "NETWORK_ERROR": "Connessione assente: riprova.",
       "generic": "Qualcosa non ha funzionato. Riprova."
+    }
+  },
+  "availabilityPurpose": {
+    "SCOLASTICI": "progetti scolastici",
+    "PERSONALI": "progetti personali",
+    "STARTUP": "startup"
+  },
+  "availabilityForm": {
+    "status": "Come sei messo con il tempo?",
+    "until": "Fino a quando?",
+    "untilModes": {
+      "none": "Senza scadenza",
+      "week": "1 settimana",
+      "month": "1 mese",
+      "date": "Scegli una data"
+    },
+    "date": "Data",
+    "hours": "Ore a settimana (facoltativo)",
+    "purposes": "Per cosa (facoltativo)",
+    "expiresHint": "Alla scadenza lo stato torna «da aggiornare».",
+    "untilShort": "fino al {date}",
+    "hoursShort": "{n} h a settimana",
+    "forShort": "per {list}",
+    "errors": {
+      "required": "Scegli uno stato",
+      "dateRequired": "Scegli la data"
+    }
+  },
+  "profile": {
+    "loading": "Caricamento del profilo",
+    "notFound": "Questa persona non esiste o il profilo non è disponibile.",
+    "hiddenForOthers": "Profilo non disponibile",
+    "hiddenForMe": "Il tuo profilo è stato nascosto dalla moderazione: gli altri vedono solo il tuo nome. Puoi ancora modificarlo.",
+    "hiddenForAdmin": "Profilo nascosto dalla moderazione.",
+    "teacher": "Docente",
+    "noBio": "Nessuna bio.",
+    "counts": {
+      "skills": "competenze",
+      "projects": "progetti",
+      "proposals": "proposte"
+    },
+    "edit": "Modifica profilo",
+    "tabs": {
+      "skills": "Competenze",
+      "projects": "Progetti",
+      "proposals": "Proposte"
+    },
+    "proven": "Dimostrata",
+    "proofsOf": "Prove di {skill}",
+    "noSkills": "Nessuna competenza nel profilo.",
+    "noProjects": "Nessun progetto.",
+    "noProposals": "Nessun progetto aperto proposto.",
+    "current": "Nel team",
+    "past": "Ex membro",
+    "owner": "Proprietario",
+    "openLink": "Apri il link",
+    "hiddenProof": "Nascosta",
+    "level": "Livello {level}",
+    "status": {
+      "title": "Il tuo stato",
+      "change": "Cambia",
+      "set": "Imposta"
+    },
+    "editPage": {
+      "title": "Modifica profilo",
+      "sections": {
+        "data": "Dati",
+        "skills": "Competenze",
+        "availability": "Disponibilità",
+        "account": "Account"
+      },
+      "firstName": "Nome",
+      "lastName": "Cognome",
+      "bio": "Bio",
+      "bioHint": "Due righe su di te: cosa ti piace fare, cosa cerchi.",
+      "studyPath": "Percorso di studio",
+      "noStudyPath": "Nessun percorso",
+      "avatar": "Foto profilo",
+      "avatarPreview": "La tua foto profilo",
+      "chooseAvatar": "Scegli una foto",
+      "removeAvatar": "Togli la foto",
+      "imageHint": "JPG, PNG o WebP, fino a 5 MB",
+      "saveData": "Salva dati",
+      "saveAvailability": "Salva disponibilità",
+      "saved": "Salvato",
+      "addSkill": "Aggiungi una competenza",
+      "addSkillPlaceholder": "Cerca nel catalogo",
+      "proposeLink": "Non trovi una competenza? Proponila",
+      "levelOf": "Livello di {skill}",
+      "removeSkill": "Togli",
+      "removeSkillOf": "Togli {skill} dal profilo",
+      "proofs": "Prove ({n}/3)",
+      "addProof": "Aggiungi prova",
+      "addProofTo": "Aggiungi una prova a {skill}",
+      "editProof": "Modifica",
+      "editProofOf": "Modifica la prova {title}",
+      "removeProof": "Elimina",
+      "removeProofOf": "Elimina la prova {title}",
+      "adminOnly": "L'account amministratore ha solo dati base e account.",
+      "redoOnboarding": "Rifai l'onboarding",
+      "redoOnboardingHint": "Ripercorri i passi iniziali per aggiungere percorso e competenze.",
+      "level": "Livello"
+    },
+    "proofDialog": {
+      "newTitle": "Nuova prova · {skill}",
+      "editTitle": "Modifica prova",
+      "title": "Titolo",
+      "url": "Link (facoltativo)",
+      "urlHint": "Deve iniziare con https:// o http://",
+      "image": "Immagine (facoltativa)",
+      "imagePreview": "Anteprima dell'immagine della prova",
+      "removeImage": "Togli immagine",
+      "save": "Salva",
+      "cancel": "Annulla"
+    },
+    "errors": {
+      "USER_NOT_FOUND": "Persona non trovata.",
+      "SKILL_NOT_AVAILABLE": "Questa competenza non è nel catalogo.",
+      "SKILL_NOT_IN_PROFILE": "Questa competenza non è nel tuo profilo.",
+      "STUDY_PATH_NOT_AVAILABLE": "Il percorso scelto non è più disponibile.",
+      "TOO_MANY_PROOFS": "Al massimo 3 prove per competenza.",
+      "PROOF_NOT_FOUND": "Prova non trovata.",
+      "PROOF_TITLE_REQUIRED": "Scrivi il titolo della prova.",
+      "URL_INVALID": "Il link deve iniziare con https:// o http://",
+      "NAME_REQUIRED": "Nome e cognome non possono essere vuoti.",
+      "UNTIL_IN_PAST": "La data deve essere nel futuro.",
+      "UNTIL_TOO_FAR": "Scegli una data entro un anno.",
+      "UNTIL_INVALID": "Data non valida.",
+      "HOURS_INVALID": "Le ore vanno da 1 a 40.",
+      "FILE_TYPE_NOT_ALLOWED": "L'immagine deve essere JPG, PNG o WebP.",
+      "FILE_TOO_LARGE": "L'immagine supera i 5 MB.",
+      "IMAGE_REQUIRED": "Scegli un'immagine.",
+      "FORBIDDEN": "Non hai i permessi per questa azione.",
+      "NETWORK_ERROR": "Connessione assente: riprova.",
+      "generic": "Qualcosa non ha funzionato. Riprova."
+    }
+  },
+  "onboarding": {
+    "title": "Benvenuto su Nido",
+    "intro": "Tre passi per far sapere agli altri cosa sai fare. Puoi saltarli e completarli dopo da Modifica profilo.",
+    "steps": {
+      "path": "Percorso",
+      "areas": "Aree",
+      "skills": "Competenze"
+    },
+    "pathQuestion": "Che percorso frequenti?",
+    "pathLabel": "Percorso di studio",
+    "areasQuestion": "In quali aree ti senti più forte?",
+    "areasHint": "Scegline una o più: ti suggeriamo le competenze di queste aree.",
+    "skillsQuestion": "Quali competenze hai, e a che livello?",
+    "skillsHint": "Scegli il livello per le competenze che hai; lascia vuote le altre.",
+    "noAreas": "Torna indietro e scegli almeno un'area per vedere le competenze.",
+    "levelFor": "Livello in {skill}",
+    "notChosen": "Non ce l'ho",
+    "availabilityToggle": "Imposta anche la disponibilità (facoltativo)",
+    "next": "Avanti",
+    "back": "Indietro",
+    "skip": "Salta",
+    "finish": "Fine",
+    "errors": {
+      "generic": "Non riesco a salvare. Riprova."
     }
   }
 }

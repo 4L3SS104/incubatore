@@ -24,6 +24,7 @@ export interface UserChipData {
   lastName: string;
   role: UserRole;
   availability: Availability;
+  avatarUrl: string | null;
 }
 
 export interface RoleSkill {
