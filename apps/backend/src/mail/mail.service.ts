@@ -1,7 +1,13 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { createTransport, type Transporter } from 'nodemailer';
 import { loadConfig } from '../config/env.js';
-import { type MailContent, resetPasswordTemplate, verifyEmailTemplate } from './templates.js';
+import {
+  accountApprovedTemplate,
+  accountRejectedTemplate,
+  type MailContent,
+  resetPasswordTemplate,
+  verifyEmailTemplate,
+} from './templates.js';
 
 /** Invio delle email via SMTP (in sviluppo e in demo: Mailpit, http://localhost:8025). */
 @Injectable()
@@ -29,6 +35,15 @@ export class MailService {
   sendResetPassword(to: string, firstName: string, token: string): Promise<void> {
     const link = this.link('reimposta-password', { token });
     return this.send(to, resetPasswordTemplate(firstName, link));
+  }
+
+  /** RF-02: esito dell'approvazione (l'utente non può ancora entrare, quindi l'email è l'unico avviso). */
+  sendAccountApproved(to: string, firstName: string): Promise<void> {
+    return this.send(to, accountApprovedTemplate(firstName, this.link('accedi')));
+  }
+
+  sendAccountRejected(to: string, firstName: string, reason?: string | null): Promise<void> {
+    return this.send(to, accountRejectedTemplate(firstName, reason));
   }
 
   private async send(to: string, content: MailContent): Promise<void> {
