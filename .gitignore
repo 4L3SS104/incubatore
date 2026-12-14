@@ -9,3 +9,6 @@ playwright-report/
 test-results/
 .DS_Store
 *.log
+
+# Override locale di Docker Compose
+docker-compose.override.yml

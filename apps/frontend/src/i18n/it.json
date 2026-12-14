@@ -137,5 +137,97 @@
     "todo": "Pagina in costruzione: {page}",
     "notFound": "Pagina non trovata",
     "backHome": "Torna alla home"
+  },
+  "catalog": {
+    "propose": {
+      "open": "Non la trovi? Proponila",
+      "title": "Proponi una competenza",
+      "intro": "Se una competenza non è nel catalogo puoi proporla: la segreteria la controlla e, se va bene, la aggiunge. Ti arriverà una notifica.",
+      "name": "Nome della competenza",
+      "area": "Area",
+      "areaPlaceholder": "Scegli l'area",
+      "submit": "Invia proposta",
+      "cancel": "Annulla",
+      "sent": "Proposta inviata: ti avviseremo quando la segreteria avrà deciso."
+    },
+    "errors": {
+      "NAME_ALREADY_EXISTS": "Esiste già una voce con questo nome.",
+      "SKILL_AREA_NOT_AVAILABLE": "L'area scelta non esiste più o è disattivata.",
+      "SKILL_ALREADY_EXISTS": "Questa competenza è già nel catalogo: cercala e sceglila.",
+      "SKILL_ALREADY_PROPOSED": "Questa competenza è già stata proposta ed è in attesa della segreteria.",
+      "SKILL_NOT_PENDING": "Questa proposta è già stata gestita. Ricarica la pagina.",
+      "SKILL_NOT_APPROVED": "Una competenza proposta si approva o si rifiuta dalla scheda Proposte.",
+      "SKILL_NOT_FOUND": "Competenza non trovata. Ricarica la pagina.",
+      "STUDY_PATH_NOT_FOUND": "Percorso non trovato. Ricarica la pagina.",
+      "SKILL_AREA_NOT_FOUND": "Area non trovata. Ricarica la pagina.",
+      "forbidden": "Non hai i permessi per questa operazione.",
+      "generic": "Operazione non riuscita. Riprova tra poco.",
+      "required": "Campo obbligatorio",
+      "loadFailed": "Non riesco a caricare i dati. Riprova tra poco."
+    }
+  },
+  "admin": {
+    "catalogs": {
+      "title": "Cataloghi",
+      "intro": "Le voci non si cancellano: si disattivano. Una voce disattivata non si può più scegliere, ma resta nei profili e nei progetti che la usano già.",
+      "tabs": {
+        "studyPaths": "Percorsi di studio",
+        "areas": "Aree",
+        "skills": "Competenze",
+        "proposals": "Proposte"
+      },
+      "proposalsBadge": "{count} in attesa",
+      "columns": {
+        "name": "Nome",
+        "area": "Area",
+        "status": "Stato",
+        "active": "Stato",
+        "proposedBy": "Proposta da",
+        "date": "Data",
+        "actions": "Azioni"
+      },
+      "status": {
+        "PROPOSTA": "Proposta",
+        "APPROVATA": "Approvata",
+        "RIFIUTATA": "Rifiutata"
+      },
+      "activeOn": "Attiva",
+      "activeOff": "Disattivata",
+      "toggleActive": "Attiva o disattiva {name}",
+      "add": {
+        "study-paths": "Nuovo percorso di studio",
+        "skill-areas": "Nuova area",
+        "skills": "Nuova competenza",
+        "submit": "Aggiungi"
+      },
+      "edit": "Modifica",
+      "editRow": "Modifica {name}",
+      "save": "Salva",
+      "cancel": "Annulla",
+      "filters": {
+        "area": "Filtra per area",
+        "allAreas": "Tutte le aree",
+        "status": "Filtra per stato",
+        "allStatuses": "Tutti gli stati",
+        "search": "Cerca per nome"
+      },
+      "empty": "Nessuna voce.",
+      "noProposals": "Nessuna proposta in attesa.",
+      "approve": "Approva",
+      "reject": "Rifiuta",
+      "approveTitle": "Approva la competenza proposta",
+      "approveHint": "Puoi correggere il nome o cambiare l'area prima di approvarla.",
+      "rejectTitle": "Rifiuta la competenza proposta",
+      "rejectReason": "Motivo (facoltativo, lo vedrà chi l'ha proposta)",
+      "proposedBy": "{name}, il {date}",
+      "done": {
+        "created": "Voce aggiunta: {name}.",
+        "updated": "Voce aggiornata: {name}.",
+        "activated": "Voce riattivata: {name}.",
+        "deactivated": "Voce disattivata: {name}.",
+        "approved": "Competenza approvata e aggiunta al catalogo: {name}.",
+        "rejected": "Proposta rifiutata: {name}."
+      }
+    }
   }
 }
