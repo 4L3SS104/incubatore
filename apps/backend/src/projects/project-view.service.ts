@@ -123,6 +123,14 @@ export class ProjectViewService {
     const isOwner = p.ownerId === viewer.id;
     const isMember = p.members.some((m) => m.userId === viewer.id);
     const mine = isMember || isAdmin ? EMPTY : await this.mySkills(db, viewer);
+    const now = new Date();
+    const pending = { status: 'IN_ATTESA' as const, expiresAt: { gt: now }, role: { projectId } };
+    const [myApplications, pendingApplications] = await Promise.all([
+      isAdmin || isMember
+        ? []
+        : db.application.findMany({ where: { ...pending, applicantId: viewer.id }, select: { id: true, roleId: true } }),
+      isOwner ? db.application.count({ where: pending }) : 0,
+    ]);
 
     return {
       id: p.id,
@@ -146,6 +154,8 @@ export class ProjectViewService {
         joinedAt: m.joinedAt.toISOString(),
       })),
       permissions: permissions({ isAdmin, isOwner, isMember, status: p.status, deleted: p.deletedAt !== null }),
+      myApplications,
+      pendingApplications,
     };
   }
 
