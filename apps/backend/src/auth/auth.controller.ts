@@ -32,6 +32,7 @@ import { ChangePasswordDto } from './dto/change-password.dto.js';
 import { AccessTokenDto, LoginDto } from './dto/login.dto.js';
 import { MeDto } from './dto/me.dto.js';
 import { RegisterDto, RegisterResponseDto } from './dto/register.dto.js';
+import { ForgotPasswordDto, ResetPasswordDto } from './dto/reset-password.dto.js';
 import { ResendVerificationDto, VerifyEmailDto, VerifyEmailResponseDto } from './dto/verify-email.dto.js';
 import { LoginThrottlerGuard } from './login-throttler.guard.js';
 
@@ -177,6 +178,37 @@ export class AuthController {
     );
     res.cookie(REFRESH_COOKIE, refreshToken, refreshCookieOptions);
     return { accessToken };
+  }
+
+  @Public() // serve proprio a chi non riesce più ad accedere
+  @UseGuards(LoginThrottlerGuard)
+  @Post('forgot-password')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @ApiOperation({
+    summary: 'Password dimenticata: manda il link per reimpostarla (RF-04)',
+    description:
+      "Risponde sempre 204, anche se l'email non esiste o l'account non è attivo: così non si scopre quali email sono registrate. Al massimo un'email al minuto per account.",
+  })
+  @ApiNoContentResponse({ description: 'Richiesta accettata' })
+  @ApiTooManyRequestsResponse({ type: ApiErrorDto, description: '`TOO_MANY_ATTEMPTS`: più di 5 richieste in un minuto' })
+  async forgotPassword(@Body() dto: ForgotPasswordDto): Promise<void> {
+    await this.auth.forgotPassword(dto.email);
+  }
+
+  @Public() // chi reimposta la password non è loggato
+  @Post('reset-password')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @ApiOperation({
+    summary: 'Nuova password con il token del link (RF-04)',
+    description: 'Il token si usa una volta sola e vale 1 ora. Dopo il cambio tutte le sessioni sono chiuse: serve un nuovo login.',
+  })
+  @ApiNoContentResponse({ description: 'Password cambiata' })
+  @ApiBadRequestResponse({
+    type: ApiErrorDto,
+    description: '`TOKEN_INVALID`, `TOKEN_USED`, `TOKEN_EXPIRED`, oppure password che non rispetta le regole (`PASSWORD_TOO_WEAK`, `PASSWORD_TOO_LONG`)',
+  })
+  async resetPassword(@Body() dto: ResetPasswordDto): Promise<void> {
+    await this.auth.resetPassword(dto.token, dto.password);
   }
 
   /** Il browser cancella un cookie solo se nome e path sono gli stessi con cui è stato creato. */

@@ -20,6 +20,10 @@ import { createOneTimeToken, hashToken } from './tokens.js';
 export const VERIFY_EMAIL_TTL_MS = 24 * 60 * 60 * 1000;
 /** Tempo minimo tra due email di verifica per lo stesso account. */
 export const RESEND_COOLDOWN_MS = 60 * 1000;
+/** Validità del link per reimpostare la password. */
+export const RESET_PASSWORD_TTL_MS = 60 * 60 * 1000;
+/** Tempo minimo tra due email di reset per lo stesso account. */
+export const RESET_COOLDOWN_MS = 60 * 1000;
 
 const ACCESS_TOKEN_TTL = '15m';
 const REFRESH_TOKEN_TTL_MS = 7 * 24 * 60 * 60 * 1000; // 7 giorni
@@ -275,6 +279,80 @@ export class AuthService {
   }
 
   /**
+   * Password dimenticata (RF-04): manda il link per sceglierne una nuova.
+   * Non lancia mai errori e il controller risponde sempre allo stesso modo,
+   * così non si scopre quali email sono registrate.
+   * Solo gli account ATTIVI ricevono l'email: per gli altri una password nuova non aprirebbe l'accesso.
+   */
+  async forgotPassword(rawEmail: string): Promise<void> {
+    const email = rawEmail.trim().toLowerCase();
+    const user = await this.prisma.user.findUnique({
+      where: { email },
+      select: { id: true, firstName: true, status: true },
+    });
+    if (!user || user.status !== 'ATTIVO') return;
+
+    // Al massimo un'email al minuto: nessuno può riempire la casella di un altro.
+    const last = await this.prisma.authToken.findFirst({
+      where: { userId: user.id, type: 'RESET_PASSWORD' },
+      orderBy: { createdAt: 'desc' },
+      select: { createdAt: true },
+    });
+    if (last && Date.now() - last.createdAt.getTime() < RESET_COOLDOWN_MS) return;
+
+    const now = new Date();
+    const { token, hash } = createOneTimeToken();
+    await this.prisma.$transaction([
+      // Vale solo l'ultimo link inviato.
+      this.prisma.authToken.updateMany({
+        where: { userId: user.id, type: 'RESET_PASSWORD', usedAt: null },
+        data: { usedAt: now },
+      }),
+      this.prisma.authToken.create({
+        data: {
+          userId: user.id,
+          type: 'RESET_PASSWORD',
+          tokenHash: hash,
+          expiresAt: new Date(now.getTime() + RESET_PASSWORD_TTL_MS),
+        },
+      }),
+    ]);
+
+    try {
+      await this.mail.sendResetPassword(email, user.firstName, token);
+    } catch (err) {
+      this.logger.error(`Invio dell'email di reset non riuscito: ${(err as Error).message}`);
+    }
+  }
+
+  /**
+   * Reimposta la password con il token del link (RF-04).
+   * Consuma il token, salva il nuovo hash e chiude tutte le sessioni:
+   * chi conosceva la vecchia password resta fuori.
+   */
+  async resetPassword(token: string, newPassword: string): Promise<void> {
+    const record = await this.prisma.authToken.findUnique({ where: { tokenHash: hashToken(token) } });
+
+    if (!record || record.type !== 'RESET_PASSWORD') {
+      throw apiError(HttpStatus.BAD_REQUEST, 'TOKEN_INVALID', 'Il link per reimpostare la password non è valido');
+    }
+    if (record.usedAt) throw resetTokenUsed();
+    if (record.expiresAt.getTime() <= Date.now()) {
+      throw apiError(HttpStatus.BAD_REQUEST, 'TOKEN_EXPIRED', 'Il link per reimpostare la password è scaduto');
+    }
+
+    const passwordHash = await argon2.hash(newPassword);
+    const now = new Date();
+    await this.prisma.$transaction(async (tx) => {
+      // Condizione su usedAt: se due richieste arrivano insieme, solo una consuma il token.
+      const { count } = await tx.authToken.updateMany({ where: { id: record.id, usedAt: null }, data: { usedAt: now } });
+      if (count === 0) throw resetTokenUsed();
+      await tx.user.update({ where: { id: record.userId }, data: { passwordHash } });
+      await tx.refreshToken.updateMany({ where: { userId: record.userId, revokedAt: null }, data: { revokedAt: now } });
+    });
+  }
+
+  /**
    * Chiude la sessione corrente: revoca solo questo refresh token, senza sostituto.
    * Non lancia mai errori: anche con un token sconosciuto, già revocato o assente
    * l'utente deve risultare uscito.
@@ -331,3 +409,5 @@ export class AuthService {
 
 const emailTaken = () => apiError(HttpStatus.CONFLICT, 'EMAIL_ALREADY_REGISTERED', 'Email già registrata');
 const tokenUsed = () => apiError(HttpStatus.BAD_REQUEST, 'TOKEN_USED', 'Il link di verifica è già stato usato');
+const resetTokenUsed = () =>
+  apiError(HttpStatus.BAD_REQUEST, 'TOKEN_USED', 'Il link per reimpostare la password è già stato usato');
