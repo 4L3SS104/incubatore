@@ -154,6 +154,14 @@ export class ProjectPermissionsDto {
   canModerate: boolean;
 }
 
+export class MyApplicationDto {
+  @ApiProperty({ format: 'uuid' })
+  id: string;
+
+  @ApiProperty({ format: 'uuid' })
+  roleId: string;
+}
+
 export class ProjectDetailDto {
   @ApiProperty({ format: 'uuid' })
   id: string;
@@ -203,6 +211,16 @@ export class ProjectDetailDto {
 
   @ApiProperty({ type: ProjectPermissionsDto })
   permissions: ProjectPermissionsDto;
+
+  @ApiProperty({
+    type: MyApplicationDto,
+    isArray: true,
+    description: 'Le candidature in attesa di chi guarda su questo progetto ("Candidatura inviata · Ritira")',
+  })
+  myApplications: MyApplicationDto[];
+
+  @ApiProperty({ description: 'Candidature in attesa (solo per il proprietario, altrimenti 0): badge della scheda Candidature' })
+  pendingApplications: number;
 }
 
 export class ProjectLogEntryDto {

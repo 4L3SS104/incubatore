@@ -39,7 +39,7 @@ Un utente crea un progetto (titolo, descrizione, immagine) e ne gestisce il cicl
 
 ## Fatto quando
 - [x] Feed con scroll infinito e paginazione a cursore
-- [ ] Pulsanti del dettaglio corretti per visitatore, membro, proprietario, admin — il backend calcola già tutti i permessi (`permissions`); i pulsanti del proprietario ci sono, Candidati (RF-10), Esci (RF-12), Segnala e Nascondi (RF-16) si aggiungono con i loro requisiti
+- [ ] Pulsanti del dettaglio corretti per visitatore, membro, proprietario, admin — il backend calcola già tutti i permessi (`permissions`); i pulsanti del proprietario e Candidati (RF-10) ci sono; Esci (RF-12), Segnala e Nascondi (RF-16) si aggiungono con i loro requisiti
 - [x] `CONCLUSO` = sola lettura (banner) e redirect dalla pagina di modifica
 - [x] Eliminazione con motivo notificata e registrata nel log
 

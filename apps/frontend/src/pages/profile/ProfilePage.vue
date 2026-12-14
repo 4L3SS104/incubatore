@@ -1,6 +1,7 @@
 <script setup lang="ts">
 // U6/U7 · Profilo (RF-06, RF-07): intestazione con avatar, disponibilità per esteso, contatori e 3 schede.
-// /profilo = il mio, /utenti/:id = di un'altra persona. Invita, Messaggio e Segnala arrivano con RF-11, chat e RF-16.
+// /profilo = il mio, /utenti/:id = di un'altra persona. "Invita nel progetto" (RF-11) solo a chi ha progetti con ruoli aperti.
+// Messaggio e Segnala arrivano con la chat e RF-16.
 import Accordion from 'primevue/accordion';
 import AccordionContent from 'primevue/accordioncontent';
 import AccordionHeader from 'primevue/accordionheader';
@@ -17,16 +18,19 @@ import Tabs from 'primevue/tabs';
 import Tag from 'primevue/tag';
 import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { useRoute } from 'vue-router';
+import { useRoute, useRouter } from 'vue-router';
 import { ApiError } from '@/api/client';
 import { getProfile, getUserProjects, getUserProposals, type Profile, profileErrorKey, type ProfileProject, type ProfileSkill } from '@/api/profile';
+import { getInvitableProjects, type InvitableProject } from '@/api/requests';
 import AvailabilityDot from '@/components/AvailabilityDot.vue';
+import InviteDialog from '@/components/requests/InviteDialog.vue';
 import { describeAvailability } from '@/components/profile/availability';
 import StatusTag from '@/components/StatusTag.vue';
 import { useAuthStore } from '@/stores/auth';
 
 const { t } = useI18n();
 const route = useRoute();
+const router = useRouter();
 const auth = useAuthStore();
 
 const profile = ref<Profile | null>(null);
@@ -35,6 +39,12 @@ const proposals = ref<ProfileProject[]>([]);
 const loading = ref(true);
 const error = ref<string | null>(null);
 const tab = ref('skills');
+const invitable = ref<InvitableProject[]>([]);
+const inviteOpen = ref(false);
+/** Invita: non a me, non all'admin, non da admin, solo se ho progetti con ruoli aperti. */
+const canInvite = computed(
+  () => !!profile.value && !profile.value.isMe && profile.value.role !== 'ADMIN' && !isAdmin.value && invitable.value.length > 0,
+);
 
 const userId = computed(() => (route.name === 'my-profile' ? auth.user?.id : (route.params.id as string | undefined)));
 const isAdmin = computed(() => auth.user?.role === 'ADMIN');
@@ -59,6 +69,7 @@ async function load(id: string | undefined) {
   loading.value = true;
   error.value = null;
   profile.value = null;
+  invitable.value = [];
   tab.value = 'skills';
   try {
     const p = await getProfile(id);
@@ -66,11 +77,22 @@ async function load(id: string | undefined) {
     if (!(p.hidden && !p.isMe && !isAdmin.value)) {
       [projects.value, proposals.value] = await Promise.all([getUserProjects(id), getUserProposals(id)]);
     }
+    if (!p.isMe && !isAdmin.value && p.role !== 'ADMIN') {
+      invitable.value = await getInvitableProjects(id).catch(() => []);
+    }
   } catch (err) {
     error.value = err instanceof ApiError && err.status === 404 ? t('profile.notFound') : t(profileErrorKey(err));
   } finally {
     loading.value = false;
   }
+}
+
+async function refreshInvitable() {
+  if (profile.value) invitable.value = await getInvitableProjects(profile.value.id).catch(() => invitable.value);
+}
+
+function openMyRequests() {
+  void router.replace({ query: { ...route.query, richieste: '1' } });
 }
 
 function membershipLabel(p: ProfileProject): string {
@@ -100,9 +122,13 @@ watch(userId, load, { immediate: true });
           </h1>
           <p v-if="profile.studyPath" class="path">{{ profile.studyPath.name }}</p>
         </div>
-        <RouterLink v-if="profile.isMe" v-slot="{ navigate, href }" :to="{ name: 'profile-edit' }" custom>
-          <Button as="a" :href="href" :label="t('profile.edit')" severity="secondary" class="no-underline" @click="navigate" />
-        </RouterLink>
+        <div class="head-actions">
+          <RouterLink v-if="profile.isMe" v-slot="{ navigate, href }" :to="{ name: 'profile-edit' }" custom>
+            <Button as="a" :href="href" :label="t('profile.edit')" severity="secondary" class="no-underline" @click="navigate" />
+          </RouterLink>
+          <Button v-if="profile.isMe && !isAdmin" :label="t('requests.mine.title')" severity="secondary" outlined @click="openMyRequests" />
+          <Button v-if="canInvite && !reduced" :label="t('requests.invite.button')" @click="inviteOpen = true" />
+        </div>
       </header>
 
       <Message v-if="reduced" severity="secondary" :closable="false">{{ t('profile.hiddenForOthers') }}</Message>
@@ -209,6 +235,15 @@ watch(userId, load, { immediate: true });
           </TabPanels>
         </Tabs>
       </template>
+      <InviteDialog
+        v-if="canInvite"
+        v-model:visible="inviteOpen"
+        :user-id="profile.id"
+        :name="`${profile.firstName} ${profile.lastName}`"
+        :availability="profile.availability"
+        :projects="invitable"
+        @invited="refreshInvitable"
+      />
     </template>
   </section>
 </template>
@@ -235,6 +270,11 @@ watch(userId, load, { immediate: true });
   position: absolute;
   right: -0.15rem;
   bottom: -0.15rem;
+}
+.head-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
 }
 .who {
   flex: 1;

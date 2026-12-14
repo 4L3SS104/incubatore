@@ -4,6 +4,7 @@ import ProgressSpinner from 'primevue/progressspinner';
 import { useI18n } from 'vue-i18n';
 import { useRouter } from 'vue-router';
 import NidoLogo from '@/components/NidoLogo.vue';
+import MyRequestsDialog from '@/components/requests/MyRequestsDialog.vue';
 import { useAuthStore } from '@/stores/auth';
 
 const { t } = useI18n();
@@ -31,12 +32,15 @@ async function logout() {
         <RouterLink v-else v-slot="{ navigate, href }" :to="{ name: 'project-new' }" custom>
           <Button as="a" :href="href" :label="t('nav.newProject')" size="small" @click="navigate" />
         </RouterLink>
+        <RouterLink :to="{ name: 'inbox' }">{{ t('nav.inbox') }}</RouterLink>
+        <RouterLink v-if="auth.user.role !== 'ADMIN'" :to="{ name: 'my-profile' }">{{ t('nav.profile') }}</RouterLink>
         <Button :label="t('nav.logout')" severity="secondary" text @click="logout" />
       </nav>
     </header>
     <main>
       <RouterView />
     </main>
+    <MyRequestsDialog v-if="auth.user && auth.user.role !== 'ADMIN'" />
   </template>
 </template>
 
@@ -69,6 +73,8 @@ async function logout() {
 .actions {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.25rem 0.75rem;
 }
 </style>

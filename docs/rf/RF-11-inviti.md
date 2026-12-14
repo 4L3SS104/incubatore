@@ -32,6 +32,16 @@ Il proprietario invita una persona su un ruolo; la persona accetta o rifiuta. È
 - Unitario: invito doppio → 409; invito a un membro → errore; solo l'invitato può accettare.
 
 ## Fatto quando
-- [ ] Bottone Invita visibile solo a chi ha progetti con ruoli aperti
-- [ ] Avviso per persona 🔴, ma l'invito parte
-- [ ] Accettazione → membro del team, posti aggiornati, notifica a chi ha invitato
+- [x] Bottone Invita visibile solo a chi ha progetti con ruoli aperti
+- [x] Avviso per persona 🔴, ma l'invito parte
+- [x] Accettazione → membro del team, posti aggiornati, notifica a chi ha invitato
+
+## Scelte fatte nell'implementazione
+- **Stesso codice della candidatura** (`src/requests/`): scadenza, blocco del ruolo e ingresso nel team sono condivisi (vedi RF-10).
+- **Chi si può invitare**: persona attiva, non admin, non sé stessi (400 `USER_NOT_INVITABLE`), non già nel team (409 `ALREADY_MEMBER`). Un invito in attesa per persona e ruolo (indice unico parziale → 409 `ALREADY_INVITED`).
+- **Avvisi, non blocchi**: la risposta di `POST /roles/:roleId/invitations` ha `warnings`: `NON_DISPONIBILE` (disponibilità effettiva) e `ALREADY_INVITED_TO_PROJECT` (già invitata su un altro ruolo dello stesso progetto). La modale li mostra anche prima dell'invio.
+- **Modale "Invita nel progetto"**: `GET /api/me/projects/invitable?userId=` dà i miei progetti non conclusi con ruoli aperti e posti liberi, e segna i ruoli dove la persona è già invitata e i progetti dove è già nel team (opzioni disabilitate).
+- **Ritiro**: lo fa il proprietario attuale del progetto (anche dopo un passaggio di proprietà, RF-12). Non manda notifiche.
+- **Solo l'invitato risponde**: chi ha invitato riceve 403, gli altri 404. Accettando, il log `INGRESSO` ha come autore l'invitato.
+- **Scadenza**: `INVITO_SCADUTO` va a invitato e a chi ha invitato (job orario, vedi RF-10).
+

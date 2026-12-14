@@ -662,5 +662,129 @@
     "errors": {
       "generic": "Non riesco a salvare. Riprova."
     }
+  },
+  "requestStatus": {
+    "IN_ATTESA": "In attesa",
+    "ACCETTATA": "Accettata",
+    "RIFIUTATA": "Rifiutata",
+    "RITIRATA": "Ritirata",
+    "SCADUTA": "Scaduta",
+    "ANNULLATA": "Annullata"
+  },
+  "requests": {
+    "loading": "Caricamento",
+    "accept": "Accetta",
+    "reject": "Rifiuta",
+    "withdraw": "Ritira",
+    "cancel": "Annulla",
+    "close": "Chiudi",
+    "expiresIn": "Scade oggi | Scade domani | Scade tra {n} giorni",
+    "apply": {
+      "button": "Candidati",
+      "buttonFor": "Candidati come {role}",
+      "title": "Candidati come {role}",
+      "project": "Progetto: {project}",
+      "skills": "Competenze richieste",
+      "message": "Messaggio per il proprietario",
+      "messageHint": "Racconta perché sei la persona giusta e quanto tempo puoi dedicarci.",
+      "send": "Invia candidatura",
+      "sent": "Candidatura inviata. La trovi in «Le mie richieste».",
+      "alreadySent": "Candidatura inviata",
+      "withdrawFor": "Ritira la candidatura come {role}"
+    },
+    "respond": {
+      "message": "Messaggio (facoltativo)"
+    },
+    "received": {
+      "tab": "Candidature",
+      "title": "Candidature in attesa",
+      "none": "Nessuna candidatura in attesa.",
+      "sentInvitations": "Inviti inviati in attesa",
+      "noInvitations": "Nessun invito in attesa.",
+      "invitationLine": "{name} come {role} · scade il {date}",
+      "cardLabel": "Candidatura di {name} come {role}",
+      "skillsLabel": "Competenze richieste dal ruolo",
+      "noSkill": "non indicata",
+      "meets": "livello sufficiente",
+      "notMeets": "livello non sufficiente",
+      "acceptOf": "Accetta la candidatura di {name}",
+      "rejectOf": "Rifiuta la candidatura di {name}",
+      "acceptTitle": "Accetta {name} come {role}",
+      "rejectTitle": "Rifiuta la candidatura di {name} come {role}",
+      "accepted": "{name} è entrato nel team.",
+      "rejected": "Candidatura di {name} rifiutata."
+    },
+    "invite": {
+      "button": "Invita nel progetto",
+      "title": "Invita {name} nel progetto",
+      "project": "Progetto",
+      "role": "Ruolo",
+      "choose": "Scegli",
+      "chooseRole": "Scegli il ruolo.",
+      "roleOption": "{title} ({n} liberi)",
+      "alreadyInvitedOption": "{title} (già invitata)",
+      "alreadyMemberOption": "{title} (fa già parte del team)",
+      "message": "Messaggio (facoltativo)",
+      "send": "Invia invito",
+      "sent": "Invito inviato a {name}.",
+      "warnings": {
+        "NON_DISPONIBILE": "Questa persona ha segnato «non disponibile»: puoi invitarla lo stesso.",
+        "ALREADY_INVITED_TO_PROJECT": "Questa persona ha già un invito in attesa per un altro ruolo di questo progetto."
+      }
+    },
+    "mine": {
+      "title": "Le mie richieste",
+      "intro": "Quello che hai inviato. Le cose ricevute stanno in Casella.",
+      "filter": "Quali richieste mostrare",
+      "pending": "In attesa",
+      "all": "Tutte",
+      "applications": "Candidature",
+      "invitations": "Inviti inviati",
+      "noApplications": "Nessuna candidatura.",
+      "noInvitations": "Nessun invito.",
+      "sentOn": "inviata il {date}",
+      "response": "Risposta: {message}",
+      "asRole": "come {role} in «{project}»",
+      "withdrawn": "Richiesta ritirata.",
+      "withdrawApplication": "Ritira la candidatura come {role} in {project}",
+      "withdrawInvitation": "Ritira l'invito a {name}"
+    },
+    "inbox": {
+      "title": "Casella",
+      "notifications": "Notifiche",
+      "invitations": "Inviti",
+      "applications": "Candidature",
+      "notificationsSoon": "Qui arriveranno le notifiche.",
+      "myRequestsHint": "Candidature e inviti che hai inviato · {n} in attesa",
+      "noInvitations": "Nessun invito.",
+      "noApplications": "Nessuna candidatura in attesa sui tuoi progetti.",
+      "invitationLabel": "Invito come {role} in {project}",
+      "invitedAs": "Ti ha invitato come {role} in",
+      "acceptInvitation": "Accetta l'invito come {role} in «{project}»",
+      "rejectInvitation": "Rifiuta l'invito come {role} in «{project}»",
+      "invitationAccepted": "Sei entrato nel team di «{project}».",
+      "invitationRejected": "Invito rifiutato."
+    },
+    "errors": {
+      "MESSAGE_REQUIRED": "Scrivi un messaggio.",
+      "MESSAGE_TOO_LONG": "Il messaggio è troppo lungo.",
+      "ALREADY_APPLIED": "Hai già una candidatura in attesa per questo ruolo.",
+      "ALREADY_INVITED": "Questa persona ha già un invito in attesa per questo ruolo.",
+      "ALREADY_MEMBER": "La persona fa già parte del team.",
+      "ROLE_FULL": "I posti di questo ruolo sono tutti occupati.",
+      "ROLE_CLOSED": "Il ruolo è chiuso.",
+      "ROLE_NOT_FOUND": "Ruolo non trovato.",
+      "PROJECT_CONCLUDED": "Il progetto è concluso.",
+      "PROJECT_NOT_FOUND": "Progetto non trovato.",
+      "REQUEST_NOT_PENDING": "La richiesta non è più in attesa.",
+      "REQUEST_EXPIRED": "La richiesta è scaduta.",
+      "APPLICATION_NOT_FOUND": "Candidatura non trovata.",
+      "INVITATION_NOT_FOUND": "Invito non trovato.",
+      "USER_NOT_INVITABLE": "Questa persona non si può invitare.",
+      "USER_NOT_ACTIVE": "L'account di questa persona non è attivo.",
+      "FORBIDDEN": "Non hai i permessi per questa azione.",
+      "NETWORK_ERROR": "Connessione assente: riprova.",
+      "generic": "Qualcosa non ha funzionato. Riprova."
+    }
   }
 }
