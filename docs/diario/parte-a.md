@@ -627,6 +627,40 @@ Branch `feat/rf-14-ricerca-progetti`, partito da `develop` con RF-13 già dentro
 - **Scheda Ruoli**: solo ruoli `APERTO` di progetti non `CONCLUSO`. "Adatto a te" riusa `matchesRole` di RF-09. Il bottone Candidati compare solo se ci si può candidare (non admin, non proprietario o membro, nessuna candidatura in attesa sul ruolo), con le stesse regole del backend di RF-10, e apre `ApplyDialog` di RF-10.
 - **Paginazione**: Progetti con `skip`/`take` nel DB (l'ordine per data Prisma lo sa fare). Ruoli come RF-13: filtro nel DB, "adatti a me" in TypeScript, poi la pagina.
 
+### Giro 1 · Filtri (`search/project-filters.ts`)
+
+Commit: `66230fd` (test rosso), `b7611e8` (codice).
+
+- `projectsWhere` e `rolesWhere`, funzioni pure come in RF-13. `visibleProject(viewer)` = stessa regola del feed di RF-08.
+- **Il mio livello con `skills.none`**: "nessuna competenza del ruolo chiede più del mio livello" = "tutte chiedono al massimo il mio livello". `levelsAbove('BASE')` = `['INTERMEDIO', 'AVANZATO']`. Un `minLevel` vuoto vuol dire "qualsiasi livello", quindi non blocca mai. Con competenze scelte conta solo il livello chiesto per quelle.
+- "Solo con ruoli aperti" esclude comunque i progetti conclusi.
+- Refactor: `searchWords(q)` (massimo 5 parole) spostata in un punto solo e usata da RF-13 e RF-14.
+
+### Giro 2 · Miniature e risultati dei ruoli (`search/project-results.ts`)
+
+Commit: `582f7d2` (test rosso), `0889211` (codice).
+
+- `toProjectThumb`: ruoli aperti = `APERTO` con posti liberi, zero se il progetto è concluso.
+- `toRoleResult` **riusa `toRole` di RF-09** (posti, competenze, `matchesMe`): in `project-view.service.ts` di Russo ho solo aggiunto `export` a `roleSelect`, `RoleRow` e `toRole`.
+- `canApply`: stesse regole del backend di RF-10 (non admin, non proprietario o membro, nessuna candidatura in attesa, posti liberi). `applied` serve per "Candidatura inviata". Sotto il minimo il ruolo non è "adatto", ma ci si può candidare lo stesso.
+
+### Giro 3 · Service, DTO e rotte
+
+Commit: `de46e76` (test rossi), `d177529` (codice).
+
+- `GET /api/search/projects`: filtro, ordine (più recenti) e pagina **nel DB** (`skip`/`take` + `count`).
+- `GET /api/search/roles`: il DB filtra; poi competenze, team e candidature in attesa di chi guarda (3 query in parallelo con `Promise.all`; per l'admin nessuna); "adatti a me" in TypeScript; poi la pagina. Il totale conta solo i ruoli adatti.
+- Il filtro del livello nella rotta si chiama `myLevel` (non `minLevel` come nel documento) perché vuol dire "il mio livello", il contrario di RF-13.
+- DTO: una classe base `SearchQueryDto` (testo, competenze, pagina) estesa dalle tre schede: le regole di validazione comuni sono scritte una volta sola.
+- Test e2e delle rotte con il service finto (400 su filtri sbagliati, `status` sui ruoli o `myLevel` sui progetti rifiutati). Backend: 42 file, 412 test verdi.
+
+### Prova dal vivo
+
+Backend ricostruito; script Node con login vero di Marco, Giulia, docente e admin; 6 progetti di prova creati nel DB locale (concluso, nascosto, eliminato, con ruolo chiuso…) e tolti alla fine. 24 controlli OK, tra cui:
+- progetti: niente conclusi senza filtro, nascosto visibile solo ad admin e proprietario, "solo con ruoli aperti", testo trovato dalla competenza, area, paginazione;
+- ruoli: "adatti a me" diverso per Marco (NestJS) e Giulia (Vue, ma non i ruoli del suo progetto); il mio livello BASE toglie il ruolo che chiede Vue INTERMEDIO, ma con Figma scelto conta solo Figma;
+- candidatura in attesa → "inviata"; scaduta → di nuovo "Candidati"; 401 senza token, 400 su stato inesistente.
+
 ---
 
 ## Punti aperti
