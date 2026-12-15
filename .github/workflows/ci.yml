@@ -7,7 +7,8 @@ on:
 
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  # Su main no: un nuovo push fermerebbe a metà un deploy in corso.
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 jobs:
   check:
@@ -63,3 +64,29 @@ jobs:
           name: playwright-report
           path: e2e/playwright-report
           retention-days: 7
+
+  # CD: gira sul mini PC (runner self-hosted), solo per i push su main e solo con CI verde.
+  # Si accende con la variabile del repository DEPLOY_ENABLED=true. Vedi docs/deploy.md.
+  deploy:
+    name: Deploy sul mini PC
+    needs: [check, e2e]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.DEPLOY_ENABLED == 'true'
+    runs-on: [self-hosted, nido-prod]
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Codice di questo commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd "$HOME/incubatore"
+          git -c credential.helper= \
+              -c credential.helper='!f() { echo username=x-access-token; echo "password=$GH_TOKEN"; }; f' \
+              fetch "https://github.com/$GITHUB_REPOSITORY.git" "$GITHUB_SHA"
+          git checkout --detach "$GITHUB_SHA"
+      - name: Backup, build e avvio
+        run: '"$HOME/incubatore/scripts/deploy.sh"'

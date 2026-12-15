@@ -29,6 +29,21 @@ Trovare persone in base a competenze, livello e disponibilità.
 - Unitario: filtro per livello minimo; account sospesi esclusi.
 
 ## Fatto quando
-- [ ] Ricarica della pagina = stessi filtri e risultati
-- [ ] Profili nascosti e account non attivi non compaiono
-- [ ] Usabile da tastiera e su mobile
+- [x] Ricarica della pagina = stessi filtri e risultati
+- [x] Profili nascosti e account non attivi non compaiono
+- [x] Usabile da tastiera e su mobile
+
+## Scelte fatte nell'implementazione
+- **Rotta**: `GET /api/search/people?q=&skillIds=&minLevel=&availability=&studyPathId=&onlyTeachers=&page=&pageSize=` (pagina da 20, al massimo 50). Serve il login, vale per tutti i ruoli. `skillIds` si può ripetere o separare con virgole, al massimo 10. Parametri sconosciuti o sbagliati: 400.
+- **Più competenze = le deve avere tutte**, ognuna almeno al livello minimo. Il livello minimo vale solo per le competenze scelte.
+- **Livello minimo**: Prisma non fa `gte` sugli enum, quindi `levelsAtLeast('INTERMEDIO')` dà `['INTERMEDIO', 'AVANZATO']` e la query usa `level: { in: [...] }`.
+- **Esclusi**: admin e account non `ATTIVO` sempre; profili nascosti tranne per l'admin.
+- **Disponibilità effettiva**: si riusa `availableNowWhere()` di RF-07 ("fino al" scaduto = `DA_AGGIORNARE`).
+- **Testo**: ogni parola nel nome, nel cognome o nel nome di una competenza. Mai nell'email, che non è nella risposta.
+- **Ordine**: più competenze cercate *dimostrate* (prova non nascosta), poi disponibilità (Disponibile, Poco, Non, Da aggiornare), poi cognome e nome. Prisma non sa ordinare per questo conteggio: il DB filtra, l'ordine si fa in TypeScript e poi si taglia la pagina. Va bene con gli utenti di una scuola (centinaia).
+- **Card** (`PersonResultDto`): `UserChip`, percorso, fino a 4 competenze (prima le cercate, poi le dimostrate, poi per livello) con il badge "dimostrata", fino a 3 miniature delle prove non nascoste. Niente email.
+- **Link**: chiavi in italiano (`?scheda=persone&q=&competenze=&livello=&disponibilita=&percorso=&docenti=1&pagina=`); i valori di default non si scrivono; un valore sbagliato nel link si ignora. Filtri, scheda e pagina con `router.push` (il tasto indietro torna al passo prima), testo con `router.replace` 300 ms dopo l'ultimo tasto.
+- **Risposte vecchie ignorate**: se si cambia filtro mentre una ricerca è in corso, vale solo l'ultima.
+- **Interfaccia come il frame 04 del file Figma** (rifatta con RF-14): barra di pillole (Disponibili, Competenze, Livello, Solo docenti, Percorso) e bottone che apre tutti i filtri (dal basso su mobile). Card con avatar e pallino, tag Docente, competenze verdi con ✓ se dimostrate (più il testo "dimostrata" per i lettori di schermo), miniature e numero di prove. Il numero di risultati è in una regione `aria-live`.
+- **Bottone chat sulla card**: non c'è, la chat è un extra non ancora fatto. "Invita" resta solo dal profilo.
+- **Schede Progetti e Ruoli** di Esplora: per ora "in arrivo", si completano con RF-14.

@@ -38,7 +38,16 @@ Un utente crea un progetto (titolo, descrizione, immagine) e ne gestisce il cicl
 - E2E: passo 3 del percorso principale (crea progetto).
 
 ## Fatto quando
-- [ ] Feed con scroll infinito e paginazione a cursore
-- [ ] Pulsanti del dettaglio corretti per visitatore, membro, proprietario, admin
-- [ ] `CONCLUSO` = sola lettura (banner) e redirect dalla pagina di modifica
-- [ ] Eliminazione con motivo notificata e registrata nel log
+- [x] Feed con scroll infinito e paginazione a cursore
+- [ ] Pulsanti del dettaglio corretti per visitatore, membro, proprietario, admin — il backend calcola già tutti i permessi (`permissions`); i pulsanti del proprietario e Candidati (RF-10) ci sono; Esci (RF-12), Segnala e Nascondi (RF-16) si aggiungono con i loro requisiti
+- [x] `CONCLUSO` = sola lettura (banner) e redirect dalla pagina di modifica
+- [x] Eliminazione con motivo notificata e registrata nel log
+
+## Scelte fatte nell'implementazione
+- **Il proprietario è anche membro**: riga in `project_members` con `roleId` null (come nel seed). Scritto nell'OpenAPI di `ProjectDetailDto.members`.
+- **Policy `ProjectAccess`** (`projects/project-access.ts`): ogni service la chiama dentro la sua transazione. Eliminato → 404 per tutti tranne l'admin; nascosto → solo admin e proprietario (anche i membri non lo vedono).
+- **Copertina**: `GET /api/projects/:id/image` è **pubblica**, perché il tag `<img>` non manda il token. Il nome del file è un UUID; per i progetti eliminati o nascosti risponde 404. Il peso massimo (5 MB) lo blocca multer con un 413 senza `code`: il frontend lo traduce in `FILE_TOO_LARGE`.
+- **Passare a `CONCLUSO`** chiude anche tutti i ruoli, oltre ad annullare candidature e inviti in attesa.
+- **Chi fa l'azione non riceve la notifica** (es. il proprietario che chiude un ruolo non riceve `INVITO_ANNULLATO` per i suoi inviti). **[DA CONFERMARE]**
+- **Eliminazione**: chi aveva richieste in attesa riceve solo `PROGETTO_ELIMINATO` (non anche `CANDIDATURA_ANNULLATA`): una notifica a testa.
+- **Home**: la colonna laterale su desktop ("Persone che potrebbero servirti", "Competenze più cercate") usa la ricerca di RF-13/14 e si aggiunge dopo.

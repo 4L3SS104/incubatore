@@ -38,7 +38,21 @@ Ogni utente ha un profilo con dati base e **competenze del catalogo** con livell
 - Unitario: max 3 prove; competenza non a catalogo rifiutata; profilo nascosto non espone bio e competenze.
 
 ## Fatto quando
-- [ ] Primo login → onboarding; "Salta" non lo ripropone al login successivo
-- [ ] Badge "dimostrata" corretto
-- [ ] Le 3 schede mostrano dati veri
-- [ ] Upload di immagini con limiti di tipo e peso
+- [x] Primo login → onboarding; "Salta" non lo ripropone al login successivo
+- [x] Badge "dimostrata" corretto
+- [x] Le 3 schede mostrano dati veri
+- [x] Upload di immagini con limiti di tipo e peso
+
+## Scelte fatte nell'implementazione
+- **Rotte**: `GET /api/users/:id` (+ `/projects`, `/proposals`) e `/api/me/…` (`profile`, `avatar`, `skills/:skillId`, `skills/:skillId/proofs`, `proofs/:proofId`, `proofs/:proofId/image`, `onboarding`, `onboarding/skip`, `availability`). Ogni modifica restituisce il profilo aggiornato.
+- **Competenza**: `PUT /me/skills/:skillId {level}` aggiunge o cambia il livello. Una competenza nuova deve essere del catalogo (approvata, attiva, area attiva); una già nel profilo resta anche se poi viene disattivata. Toglierla cancella anche le prove e le loro immagini.
+- **Onboarding**: le competenze scelte si **aggiungono** a quelle già nel profilo (o ne cambiano il livello), non le sostituiscono. Si salvano solo quelle delle aree scelte al passo 2. "Salta" imposta `onboardingDoneAt` come la fine dell'onboarding.
+- **Badge "dimostrata"**: almeno una prova **visibile** (le prove nascoste dalla moderazione non contano e le vede solo l'admin).
+- **Profilo nascosto** (RF-16): gli altri vedono solo nome e ruolo e "Profilo non disponibile"; `/projects` e `/proposals` rispondono 404; avatar e immagini delle prove non si scaricano. La persona stessa e l'admin lo vedono intero.
+- **Account non attivi** (in attesa, rifiutati): 404 per tutti tranne l'admin. I sospesi restano visibili.
+- **Email**: solo nel proprio profilo e per l'admin.
+- **Immagini** (avatar e prove): JPG, PNG o WebP fino a 5 MB, tipo controllato dal contenuto (`storage/image-upload.ts`, condiviso con le copertine). Le rotte `GET /api/users/:id/avatar` e `GET /api/proofs/:id/image` sono pubbliche perché `<img>` non manda il token; i nomi dei file sono UUID.
+- **Link delle prove**: solo `http://` o `https://` (niente `javascript:`), aperti con `rel="noopener noreferrer nofollow"`.
+- **Admin**: modifica solo Dati (nome, cognome, bio, avatar) e Account; competenze, prove, onboarding e disponibilità sono `@Roles('STUDENTE','DOCENTE')`. **[DA CONFERMARE]**
+- **Pulsanti Invita, Messaggio e Segnala** del profilo altrui arrivano con RF-11, la chat e RF-16.
+

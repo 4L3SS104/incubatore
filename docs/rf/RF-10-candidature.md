@@ -35,6 +35,21 @@ Un utente si candida a un ruolo aperto con un messaggio; il proprietario accetta
 - E2E: passi 4 e 5 del percorso principale (candidatura → accettazione).
 
 ## Fatto quando
-- [ ] Tutti i 6 stati raggiungibili e notificati
-- [ ] I membri non vedono le candidature ricevute
-- [ ] Accettato = compare nella scheda Team e nella scheda Progetti del suo profilo
+- [x] Tutti i 6 stati raggiungibili e notificati (`RITIRATA` non manda notifiche: il §6 non la prevede)
+- [x] I membri non vedono le candidature ricevute
+- [x] Accettato = compare nella scheda Team e nella scheda Progetti del suo profilo
+
+## Scelte fatte nell'implementazione
+- **Modulo `src/requests/`** per RF-10 e RF-11 insieme: stessa scadenza, stesso ingresso nel team.
+- **Ingresso nel team in un solo punto** (`MembershipService.join`): controlla ruolo `APERTO` con posti liberi, progetto non concluso, persona attiva e non già nel team; crea la riga in `project_members`, scrive `INGRESSO` nel log e chiama `RoleSeatsService.recalculate` (RF-09). Se il ruolo si riempie si chiude e le altre richieste in attesa diventano `ANNULLATA` con notifica.
+- **Accettazione concorrente**: il ruolo si blocca con `SELECT … FOR UPDATE` **prima** di toccare la richiesta (stesso ordine per tutti, niente deadlock). Provato dal vivo: due accettazioni contemporanee sull'ultimo posto danno sempre un 200 e un 409, e entra una persona sola.
+- **Chi entra nel team** perde le altre richieste in attesa sullo stesso progetto (diventano `ANNULLATA` senza notifica: ora è nel team).
+- **Scadenza a 14 giorni**: lo stato effettivo si calcola in lettura (in attesa oltre la scadenza = `SCADUTA`), e un job **ogni ora** (`@nestjs/schedule`) registra `SCADUTA` e manda `CANDIDATURA_SCADUTA`. Accettare o rifiutare una richiesta scaduta → 409 `REQUEST_EXPIRED`.
+- **Una candidatura in attesa per ruolo**: indice unico parziale nel DB → 409 `ALREADY_APPLIED`. Una candidatura scaduta ma non ancora registrata non blocca la nuova.
+- **Risposte**: il proprietario attuale accetta o rifiuta (il candidato riceve 403, gli altri 404); il messaggio di risposta è facoltativo e arriva nella notifica. Il candidato ritira finché è in attesa; il ritiro non manda notifiche.
+- **Progetto nascosto** dalla moderazione: non ci si candida (404 come per chi non lo vede).
+- **Liste**: `GET /api/me/applications?status=` (M1), `GET /api/me/received-applications` (Casella), `GET /api/projects/:id/applications` (scheda Candidature, con gli inviti inviati in attesa), `GET /api/me/requests/summary` (contatori). Il dettaglio progetto restituisce anche `myApplications` ("Candidatura inviata · Ritira") e `pendingApplications` (badge della scheda, solo per il proprietario).
+- **Candidature ricevute**: per ogni candidato le competenze richieste dal ruolo col suo livello, ✓ se basta, e "dimostrata" se ha una prova.
+- **Casella**: schede Notifiche (arriva con RF-15), Inviti, Candidature. Il bottone "Scrivi" (chat) arriva con la chat.
+- **E2E**: i passi 4 e 5 sono attivi. Al primo login il nuovo studente trova l'onboarding e fa "Salta".
+

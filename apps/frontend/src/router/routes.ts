@@ -10,6 +10,8 @@ declare module 'vue-router' {
     auth?: boolean;
     /** Ruoli ammessi; se manca, tutti i loggati. */
     roles?: UserRole[];
+    /** Su mobile niente barra in basso: la pagina ha le sue azioni fisse in basso (frame Figma 09). */
+    hideBottomNav?: boolean;
   }
 }
 
@@ -27,9 +29,9 @@ export const routes: RouteRecordRaw[] = [
   // App
   { path: '/', name: 'home', component: () => import('@/pages/home/HomePage.vue'), meta: { auth: true } },
   { path: '/benvenuto', name: 'onboarding', component: () => import('@/pages/profile/OnboardingPage.vue'), meta: { auth: true, roles: USERS } },
-  { path: '/progetti/nuovo', name: 'project-new', component: () => import('@/pages/projects/ProjectFormPage.vue'), meta: { auth: true, roles: USERS } },
+  { path: '/progetti/nuovo', name: 'project-new', component: () => import('@/pages/projects/ProjectFormPage.vue'), meta: { auth: true, roles: USERS, hideBottomNav: true } },
   { path: '/progetti/:id', name: 'project-detail', component: () => import('@/pages/projects/ProjectDetailPage.vue'), meta: { auth: true } },
-  { path: '/progetti/:id/modifica', name: 'project-edit', component: () => import('@/pages/projects/ProjectFormPage.vue'), meta: { auth: true, roles: USERS } },
+  { path: '/progetti/:id/modifica', name: 'project-edit', component: () => import('@/pages/projects/ProjectFormPage.vue'), meta: { auth: true, roles: USERS, hideBottomNav: true } },
   { path: '/esplora', name: 'explore', component: () => import('@/pages/explore/ExplorePage.vue'), meta: { auth: true } },
   { path: '/profilo', name: 'my-profile', component: () => import('@/pages/profile/ProfilePage.vue'), meta: { auth: true } },
   { path: '/profilo/modifica', name: 'profile-edit', component: () => import('@/pages/profile/ProfileEditPage.vue'), meta: { auth: true } },

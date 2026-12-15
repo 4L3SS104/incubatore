@@ -28,16 +28,16 @@ describe('validateRegister', () => {
     expect(validateRegister({ ...valid, email: 'giulia.rossi' }).email).toBe('auth.validation.email');
   });
 
-  it('chiede almeno 8 caratteri, una lettera, un numero e un carattere speciale', () => {
-    for (const password of ['Pr1!', 'solamentelettere!', '1234567890!', 'Prova1234', 'Prova 1234']) {
+  it('chiede almeno 8 caratteri, una maiuscola, un numero e un carattere speciale', () => {
+    for (const password of ['Pr1!', 'Solamentelettere!', '1234567890!', 'Prova1234', 'Prova 1234', 'prova1234!']) {
       expect(validateRegister({ ...valid, password, confirmPassword: password }).password).toBe(
         'auth.validation.passwordRule',
       );
     }
   });
 
-  it('accetta lettere accentate e qualunque simbolo come carattere speciale', () => {
-    for (const password of ['Prova123!', 'perché2026_', 'Nido.2026', 'casa#Mia9']) {
+  it('accetta lettere accentate (anche maiuscole) e qualunque simbolo come carattere speciale', () => {
+    for (const password of ['Prova123!', 'Perché2026_', 'Èlite2026€', 'Nido.2026', 'casa#Mia9']) {
       expect(validateRegister({ ...valid, password, confirmPassword: password }).password).toBeUndefined();
     }
   });

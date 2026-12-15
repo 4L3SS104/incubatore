@@ -34,6 +34,15 @@ I tipi `CANDIDATURA_SCADUTA`, `CANDIDATURA_ANNULLATA`, `INVITO_SCADUTO`, `INVITO
 - Unitario frontend: ogni `type` ha un testo in `it.json`.
 
 ## Fatto quando
-- [ ] Tutti gli eventi della tabella §6 generano la notifica giusta
-- [ ] Contatore corretto e "Segna tutte come lette"
-- [ ] Nessun testo di notifica salvato nel DB
+- [ ] Tutti gli eventi della tabella §6 generano la notifica giusta: fatto per candidature, inviti, scadenze e annullamenti, stato ed eliminazione del progetto, account e competenze; mancano `MEMBRO_RIMOSSO`, `MEMBRO_USCITO` e `PROPRIETA_PASSATA`, che arrivano con RF-12 (i testi sono già pronti)
+- [x] Contatore corretto e "Segna tutte come lette"
+- [x] Nessun testo di notifica salvato nel DB
+
+## Scelte fatte nell'implementazione
+- **Rotte**: `GET /api/me/notifications?cursor=&limit=&unread=` (dalla più recente, cursore su data e id, limite fino a 50, con `unreadCount`), `GET /api/me/notifications/unread-count`, `POST /api/me/notifications/:id/read`, `POST /api/me/notifications/read-all`. Ognuno vede e segna solo le sue (una notifica di un altro dà 404). Valgono anche per l'admin.
+- **Contatore**: polling ogni 45 secondi, più un aggiornamento quando la scheda del browser torna visibile e a ogni cambio di pagina. Niente WebSocket: la chat non c'è ancora.
+- **Testi e link** in un solo file, `components/notifications/format.ts`; testi in `it.json` (`notifications.types.*`). Un test controlla che ogni `NotificationType` abbia il suo testo. Casi particolari: gli annullamenti mostrano la causa (ruolo al completo, ruolo chiuso, progetto concluso); il passaggio di proprietà ha un testo diverso per il nuovo proprietario; la competenza approvata con un altro nome mostra entrambi. Motivazione o messaggio di risposta compaiono sotto il testo.
+- **Dove porta il click**: candidature e inviti ricevuti → Casella sulla scheda giusta; account approvato → Home; competenze → Modifica profilo; progetto eliminato e account rifiutato → nessun link; tutto il resto → il progetto.
+- **Campanella** nella barra in alto per tutti (admin compreso), con il disegno in SVG (PrimeIcons non è installato). Il contatore è nel nome accessibile del pulsante ("Notifiche, 3 non lette") e una regione `aria-live` annuncia quando ne arrivano di nuove. Non letta = sfondo evidenziato, pallino e testo in grassetto, più "Non letta" per i lettori di schermo.
+- **Casella**: la scheda Notifiche ora è la prima e quella di default.
+

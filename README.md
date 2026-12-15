@@ -30,7 +30,29 @@ All'avvio il backend applica le migrazioni e lancia il seed (idempotente: si pu�
 | Studente | `studente@studenti.itsincom.it` | `Demo123!` |
 | Studente | `studente2@studenti.itsincom.it` | `Demo123!` |
 
+Con `SEED_DEMO=true` ci sono anche altre persone (tutte con la password demo), progetti con le foto del file Figma, ruoli, team, prove e qualche candidatura e invito in attesa: ad esempio `luca.verdi@studenti.itsincom.it`, `chiara.conti@studenti.itsincom.it`, `paolo.galli@studenti.itsincom.it` e la docente `sara.neri@itsincom.it`. L'elenco completo è in `apps/backend/prisma/seed-demo.ts`; le foto in `apps/backend/prisma/seed-assets/`.
+
 Le password si cambiano in `.env` (`SEED_ADMIN_PASSWORD`, `SEED_DEMO_PASSWORD`). In produzione mettete `SEED_DEMO=false`: il seed crea solo admin, domini ammessi e cataloghi.
+
+### Email vere con Gmail (facoltativo)
+
+Di base le email restano in Mailpit. Per inviarle davvero serve un account Gmail con la verifica in due passaggi e una [password per le app](https://myaccount.google.com/apppasswords). In `.env`:
+
+```bash
+SMTP_HOST=smtp.gmail.com
+SMTP_PORT=587
+SMTP_USER=indirizzo@gmail.com
+SMTP_PASSWORD=passwordperleapp              # 16 caratteri, senza spazi
+MAIL_FROM="Nido <indirizzo@gmail.com>"      # stesso indirizzo di SMTP_USER
+```
+
+Poi `docker compose up -d backend`. I link nelle email usano `APP_URL`: con `localhost` si aprono solo dal PC su cui gira Nido.
+
+### Mettere Nido online
+
+[`docs/deploy.md`](docs/deploy.md) spiega come pubblicarlo da un mini PC di casa (Arch Linux) con HTTPS, senza aprire porte sul router. Da lì in poi ogni merge su `main` lo aggiorna da solo.
+
+Se davanti a nginx c'è un altro proxy (es. Tailscale Funnel), in `.env` mettete `TRUST_PROXY_HOPS=2`, oltre a `APP_URL` e `CORS_ORIGIN` con l'indirizzo pubblico. Il limite ai tentativi di login conta per IP + email: con il numero sbagliato tutti avrebbero lo stesso IP (troppo basso) o chiunque potrebbe fingerne uno diverso (troppo alto).
 
 ## Sviluppo in locale
 
@@ -74,6 +96,8 @@ docs/wireframe/ schermate esportate da Figma (chiaro e notte)
 | [`docs/mappa-pagine.md`](docs/mappa-pagine.md) | pagine, rotte e componenti |
 | [`docs/modello-dati-e-permessi.md`](docs/modello-dati-e-permessi.md) | ER, stati, permessi, notifiche |
 | [`docs/idee-progetto.md`](docs/idee-progetto.md) | idee approvate e decisioni |
+| [`docs/deploy.md`](docs/deploy.md) | pubblicazione online, aggiornamenti e backup |
+| [`docs/mini-pc.md`](docs/mini-pc.md) | passi da completare sul mini PC, da dare a Claude |
 | [`docs/wireframe/`](docs/wireframe/README.md) | wireframe esportati da Figma |
 | [`CONTRIBUTING.md`](CONTRIBUTING.md) · [`CLAUDE.md`](CLAUDE.md) | come lavoriamo in due, regole per Claude |
 
@@ -89,7 +113,7 @@ Ogni scelta è motivata in un ADR in [`docs/adr`](docs/adr):
 | Database | PostgreSQL 16 con Prisma; ID UUID, date `timestamptz` esposte in UTC ISO 8601 |
 | Autenticazione | JWT: access token 15 min in memoria, refresh token 7 giorni in cookie httpOnly, ruotato e salvato come hash; password con argon2 |
 | File e immagini | volume Docker `uploads`; nel DB solo il percorso relativo; allegati della chat scaricabili solo dai partecipanti |
-| Test | Vitest (unitari) e Playwright (E2E); CI su GitHub Actions (lint, build, test, E2E) |
+| Test | Vitest (unitari) e Playwright (E2E); CI su GitHub Actions (lint, build, test, E2E) e deploy automatico da `main` |
 
 ## Uso dell'intelligenza artificiale
 

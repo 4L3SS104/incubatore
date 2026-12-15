@@ -1,11 +1,16 @@
 import { INestApplication, ValidationPipe } from '@nestjs/common';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
+import cookieParser from 'cookie-parser';
 import { loadConfig } from './config/env.js';
 
-/** Configurazione comune ad avvio e test: prefisso /api, validazione DTO, CORS, OpenAPI. */
+/** Configurazione comune ad avvio e test: prefisso /api, cookie, validazione DTO, CORS, OpenAPI. */
 export function setupApp(app: INestApplication) {
   const config = loadConfig();
   app.setGlobalPrefix('api');
+  app.use(cookieParser()); // legge l'header Cookie e lo mette in `req.cookies`
+  // Davanti al backend c'è nginx (un "hop"), online anche un tunnel: l'IP vero del client arriva in
+  // X-Forwarded-For. Serve al limite dei tentativi di login, altrimenti tutti avrebbero l'IP del proxy.
+  app.getHttpAdapter().getInstance().set('trust proxy', config.trustProxyHops);
   app.enableCors({ origin: config.corsOrigin, credentials: true });
   app.useGlobalPipes(new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true, transform: true }));
 

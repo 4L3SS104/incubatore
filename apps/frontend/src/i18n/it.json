@@ -11,7 +11,18 @@
     "profile": "Profilo",
     "inbox": "Casella",
     "admin": "Area admin",
-    "logout": "Esci"
+    "logout": "Esci",
+    "main": "Navigazione principale",
+    "searchLabel": "Cerca in Esplora",
+    "searchPlaceholder": "Cerca progetti, ruoli, persone…",
+    "new": "Nuovo",
+    "adminShort": "Admin",
+    "myProfile": "Il mio profilo",
+    "editProfile": "Modifica profilo",
+    "myRequests": "Le mie richieste",
+    "account": "Menu dell'account di {name}",
+    "unread": "non lette",
+    "unreadCount": "{count} non lette"
   },
   "auth": {
     "login": "Accedi",
@@ -23,7 +34,7 @@
       "email": "Email",
       "emailHint": "Usa l'email della scuola",
       "password": "Password",
-      "passwordHint": "Almeno 8 caratteri, con almeno una lettera, un numero e un carattere speciale (es. ! ? # {'@'})",
+      "passwordHint": "Almeno 8 caratteri, con una maiuscola, un numero e un carattere speciale (es. ! ? # {'@'})",
       "confirmPassword": "Conferma password",
       "studyPath": "Percorso di studio (facoltativo)",
       "studyPathPlaceholder": "Scegli il percorso",
@@ -62,7 +73,7 @@
     "validation": {
       "required": "Campo obbligatorio",
       "email": "Inserisci un'email valida",
-      "passwordRule": "Almeno 8 caratteri, con almeno una lettera, un numero e un carattere speciale (es. ! ? # {'@'})",
+      "passwordRule": "Almeno 8 caratteri, con una maiuscola, un numero e un carattere speciale (es. ! ? # {'@'})",
       "passwordMismatch": "Le due password non coincidono"
     },
     "errors": {
@@ -70,15 +81,1131 @@
       "EMAIL_ALREADY_REGISTERED": "Esiste già un account con questa email. Prova ad accedere.",
       "STUDY_PATH_NOT_FOUND": "Il percorso scelto non è più disponibile. Scegline un altro.",
       "generic": "Qualcosa non ha funzionato. Riprova tra poco.",
-      "invalidData": "Controlla i dati inseriti e riprova."
-    }
+      "invalidData": "Controlla i dati inseriti e riprova.",
+      "INVALID_CREDENTIALS": "Email o password non corrette.",
+      "TOO_MANY_ATTEMPTS": "Troppi tentativi. Aspetta un minuto e riprova.",
+      "ACCOUNT_PENDING": "Il tuo account aspetta l'approvazione della segreteria. Potrai accedere appena verrà approvato.",
+      "ACCOUNT_REJECTED": "La richiesta di account è stata rifiutata dalla segreteria.",
+      "ACCOUNT_SUSPENDED": "Il tuo account è sospeso.",
+      "EMAIL_NOT_VERIFIED": "Non hai ancora verificato l'email. Apri il link che ti abbiamo mandato, oppure chiedine uno nuovo.",
+      "CURRENT_PASSWORD_WRONG": "La password attuale non è corretta.",
+      "PASSWORD_TOO_WEAK": "La password deve avere almeno 8 caratteri, con una maiuscola, un numero e un carattere speciale.",
+      "PASSWORD_TOO_LONG": "La password può avere al massimo 128 caratteri.",
+      "NETWORK_ERROR": "Il server non risponde. Controlla la connessione e riprova."
+    },
+    "loginPage": {
+      "title": "Accedi a Nido",
+      "intro": "Entra con l'email della scuola.",
+      "submit": "Accedi",
+      "submitting": "Accesso in corso…",
+      "forgot": "Password dimenticata?",
+      "noAccount": "Non hai un account?",
+      "goToRegister": "Registrati",
+      "reason": "Motivo: {reason}",
+      "resendVerification": "Rimanda l'email di verifica"
+    },
+    "forgot": {
+      "title": "Password dimenticata",
+      "intro": "Scrivi l'email del tuo account: ti mandiamo un link per sceglierne una nuova.",
+      "submit": "Mandami il link",
+      "submitting": "Invio in corso…",
+      "sent": "Se l'email appartiene a un account attivo, ti abbiamo mandato un link per reimpostare la password. Il link vale 1 ora.",
+      "sentHint": "Non trovi l'email? Guarda anche nella posta indesiderata.",
+      "backToLogin": "Torna all'accesso"
+    },
+    "reset": {
+      "title": "Reimposta la password",
+      "intro": "Scegli una nuova password per il tuo account.",
+      "newPassword": "Nuova password",
+      "confirmPassword": "Conferma la nuova password",
+      "submit": "Salva la nuova password",
+      "submitting": "Salvataggio in corso…",
+      "successTitle": "Password cambiata",
+      "success": "La password è stata cambiata e tutte le sessioni aperte sono state chiuse. Ora puoi accedere con la nuova password.",
+      "missingToken": "Il link non è completo. Apri di nuovo il link dell'email, oppure chiedine uno nuovo.",
+      "TOKEN_INVALID": "Il link per reimpostare la password non è valido. Chiedine uno nuovo.",
+      "TOKEN_USED": "Questo link è già stato usato. Se serve, chiedine uno nuovo.",
+      "TOKEN_EXPIRED": "Il link è scaduto (vale 1 ora). Chiedine uno nuovo.",
+      "requestNew": "Chiedi un nuovo link",
+      "goToLogin": "Vai all'accesso"
+    },
+    "changePassword": {
+      "title": "Cambia password",
+      "intro": "Dopo il cambio le sessioni aperte sugli altri dispositivi verranno chiuse.",
+      "current": "Password attuale",
+      "new": "Nuova password",
+      "confirm": "Conferma la nuova password",
+      "submit": "Cambia password",
+      "submitting": "Salvataggio in corso…",
+      "success": "Password cambiata. Le sessioni sugli altri dispositivi sono state chiuse."
+    },
+    "restoring": "Caricamento della sessione…"
   },
   "home": {
-    "empty": "Il nido è ancora vuoto: crea il primo progetto"
+    "title": "Progetti",
+    "empty": "Ancora nessun progetto",
+    "createFirst": "Crea il primo",
+    "loading": "Caricamento dei progetti",
+    "loadedMore": "Caricati altri {count} progetti",
+    "loadFailed": "Non riesco a caricare i progetti.",
+    "retry": "Riprova",
+    "end": "Hai visto tutti i progetti",
+    "myStatus": "Il tuo stato",
+    "sidebar": {
+      "label": "Per te",
+      "updateAvailability": "Aggiorna disponibilità",
+      "peopleTitle": "Persone che potrebbero servirti",
+      "peopleHint": "Hanno le competenze richieste dai tuoi progetti aperti",
+      "profile": "Profilo",
+      "profileOf": "Profilo di {name}",
+      "skillsTitle": "Competenze più cercate",
+      "skillCount": "{skill} · {count}"
+    }
+  },
+  "explore": {
+    "title": "Esplora",
+    "searchLabel": "Cerca",
+    "searchPlaceholder": "Cerca per nome o competenza",
+    "tabs": {
+      "projects": "Progetti",
+      "roles": "Ruoli aperti",
+      "people": "Persone"
+    },
+    "filters": {
+      "title": "Filtri",
+      "open": "Filtri",
+      "openWithCount": "Filtri ({count})",
+      "skills": "Competenze",
+      "skillsPlaceholder": "Tutte le competenze",
+      "skillsHint": "Mostra solo chi le ha tutte.",
+      "minLevel": "Livello minimo",
+      "minLevelHint": "Vale per ognuna delle competenze scelte.",
+      "availability": "Disponibilità",
+      "anyAvailability": "Qualsiasi",
+      "studyPath": "Percorso di studio",
+      "anyStudyPath": "Tutti i percorsi",
+      "onlyTeachers": "Solo docenti",
+      "reset": "Azzera filtri",
+      "showResults": "Mostra i risultati",
+      "catalogFailed": "Non è stato possibile caricare competenze e percorsi.",
+      "openFilters": "Tutti i filtri",
+      "withValue": "{label}: {value}",
+      "skillsCount": "Competenze ({count})",
+      "onlyOpenRoles": "Con ruoli aperti",
+      "fitsMe": "Adatti a me",
+      "fitsMeHint": "Le tue competenze soddisfano tutti i livelli minimi del ruolo.",
+      "available": "Disponibili",
+      "area": "Area",
+      "anyArea": "Tutte le aree",
+      "status": "Stato",
+      "notConcluded": "Non conclusi",
+      "myLevel": "Il mio livello",
+      "myLevelHint": "Mostra i ruoli che chiedono al massimo questo livello.",
+      "level": "Livello",
+      "anyLevel": "Qualsiasi livello",
+      "skillsSearch": "Cerca una competenza"
+    },
+    "people": {
+      "results": "Nessuna persona trovata | 1 persona trovata | {count} persone trovate",
+      "empty": "Nessuna persona corrisponde a questa ricerca.",
+      "emptyHint": "Prova a togliere qualche filtro.",
+      "loading": "Ricerca delle persone in corso",
+      "loadFailed": "Non è stato possibile cercare le persone.",
+      "retry": "Riprova",
+      "skill": "{skill} · {level}",
+      "proven": "dimostrata",
+      "proofs": "Prove di {name}",
+      "pages": "Pagine dei risultati",
+      "skills": "Competenze",
+      "proofsCount": "nessuna prova | 1 prova | {count} prove"
+    },
+    "projects": {
+      "results": "Nessun progetto | 1 progetto · più recenti | {count} progetti · più recenti",
+      "openRoles": "nessun ruolo aperto | 1 ruolo aperto | {count} ruoli aperti",
+      "empty": "Nessun progetto corrisponde a questa ricerca.",
+      "loadFailed": "Non è stato possibile cercare i progetti."
+    },
+    "roles": {
+      "results": "Nessun ruolo aperto | 1 ruolo aperto | {count} ruoli aperti",
+      "skills": "Competenze richieste",
+      "skillMin": "{skill} · min. {level}",
+      "skillAny": "{skill} · qualsiasi livello",
+      "seatsFree": "{free} di {total} posti liberi",
+      "applied": "Candidatura inviata",
+      "appliedNotice": "Candidatura inviata per {role}.",
+      "empty": "Nessun ruolo aperto corrisponde a questa ricerca.",
+      "loadFailed": "Non è stato possibile cercare i ruoli."
+    },
+    "retry": "Riprova",
+    "loading": "Ricerca in corso",
+    "pages": "Pagine dei risultati",
+    "emptyHint": "Prova a togliere qualche filtro."
   },
   "common": {
     "todo": "Pagina in costruzione: {page}",
     "notFound": "Pagina non trovata",
     "backHome": "Torna alla home"
+  },
+  "catalog": {
+    "propose": {
+      "open": "Non la trovi? Proponila",
+      "title": "Proponi una competenza",
+      "intro": "Se una competenza non è nel catalogo puoi proporla: la segreteria la controlla e, se va bene, la aggiunge. Ti arriverà una notifica.",
+      "name": "Nome della competenza",
+      "area": "Area",
+      "areaPlaceholder": "Scegli l'area",
+      "submit": "Invia proposta",
+      "cancel": "Annulla",
+      "sent": "Proposta inviata: ti avviseremo quando la segreteria avrà deciso."
+    },
+    "errors": {
+      "NAME_ALREADY_EXISTS": "Esiste già una voce con questo nome.",
+      "SKILL_AREA_NOT_AVAILABLE": "L'area scelta non esiste più o è disattivata.",
+      "SKILL_ALREADY_EXISTS": "Questa competenza è già nel catalogo: cercala e sceglila.",
+      "SKILL_ALREADY_PROPOSED": "Questa competenza è già stata proposta ed è in attesa della segreteria.",
+      "SKILL_NOT_PENDING": "Questa proposta è già stata gestita. Ricarica la pagina.",
+      "SKILL_NOT_APPROVED": "Una competenza proposta si approva o si rifiuta dalla scheda Proposte.",
+      "SKILL_NOT_FOUND": "Competenza non trovata. Ricarica la pagina.",
+      "STUDY_PATH_NOT_FOUND": "Percorso non trovato. Ricarica la pagina.",
+      "SKILL_AREA_NOT_FOUND": "Area non trovata. Ricarica la pagina.",
+      "forbidden": "Non hai i permessi per questa operazione.",
+      "generic": "Operazione non riuscita. Riprova tra poco.",
+      "required": "Campo obbligatorio",
+      "loadFailed": "Non riesco a caricare i dati. Riprova tra poco."
+    }
+  },
+  "admin": {
+    "catalogs": {
+      "title": "Cataloghi",
+      "intro": "Le voci non si cancellano: si disattivano. Una voce disattivata non si può più scegliere, ma resta nei profili e nei progetti che la usano già.",
+      "tabs": {
+        "studyPaths": "Percorsi di studio",
+        "areas": "Aree",
+        "skills": "Competenze",
+        "proposals": "Proposte"
+      },
+      "proposalsBadge": "{count} in attesa",
+      "columns": {
+        "name": "Nome",
+        "area": "Area",
+        "status": "Stato",
+        "active": "Stato",
+        "proposedBy": "Proposta da",
+        "date": "Data",
+        "actions": "Azioni"
+      },
+      "status": {
+        "PROPOSTA": "Proposta",
+        "APPROVATA": "Approvata",
+        "RIFIUTATA": "Rifiutata"
+      },
+      "activeOn": "Attiva",
+      "activeOff": "Disattivata",
+      "toggleActive": "Attiva o disattiva {name}",
+      "add": {
+        "study-paths": "Nuovo percorso di studio",
+        "skill-areas": "Nuova area",
+        "skills": "Nuova competenza",
+        "submit": "Aggiungi"
+      },
+      "edit": "Modifica",
+      "editRow": "Modifica {name}",
+      "save": "Salva",
+      "cancel": "Annulla",
+      "filters": {
+        "area": "Filtra per area",
+        "allAreas": "Tutte le aree",
+        "status": "Filtra per stato",
+        "allStatuses": "Tutti gli stati",
+        "search": "Cerca per nome"
+      },
+      "empty": "Nessuna voce.",
+      "noProposals": "Nessuna proposta in attesa.",
+      "approve": "Approva",
+      "reject": "Rifiuta",
+      "approveTitle": "Approva la competenza proposta",
+      "approveHint": "Puoi correggere il nome o cambiare l'area prima di approvarla.",
+      "rejectTitle": "Rifiuta la competenza proposta",
+      "rejectReason": "Motivo (facoltativo, lo vedrà chi l'ha proposta)",
+      "proposedBy": "{name}, il {date}",
+      "done": {
+        "created": "Voce aggiunta: {name}.",
+        "updated": "Voce aggiornata: {name}.",
+        "activated": "Voce riattivata: {name}.",
+        "deactivated": "Voce disattivata: {name}.",
+        "approved": "Competenza approvata e aggiunta al catalogo: {name}.",
+        "rejected": "Proposta rifiutata: {name}."
+      }
+    },
+    "menu": {
+      "label": "Menu dell'area admin",
+      "dashboard": "Dashboard",
+      "approvals": "Utenti da approvare",
+      "users": "Utenti",
+      "domains": "Domini email",
+      "catalogs": "Cataloghi",
+      "reports": "Segnalazioni",
+      "log": "Log admin",
+      "pending": "{count} in attesa"
+    },
+    "dashboard": {
+      "title": "Area admin",
+      "cards": {
+        "pendingUsers": "Utenti da approvare",
+        "openReports": "Segnalazioni aperte",
+        "pendingSkills": "Competenze proposte"
+      },
+      "links": {
+        "pendingUsers": "Vai alle approvazioni",
+        "openReports": "Vai alle segnalazioni",
+        "pendingSkills": "Vai alle proposte"
+      },
+      "recentLog": "Ultime azioni",
+      "noLog": "Nessuna azione registrata.",
+      "allLog": "Vedi tutto il log"
+    },
+    "log": {
+      "columns": {
+        "date": "Data",
+        "admin": "Admin",
+        "action": "Azione",
+        "target": "Su",
+        "reason": "Motivo"
+      },
+      "actions": {
+        "ACCOUNT_APPROVATO": "Account approvato",
+        "ACCOUNT_RIFIUTATO": "Account rifiutato",
+        "RUOLO_CAMBIATO": "Ruolo cambiato",
+        "ACCOUNT_SOSPESO": "Account sospeso",
+        "ACCOUNT_RIATTIVATO": "Account riattivato",
+        "DOMINIO_MODIFICATO": "Dominio modificato",
+        "CATALOGO_MODIFICATO": "Catalogo modificato",
+        "COMPETENZA_APPROVATA": "Competenza approvata",
+        "COMPETENZA_RIFIUTATA": "Competenza rifiutata",
+        "SEGNALAZIONE_GESTITA": "Segnalazione gestita",
+        "CONTENUTO_NASCOSTO": "Contenuto nascosto",
+        "CONTENUTO_RIPRISTINATO": "Contenuto ripristinato"
+      },
+      "title": "Log admin",
+      "filters": {
+        "admin": "Admin",
+        "action": "Azione",
+        "period": "Periodo",
+        "all": "Tutti",
+        "anyPeriod": "Sempre"
+      },
+      "count": "Nessuna azione | 1 azione | {count} azioni",
+      "empty": "Nessuna azione con questi filtri.",
+      "changes": {
+        "AGGIUNTO": "aggiunto",
+        "ATTIVATO": "attivato",
+        "DISATTIVATO": "disattivato"
+      }
+    },
+    "approvals": {
+      "title": "Utenti da approvare",
+      "intro": "Approva gli account di chi ha verificato l'email. L'utente riceve l'esito per email.",
+      "verifiedTitle": "Email verificata",
+      "unverifiedTitle": "Email non ancora verificata",
+      "unverifiedHint": "Questi account non si possono approvare finché l'utente non verifica l'email: si possono solo rifiutare.",
+      "noneVerified": "Nessun account da approvare.",
+      "noneUnverified": "Nessun account in attesa di verifica.",
+      "approveSelected": "Approva selezionati ({count})",
+      "approve": "Approva",
+      "reject": "Rifiuta",
+      "rejectTitle": "Rifiuta account",
+      "rejectDescription": "L'account di {name} verrà rifiutato. Il motivo, se lo scrivi, arriva all'utente per email e al login.",
+      "columns": {
+        "name": "Nome",
+        "email": "Email",
+        "domain": "Dominio",
+        "studyPath": "Percorso",
+        "registeredAt": "Registrato il",
+        "actions": "Azioni"
+      },
+      "done": {
+        "approved": "Account di {name} approvato.",
+        "rejected": "Account di {name} rifiutato.",
+        "bulkApproved": "Account approvati: {count}.",
+        "bulkSkipped": "{count} account non approvati: lo stato era cambiato. La lista è stata aggiornata."
+      }
+    },
+    "errors": {
+      "loadFailed": "Non riesco a caricare i dati. Ricarica la pagina.",
+      "generic": "Qualcosa non ha funzionato. Riprova tra poco.",
+      "USER_NOT_FOUND": "Utente non trovato.",
+      "USER_NOT_PENDING": "L'account non è più in attesa: forse un altro admin l'ha già gestito.",
+      "EMAIL_NOT_VERIFIED": "L'utente non ha ancora verificato l'email.",
+      "NETWORK_ERROR": "Il server non risponde. Controlla la connessione e riprova.",
+      "CANNOT_TARGET_SELF": "Non puoi cambiare il ruolo o sospendere il tuo account.",
+      "LAST_ADMIN": "Deve restare almeno un admin attivo.",
+      "USER_NOT_ACTIVE": "Si può sospendere solo un account attivo.",
+      "USER_NOT_SUSPENDED": "L'account non è sospeso: forse un altro admin l'ha già riattivato.",
+      "FORBIDDEN": "Non hai più i permessi da admin.",
+      "DOMAIN_INVALID": "Scrivi un dominio valido, per esempio studenti.itsincom.it.",
+      "DOMAIN_EXISTS": "Il dominio è già nella lista.",
+      "DOMAIN_NOT_FOUND": "Dominio non trovato."
+    },
+    "users": {
+      "title": "Gestione utenti",
+      "filters": {
+        "q": "Cerca",
+        "qPlaceholder": "Nome, cognome o email",
+        "role": "Ruolo",
+        "status": "Stato",
+        "all": "Tutti"
+      },
+      "roles": {
+        "STUDENTE": "Studente",
+        "DOCENTE": "Docente",
+        "ADMIN": "Admin"
+      },
+      "statuses": {
+        "IN_ATTESA": "In attesa",
+        "ATTIVO": "Attivo",
+        "SOSPESO": "Sospeso",
+        "RIFIUTATO": "Rifiutato"
+      },
+      "columns": {
+        "user": "Utente",
+        "role": "Ruolo",
+        "status": "Stato",
+        "createdAt": "Registrato il",
+        "actions": "Azioni"
+      },
+      "count": "Nessun utente trovato | 1 utente trovato | {count} utenti trovati",
+      "empty": "Nessun utente con questi filtri.",
+      "you": "(tu)",
+      "actions": {
+        "role": "Cambia ruolo",
+        "roleFor": "Cambia ruolo di {name}",
+        "suspend": "Sospendi",
+        "suspendFor": "Sospendi {name}",
+        "reactivate": "Riattiva",
+        "reactivateFor": "Riattiva {name}",
+        "profile": "Profilo",
+        "profileFor": "Apri il profilo di {name}"
+      },
+      "locked": {
+        "self": "È il tuo account: un altro admin può cambiarlo.",
+        "lastAdmin": "È l'unico admin attivo: prima nomina un altro admin."
+      },
+      "roleDialog": {
+        "title": "Cambia ruolo",
+        "text": "Nuovo ruolo per {name}.",
+        "label": "Ruolo",
+        "toAdmin": "Un admin gestisce la piattaforma e non partecipa ai progetti: le sue candidature e gli inviti ricevuti in attesa verranno annullati.",
+        "samePermissions": "Studente e Docente hanno gli stessi permessi: cambia solo il tag \"Docente\" sul profilo.",
+        "confirm": "Cambia ruolo"
+      },
+      "suspendDialog": {
+        "title": "Sospendi {name}",
+        "text": "L'account esce subito da tutti i dispositivi e non può più accedere: al login vede il motivo. Le sue candidature e gli inviti ricevuti in attesa vengono annullati. Potrai riattivarlo in qualsiasi momento.",
+        "confirm": "Sospendi account"
+      },
+      "done": {
+        "role": "{name} ora è {role}.",
+        "suspended": "Account di {name} sospeso.",
+        "reactivated": "Account di {name} riattivato."
+      }
+    },
+    "domains": {
+      "title": "Domini email",
+      "intro": "Solo chi ha un'email di questi domini può registrarsi. Un dominio disattivato blocca le nuove registrazioni: chi è già dentro resta.",
+      "add": {
+        "label": "Nuovo dominio",
+        "placeholder": "studenti.itsincom.it",
+        "hint": "Senza {'@'}, per esempio itsincom.it.",
+        "submit": "Aggiungi"
+      },
+      "columns": {
+        "domain": "Dominio",
+        "users": "Utenti",
+        "createdAt": "Aggiunto il",
+        "active": "Registrazione"
+      },
+      "active": "Attivo",
+      "inactive": "Disattivato",
+      "empty": "Nessun dominio: nessuno può registrarsi.",
+      "done": {
+        "added": "Dominio {domain} aggiunto.",
+        "activated": "Dominio {domain} attivato.",
+        "deactivated": "Dominio {domain} disattivato: nessuna nuova registrazione."
+      }
+    }
+  },
+  "reasonDialog": {
+    "labelRequired": "Motivazione",
+    "labelOptional": "Motivo (facoltativo)",
+    "required": "Scrivi la motivazione per continuare",
+    "cancel": "Annulla"
+  },
+  "availability": {
+    "DISPONIBILE": "Disponibile",
+    "POCO_DISPONIBILE": "Poco disponibile",
+    "NON_DISPONIBILE": "Non disponibile",
+    "DA_AGGIORNARE": "Disponibilità da aggiornare"
+  },
+  "userChip": {
+    "teacher": "Docente"
+  },
+  "projectStatus": {
+    "APERTO": "Aperto",
+    "IN_LAVORAZIONE": "In lavorazione",
+    "CONCLUSO": "Concluso"
+  },
+  "roleStatus": {
+    "APERTO": "Aperto",
+    "CHIUSO": "Chiuso"
+  },
+  "skillLevel": {
+    "ANY": "Qualsiasi livello",
+    "BASE": "Base",
+    "INTERMEDIO": "Intermedio",
+    "AVANZATO": "Avanzato"
+  },
+  "projects": {
+    "loading": "Caricamento del progetto",
+    "hidden": "Nascosto",
+    "matchesMe": "Adatto a te",
+    "seatsFree": "{free}/{total} liberi",
+    "card": {
+      "openRoles": "Ruoli aperti",
+      "apply": "Candidati",
+      "details": "Dettagli",
+      "detailsOf": "Dettagli di {title}",
+      "copyLink": "Copia link",
+      "copied": "Link copiato",
+      "copyPrompt": "Copia il link del progetto"
+    },
+    "form": {
+      "newTitle": "Nuovo progetto",
+      "editTitle": "Modifica progetto",
+      "image": "Immagine di copertina",
+      "addImage": "Aggiungi immagine di copertina",
+      "imageHint": "JPG, PNG o WebP, fino a 5 MB · facoltativa",
+      "imagePreview": "Anteprima della copertina",
+      "changeImage": "Cambia immagine",
+      "removeImage": "Togli immagine",
+      "imageNotUploaded": "Il progetto è stato creato, ma l'immagine non è stata caricata. Riprova da qui.",
+      "title": "Titolo",
+      "description": "Descrizione",
+      "roles": "Ruoli ricercati",
+      "rolesHint": "almeno 1",
+      "roleN": "Ruolo {n}",
+      "roleTitle": "Nome del ruolo",
+      "roleDescription": "Descrizione breve (facoltativa)",
+      "seats": "Posti",
+      "seatsHint": "Quante persone servono per questo ruolo",
+      "seatsTaken": "Già occupati: {n}. I posti non possono scendere sotto questo numero.",
+      "seatsMore": "Un posto in più",
+      "seatsLess": "Un posto in meno",
+      "skills": "Competenze richieste (livello minimo)",
+      "skillsPlaceholder": "Cerca una competenza",
+      "noSkills": "Nessuna competenza richiesta",
+      "minLevelOf": "Livello minimo di {skill}",
+      "removeSkill": "Togli",
+      "removeSkillOf": "Togli {skill}",
+      "addRole": "Aggiungi ruolo",
+      "removeRole": "Rimuovi ruolo",
+      "removeRoleOf": "Rimuovi il ruolo {n}",
+      "savedRoleHint": "Un ruolo già pubblicato non si rimuove: puoi chiuderlo dal dettaglio del progetto.",
+      "cancel": "Annulla",
+      "publish": "Pubblica progetto",
+      "save": "Salva modifiche",
+      "errors": {
+        "fixFields": "Controlla i campi segnati.",
+        "titleRequired": "Scrivi il titolo del progetto",
+        "descriptionRequired": "Scrivi una descrizione",
+        "rolesRequired": "Serve almeno un ruolo per pubblicare",
+        "tooManyRoles": "Al massimo 10 ruoli",
+        "roleTitleRequired": "Scrivi il nome del ruolo",
+        "seatsInvalid": "I posti vanno da 1 a 20",
+        "seatsBelowTaken": "Non puoi scendere sotto i posti già occupati",
+        "tooManySkills": "Al massimo 10 competenze per ruolo",
+        "tooLong": "Testo troppo lungo"
+      }
+    },
+    "detail": {
+      "createdOn": "creato il {date}",
+      "owner": "Proprietario",
+      "concludedBanner": "Progetto concluso il {date}: è in sola lettura.",
+      "hiddenBanner": "Questo progetto è stato nascosto dalla moderazione: lo vedi solo tu e l'amministrazione.",
+      "hiddenBannerAdmin": "Progetto nascosto dalla moderazione.",
+      "deletedBanner": "Progetto eliminato il {date}. Motivo: {reason}",
+      "notFound": "Questo progetto non esiste o non è più disponibile.",
+      "backHome": "Torna alla home",
+      "tabs": {
+        "overview": "Panoramica",
+        "team": "Team",
+        "log": "Storico"
+      },
+      "rolesTitle": "Ruoli ricercati",
+      "noRoles": "Nessun ruolo",
+      "seatsTaken": "{taken} su {total} posti occupati",
+      "anyLevel": "qualsiasi livello",
+      "noSkillsRequired": "Nessuna competenza richiesta",
+      "teamTitle": "Membri del team",
+      "logEmpty": "Ancora niente nello storico.",
+      "logReason": "Motivo: {reason}",
+      "manage": {
+        "title": "Gestisci il progetto",
+        "edit": "Modifica",
+        "changeStatus": "Cambia stato",
+        "toStatus": "Passa a «{status}»",
+        "manageRole": "Gestisci",
+        "manageRoleOf": "Gestisci il ruolo {role}",
+        "delete": "Elimina progetto",
+        "roles": "Gestisci ruoli e posti"
+      },
+      "conclude": {
+        "title": "Concludere il progetto?",
+        "text": "Un progetto concluso non si può riaprire né modificare. I ruoli si chiudono e candidature e inviti in attesa vengono annullati.",
+        "confirm": "Concludi",
+        "cancel": "Annulla"
+      },
+      "deleteDialog": {
+        "title": "Eliminare il progetto?",
+        "description": "I membri e chi ha richieste in attesa riceveranno una notifica con la motivazione.",
+        "confirm": "Elimina"
+      },
+      "roleDialog": {
+        "title": "Gestisci «{role}»",
+        "seats": "Posti",
+        "seatsHint": "Occupati: {taken}. Non puoi scendere sotto questo numero.",
+        "saveSeats": "Salva posti",
+        "close": "Chiudi il ruolo",
+        "closeHint": "Chiudendo il ruolo, candidature e inviti in attesa vengono annullati.",
+        "reopen": "Riapri il ruolo",
+        "done": "Fatto"
+      },
+      "statusChanged": "Stato cambiato in «{status}»",
+      "roleSaved": "Ruolo aggiornato",
+      "occupied": "{taken}/{total} occupati",
+      "minLevel": "min. {level}",
+      "applicationPending": "Candidatura inviata · in attesa",
+      "applyForRole": "Candidati per questo ruolo",
+      "sideLabel": "Riepilogo del progetto",
+      "seatsTitle": "Ruoli e posti",
+      "teamMore": "e altri {n}"
+    },
+    "log": {
+      "INGRESSO": "{target} è entrato nel team come «{role}»",
+      "INGRESSO_NO_ROLE": "{target} è entrato nel team",
+      "RIMOZIONE": "{actor} ha rimosso {target} dal team",
+      "USCITA": "{actor} è uscito dal progetto",
+      "PASSAGGIO_PROPRIETA": "{actor} ha passato la proprietà a {target}",
+      "CAMBIO_STATO": "{actor} ha cambiato lo stato da {from} a {to}",
+      "POSTI_MODIFICATI": "{actor} ha cambiato i posti di «{role}» da {oldSeats} a {newSeats}",
+      "ELIMINAZIONE": "{actor} ha eliminato il progetto"
+    },
+    "errors": {
+      "PROJECT_NOT_FOUND": "Progetto non trovato.",
+      "PROJECT_CONCLUDED": "Il progetto è concluso: non si può più modificare.",
+      "INVALID_STATUS_TRANSITION": "Questo cambio di stato non è permesso.",
+      "ROLE_NOT_FOUND": "Ruolo non trovato.",
+      "SEATS_BELOW_TAKEN": "I posti non possono scendere sotto quelli già occupati.",
+      "ROLE_ALREADY_CLOSED": "Il ruolo è già chiuso.",
+      "ROLE_ALREADY_OPEN": "Il ruolo è già aperto.",
+      "ROLE_FULL": "Il ruolo non ha posti liberi: aumenta prima i posti.",
+      "SKILL_NOT_AVAILABLE": "Una delle competenze scelte non è più nel catalogo.",
+      "TOO_MANY_ROLES": "Al massimo 10 ruoli per progetto.",
+      "ROLES_REQUIRED": "Serve almeno un ruolo per pubblicare.",
+      "FILE_TYPE_NOT_ALLOWED": "L'immagine deve essere JPG, PNG o WebP.",
+      "FILE_TOO_LARGE": "L'immagine supera i 5 MB.",
+      "IMAGE_REQUIRED": "Scegli un'immagine.",
+      "REASON_REQUIRED": "Scrivi la motivazione.",
+      "FORBIDDEN": "Non hai i permessi per questa azione.",
+      "NETWORK_ERROR": "Connessione assente: riprova.",
+      "generic": "Qualcosa non ha funzionato. Riprova."
+    }
+  },
+  "availabilityPurpose": {
+    "SCOLASTICI": "progetti scolastici",
+    "PERSONALI": "progetti personali",
+    "STARTUP": "startup"
+  },
+  "availabilityForm": {
+    "status": "Come sei messo con il tempo?",
+    "until": "Fino a quando?",
+    "untilModes": {
+      "none": "Senza scadenza",
+      "week": "1 settimana",
+      "month": "1 mese",
+      "date": "Scegli una data"
+    },
+    "date": "Data",
+    "hours": "Ore a settimana (facoltativo)",
+    "purposes": "Per cosa (facoltativo)",
+    "expiresHint": "Alla scadenza lo stato torna «da aggiornare».",
+    "untilShort": "fino al {date}",
+    "hoursShort": "{n} h a settimana",
+    "forShort": "per {list}",
+    "errors": {
+      "required": "Scegli uno stato",
+      "dateRequired": "Scegli la data"
+    }
+  },
+  "profile": {
+    "loading": "Caricamento del profilo",
+    "notFound": "Questa persona non esiste o il profilo non è disponibile.",
+    "hiddenForOthers": "Profilo non disponibile",
+    "hiddenForMe": "Il tuo profilo è stato nascosto dalla moderazione: gli altri vedono solo il tuo nome. Puoi ancora modificarlo.",
+    "hiddenForAdmin": "Profilo nascosto dalla moderazione.",
+    "teacher": "Docente",
+    "noBio": "Nessuna bio.",
+    "counts": {
+      "skills": "competenze",
+      "projects": "progetti",
+      "proposals": "proposte"
+    },
+    "edit": "Modifica profilo",
+    "tabs": {
+      "skills": "Competenze",
+      "projects": "Progetti",
+      "proposals": "Proposte"
+    },
+    "proven": "Dimostrata",
+    "proofsOf": "Prove di {skill}",
+    "noSkills": "Nessuna competenza nel profilo.",
+    "noProjects": "Nessun progetto.",
+    "noProposals": "Nessun progetto aperto proposto.",
+    "current": "Nel team",
+    "past": "Ex membro",
+    "owner": "Proprietario",
+    "openLink": "Apri il link",
+    "hiddenProof": "Nascosta",
+    "level": "Livello {level}",
+    "status": {
+      "title": "Il tuo stato",
+      "change": "Cambia",
+      "set": "Imposta"
+    },
+    "editPage": {
+      "title": "Modifica profilo",
+      "sections": {
+        "data": "Dati",
+        "skills": "Competenze",
+        "availability": "Disponibilità",
+        "account": "Account"
+      },
+      "firstName": "Nome",
+      "lastName": "Cognome",
+      "bio": "Bio",
+      "bioHint": "Due righe su di te: cosa ti piace fare, cosa cerchi.",
+      "studyPath": "Percorso di studio",
+      "noStudyPath": "Nessun percorso",
+      "avatar": "Foto profilo",
+      "avatarPreview": "La tua foto profilo",
+      "chooseAvatar": "Scegli una foto",
+      "removeAvatar": "Togli la foto",
+      "imageHint": "JPG, PNG o WebP, fino a 5 MB",
+      "saveData": "Salva dati",
+      "saveAvailability": "Salva disponibilità",
+      "saved": "Salvato",
+      "addSkill": "Aggiungi una competenza",
+      "addSkillPlaceholder": "Cerca nel catalogo",
+      "proposeLink": "Non trovi una competenza? Proponila",
+      "levelOf": "Livello di {skill}",
+      "removeSkill": "Togli",
+      "removeSkillOf": "Togli {skill} dal profilo",
+      "proofs": "Prove ({n}/3)",
+      "addProof": "Aggiungi prova",
+      "addProofTo": "Aggiungi una prova a {skill}",
+      "editProof": "Modifica",
+      "editProofOf": "Modifica la prova {title}",
+      "removeProof": "Elimina",
+      "removeProofOf": "Elimina la prova {title}",
+      "adminOnly": "L'account amministratore ha solo dati base e account.",
+      "redoOnboarding": "Rifai l'onboarding",
+      "redoOnboardingHint": "Ripercorri i passi iniziali per aggiungere percorso e competenze.",
+      "level": "Livello"
+    },
+    "proofDialog": {
+      "newTitle": "Nuova prova · {skill}",
+      "editTitle": "Modifica prova",
+      "title": "Titolo",
+      "url": "Link (facoltativo)",
+      "urlHint": "Deve iniziare con https:// o http://",
+      "image": "Immagine (facoltativa)",
+      "imagePreview": "Anteprima dell'immagine della prova",
+      "removeImage": "Togli immagine",
+      "save": "Salva",
+      "cancel": "Annulla"
+    },
+    "errors": {
+      "USER_NOT_FOUND": "Persona non trovata.",
+      "SKILL_NOT_AVAILABLE": "Questa competenza non è nel catalogo.",
+      "SKILL_NOT_IN_PROFILE": "Questa competenza non è nel tuo profilo.",
+      "STUDY_PATH_NOT_AVAILABLE": "Il percorso scelto non è più disponibile.",
+      "TOO_MANY_PROOFS": "Al massimo 3 prove per competenza.",
+      "PROOF_NOT_FOUND": "Prova non trovata.",
+      "PROOF_TITLE_REQUIRED": "Scrivi il titolo della prova.",
+      "URL_INVALID": "Il link deve iniziare con https:// o http://",
+      "NAME_REQUIRED": "Nome e cognome non possono essere vuoti.",
+      "UNTIL_IN_PAST": "La data deve essere nel futuro.",
+      "UNTIL_TOO_FAR": "Scegli una data entro un anno.",
+      "UNTIL_INVALID": "Data non valida.",
+      "HOURS_INVALID": "Le ore vanno da 1 a 40.",
+      "FILE_TYPE_NOT_ALLOWED": "L'immagine deve essere JPG, PNG o WebP.",
+      "FILE_TOO_LARGE": "L'immagine supera i 5 MB.",
+      "IMAGE_REQUIRED": "Scegli un'immagine.",
+      "FORBIDDEN": "Non hai i permessi per questa azione.",
+      "NETWORK_ERROR": "Connessione assente: riprova.",
+      "generic": "Qualcosa non ha funzionato. Riprova."
+    }
+  },
+  "onboarding": {
+    "title": "Benvenuto su Nido",
+    "intro": "Tre passi per far sapere agli altri cosa sai fare. Puoi saltarli e completarli dopo da Modifica profilo.",
+    "steps": {
+      "path": "Percorso",
+      "areas": "Aree",
+      "skills": "Competenze"
+    },
+    "pathQuestion": "Che percorso frequenti?",
+    "pathLabel": "Percorso di studio",
+    "areasQuestion": "In quali aree ti senti più forte?",
+    "areasHint": "Scegline una o più: ti suggeriamo le competenze di queste aree.",
+    "skillsQuestion": "Quali competenze hai, e a che livello?",
+    "skillsHint": "Scegli il livello per le competenze che hai; lascia vuote le altre.",
+    "noAreas": "Torna indietro e scegli almeno un'area per vedere le competenze.",
+    "levelFor": "Livello in {skill}",
+    "notChosen": "Non ce l'ho",
+    "availabilityToggle": "Imposta anche la disponibilità (facoltativo)",
+    "next": "Avanti",
+    "back": "Indietro",
+    "skip": "Salta",
+    "finish": "Fine",
+    "errors": {
+      "generic": "Non riesco a salvare. Riprova."
+    }
+  },
+  "requestStatus": {
+    "IN_ATTESA": "In attesa",
+    "ACCETTATA": "Accettata",
+    "RIFIUTATA": "Rifiutata",
+    "RITIRATA": "Ritirata",
+    "SCADUTA": "Scaduta",
+    "ANNULLATA": "Annullata"
+  },
+  "requests": {
+    "loading": "Caricamento",
+    "accept": "Accetta",
+    "reject": "Rifiuta",
+    "withdraw": "Ritira",
+    "cancel": "Annulla",
+    "close": "Chiudi",
+    "expiresIn": "Scade oggi | Scade domani | Scade tra {n} giorni",
+    "apply": {
+      "button": "Candidati",
+      "buttonFor": "Candidati come {role}",
+      "title": "Candidati come {role}",
+      "project": "Progetto: {project}",
+      "skills": "Competenze richieste",
+      "message": "Messaggio per il proprietario",
+      "messageHint": "Racconta perché sei la persona giusta e quanto tempo puoi dedicarci.",
+      "send": "Invia candidatura",
+      "sent": "Candidatura inviata. La trovi in «Le mie richieste».",
+      "alreadySent": "Candidatura inviata",
+      "withdrawFor": "Ritira la candidatura come {role}"
+    },
+    "respond": {
+      "message": "Messaggio (facoltativo)"
+    },
+    "received": {
+      "tab": "Candidature",
+      "title": "Candidature in attesa",
+      "none": "Nessuna candidatura in attesa.",
+      "sentInvitations": "Inviti inviati in attesa",
+      "noInvitations": "Nessun invito in attesa.",
+      "invitationLine": "{name} come {role} · scade il {date}",
+      "cardLabel": "Candidatura di {name} come {role}",
+      "skillsLabel": "Competenze richieste dal ruolo",
+      "noSkill": "non indicata",
+      "meets": "livello sufficiente",
+      "notMeets": "livello non sufficiente",
+      "acceptOf": "Accetta la candidatura di {name}",
+      "rejectOf": "Rifiuta la candidatura di {name}",
+      "acceptTitle": "Accetta {name} come {role}",
+      "rejectTitle": "Rifiuta la candidatura di {name} come {role}",
+      "accepted": "{name} è entrato nel team.",
+      "rejected": "Candidatura di {name} rifiutata."
+    },
+    "invite": {
+      "button": "Invita nel progetto",
+      "title": "Invita {name} nel progetto",
+      "project": "Progetto",
+      "role": "Ruolo",
+      "choose": "Scegli",
+      "chooseRole": "Scegli il ruolo.",
+      "roleOption": "{title} ({n} liberi)",
+      "alreadyInvitedOption": "{title} (già invitata)",
+      "alreadyMemberOption": "{title} (fa già parte del team)",
+      "message": "Messaggio (facoltativo)",
+      "send": "Invia invito",
+      "sent": "Invito inviato a {name}.",
+      "warnings": {
+        "NON_DISPONIBILE": "Questa persona ha segnato «non disponibile»: puoi invitarla lo stesso.",
+        "ALREADY_INVITED_TO_PROJECT": "Questa persona ha già un invito in attesa per un altro ruolo di questo progetto."
+      }
+    },
+    "mine": {
+      "title": "Le mie richieste",
+      "intro": "Quello che hai inviato. Le cose ricevute stanno in Casella.",
+      "filter": "Quali richieste mostrare",
+      "pending": "In attesa",
+      "all": "Tutte",
+      "applications": "Candidature",
+      "invitations": "Inviti inviati",
+      "noApplications": "Nessuna candidatura.",
+      "noInvitations": "Nessun invito.",
+      "sentOn": "inviata il {date}",
+      "response": "Risposta: {message}",
+      "asRole": "come {role} in «{project}»",
+      "withdrawn": "Richiesta ritirata.",
+      "withdrawApplication": "Ritira la candidatura come {role} in {project}",
+      "withdrawInvitation": "Ritira l'invito a {name}"
+    },
+    "inbox": {
+      "title": "Casella",
+      "notifications": "Notifiche",
+      "invitations": "Inviti",
+      "applications": "Candidature",
+      "myRequestsHint": "Candidature e inviti che hai inviato · {n} in attesa",
+      "noInvitations": "Nessun invito.",
+      "noApplications": "Nessuna candidatura in attesa sui tuoi progetti.",
+      "invitationLabel": "Invito come {role} in {project}",
+      "invitedAs": "Ti ha invitato come {role} in",
+      "acceptInvitation": "Accetta l'invito come {role} in «{project}»",
+      "rejectInvitation": "Rifiuta l'invito come {role} in «{project}»",
+      "invitationAccepted": "Sei entrato nel team di «{project}».",
+      "invitationRejected": "Invito rifiutato."
+    },
+    "errors": {
+      "MESSAGE_REQUIRED": "Scrivi un messaggio.",
+      "MESSAGE_TOO_LONG": "Il messaggio è troppo lungo.",
+      "ALREADY_APPLIED": "Hai già una candidatura in attesa per questo ruolo.",
+      "ALREADY_INVITED": "Questa persona ha già un invito in attesa per questo ruolo.",
+      "ALREADY_MEMBER": "La persona fa già parte del team.",
+      "ROLE_FULL": "I posti di questo ruolo sono tutti occupati.",
+      "ROLE_CLOSED": "Il ruolo è chiuso.",
+      "ROLE_NOT_FOUND": "Ruolo non trovato.",
+      "PROJECT_CONCLUDED": "Il progetto è concluso.",
+      "PROJECT_NOT_FOUND": "Progetto non trovato.",
+      "REQUEST_NOT_PENDING": "La richiesta non è più in attesa.",
+      "REQUEST_EXPIRED": "La richiesta è scaduta.",
+      "APPLICATION_NOT_FOUND": "Candidatura non trovata.",
+      "INVITATION_NOT_FOUND": "Invito non trovato.",
+      "USER_NOT_INVITABLE": "Questa persona non si può invitare.",
+      "USER_NOT_ACTIVE": "L'account di questa persona non è attivo.",
+      "FORBIDDEN": "Non hai i permessi per questa azione.",
+      "NETWORK_ERROR": "Connessione assente: riprova.",
+      "generic": "Qualcosa non ha funzionato. Riprova."
+    }
+  },
+  "notifications": {
+    "title": "Notifiche",
+    "bell": "Notifiche",
+    "bellUnread": "Notifiche, nessuna non letta | Notifiche, 1 non letta | Notifiche, {count} non lette",
+    "arrived": "Nessuna notifica nuova | Hai 1 notifica non letta | Hai {count} notifiche non lette",
+    "unread": "Non letta",
+    "readAll": "Segna tutte come lette",
+    "allRead": "Nessuna notifica da segnare. | 1 notifica segnata come letta. | {count} notifiche segnate come lette.",
+    "seeAll": "Vedi tutte",
+    "loadMore": "Carica altre",
+    "loading": "Caricamento delle notifiche",
+    "loadFailed": "Non riesco a caricare le notifiche. Riprova tra poco.",
+    "empty": "Nessuna notifica per ora.",
+    "emptyUnread": "Nessuna notifica da leggere.",
+    "filters": {
+      "label": "Quali notifiche mostrare",
+      "all": "Tutte",
+      "unread": "Non lette"
+    },
+    "causes": {
+      "ROLE_FULL": "il ruolo è al completo",
+      "ROLE_CLOSED": "il ruolo è stato chiuso",
+      "PROJECT_CONCLUDED": "il progetto è concluso",
+      "PROJECT_DELETED": "il progetto è stato eliminato"
+    },
+    "types": {
+      "CANDIDATURA_RICEVUTA": "Nuova candidatura di {actor} come {role} in «{project}».",
+      "CANDIDATURA_ACCETTATA": "La tua candidatura come {role} in «{project}» è stata accettata: fai parte del team!",
+      "CANDIDATURA_RIFIUTATA": "La tua candidatura come {role} in «{project}» non è stata accettata.",
+      "CANDIDATURA_SCADUTA": "La tua candidatura come {role} in «{project}» è scaduta senza risposta.",
+      "CANDIDATURA_ANNULLATA": "La tua candidatura come {role} in «{project}» è stata annullata: {cause}.",
+      "INVITO_RICEVUTO": "{actor} ti ha invitato come {role} in «{project}».",
+      "INVITO_ACCETTATO": "{actor} ha accettato il tuo invito come {role} in «{project}».",
+      "INVITO_RIFIUTATO": "{actor} ha rifiutato il tuo invito come {role} in «{project}».",
+      "INVITO_SCADUTO": "L'invito come {role} in «{project}» è scaduto senza risposta.",
+      "INVITO_ANNULLATO": "L'invito come {role} in «{project}» è stato annullato: {cause}.",
+      "MEMBRO_RIMOSSO": "Non fai più parte del team di «{project}».",
+      "MEMBRO_USCITO": "{actor} ha lasciato il team di «{project}».",
+      "PROPRIETA_PASSATA": "La proprietà di «{project}» è passata a {owner}.",
+      "PROPRIETA_PASSATA_ME": "Ora la proprietà di «{project}» è tua.",
+      "STATO_PROGETTO_CAMBIATO": "Il progetto «{project}» è passato a «{status}».",
+      "PROGETTO_ELIMINATO": "Il progetto «{project}» è stato eliminato.",
+      "ACCOUNT_APPROVATO": "Il tuo account è stato approvato. Ti diamo il benvenuto su Nido!",
+      "ACCOUNT_RIFIUTATO": "La tua richiesta di registrazione non è stata accettata.",
+      "COMPETENZA_APPROVATA": "La competenza «{skill}» che hai proposto è stata approvata.",
+      "COMPETENZA_APPROVATA_RENAMED": "La competenza «{proposed}» che hai proposto è stata approvata come «{skill}».",
+      "COMPETENZA_RIFIUTATA": "La competenza «{skill}» che hai proposto non è stata approvata."
+    }
+  },
+  "members": {
+    "title": "Team · {count}",
+    "noRole": "Senza ruolo",
+    "past": "Ex membri",
+    "leftOn": "uscito il {date}",
+    "actionsFor": "Azioni su {name}",
+    "remove": "Rimuovi dal team",
+    "removeTitle": "Rimuovi {name} dal team",
+    "removeDescription": "{name} esce dal team e il suo posto si libera. Riceverà una notifica con il motivo, che resta anche nello storico.",
+    "removeConfirm": "Rimuovi",
+    "removed": "{name} non fa più parte del team.",
+    "leave": "Esci dal progetto",
+    "leaveTitle": "Esci dal progetto",
+    "leaveDescription": "Lasci il team di «{project}» e il tuo posto si libera. Gli altri membri riceveranno una notifica con il motivo.",
+    "leaveConfirm": "Esci",
+    "left": "Sei uscito dal team di «{project}».",
+    "transfer": "Passa proprietà",
+    "transferTitle": "Passa la proprietà del progetto",
+    "transferDescription": "Il nuovo proprietario potrà gestire il progetto e il team. Tu resti nel team come membro e puoi uscire quando vuoi.",
+    "transferTo": "Nuovo proprietario",
+    "transferPlaceholder": "Scegli un membro del team",
+    "transferRequired": "Scegli a chi passare la proprietà.",
+    "transferConfirm": "Passa proprietà",
+    "transferred": "Ora il proprietario è {name}.",
+    "errors": {
+      "MEMBER_NOT_FOUND": "Questa persona non fa più parte del team.",
+      "CANNOT_REMOVE_OWNER": "Il proprietario non può uscire né essere rimosso: prima passa la proprietà.",
+      "ALREADY_OWNER": "Sei già il proprietario: scegli un altro membro.",
+      "PROJECT_CONCLUDED": "Il progetto è concluso: il team non si può più modificare.",
+      "PROJECT_NOT_FOUND": "Questo progetto non esiste più.",
+      "FORBIDDEN": "Solo il proprietario può farlo.",
+      "REASON_REQUIRED": "Scrivi la motivazione per continuare.",
+      "REASON_TOO_LONG": "La motivazione è troppo lunga (al massimo 500 caratteri).",
+      "generic": "Non è stato possibile completare l'operazione. Riprova."
+    }
+  },
+  "reports": {
+    "button": "Segnala",
+    "title": "Segnala {target}",
+    "targets": {
+      "PROGETTO": "progetto",
+      "PROFILO": "profilo",
+      "PROVA": "prova",
+      "MESSAGGIO": "messaggio"
+    },
+    "intro": "La segnalazione arriva all'amministrazione, che la esamina. Chi hai segnalato non vede chi l'ha fatto.",
+    "reasonLabel": "Motivo",
+    "reasons": {
+      "SPAM": "Spam o pubblicità",
+      "LINGUAGGIO_OFFENSIVO": "Linguaggio offensivo",
+      "CONTENUTO_INAPPROPRIATO": "Contenuto inappropriato",
+      "FALSO_O_INGANNEVOLE": "Falso o ingannevole",
+      "ALTRO": "Altro"
+    },
+    "reasonRequired": "Scegli un motivo.",
+    "detailsLabel": "Dettagli (facoltativi)",
+    "send": "Invia segnalazione",
+    "sent": "Segnalazione inviata",
+    "errors": {
+      "CANNOT_REPORT_OWN": "Non puoi segnalare un tuo contenuto.",
+      "ALREADY_REPORTED": "Hai già segnalato questo contenuto: la segnalazione è in esame.",
+      "TARGET_NOT_FOUND": "Questo contenuto non è più disponibile.",
+      "REPORT_NOT_FOUND": "Questa segnalazione non esiste più.",
+      "REPORT_ALREADY_HANDLED": "Le segnalazioni su questo contenuto sono già state gestite.",
+      "NOT_HIDDEN": "Il contenuto non è nascosto.",
+      "LAST_ADMIN": "Deve restare almeno un amministratore attivo.",
+      "USER_NOT_ACTIVE": "L'account dell'autore non è attivo.",
+      "CANNOT_TARGET_SELF": "Non puoi sospendere il tuo account.",
+      "FORBIDDEN": "Non hai i permessi per questa azione.",
+      "REASON_REQUIRED": "Scrivi la motivazione per continuare.",
+      "REASON_INVALID": "Scegli un motivo dalla lista.",
+      "DETAILS_TOO_LONG": "I dettagli sono troppo lunghi (al massimo 500 caratteri).",
+      "generic": "Non è stato possibile completare l'operazione. Riprova."
+    },
+    "admin": {
+      "title": "Segnalazioni",
+      "statusLabel": "Stato delle segnalazioni",
+      "typeLabel": "Tipo di contenuto",
+      "statuses": {
+        "APERTA": "Aperte",
+        "ARCHIVIATA": "Archiviate",
+        "CONTENUTO_NASCOSTO": "Contenuto nascosto",
+        "AUTORE_SOSPESO": "Autore sospeso"
+      },
+      "statusOne": {
+        "APERTA": "Aperta",
+        "ARCHIVIATA": "Archiviata",
+        "CONTENUTO_NASCOSTO": "Contenuto nascosto",
+        "AUTORE_SOSPESO": "Autore sospeso"
+      },
+      "allTypes": "Tutti i tipi",
+      "types": {
+        "PROGETTO": "Progetto",
+        "PROFILO": "Profilo",
+        "PROVA": "Prova",
+        "MESSAGGIO": "Messaggio"
+      },
+      "queueLabel": "Contenuti segnalati",
+      "detailLabel": "Dettaglio della segnalazione",
+      "empty": "Nessuna segnalazione.",
+      "count": "1 segnalazione | 1 segnalazione | {count} segnalazioni",
+      "hidden": "Nascosto",
+      "select": "Scegli un contenuto dalla lista per vedere le segnalazioni.",
+      "author": "Autore",
+      "authorStatus": "account {status}",
+      "accountStatus": {
+        "SOSPESO": "sospeso",
+        "IN_ATTESA": "in attesa",
+        "RIFIUTATO": "rifiutato",
+        "ATTIVO": "attivo"
+      },
+      "open": "Apri il contenuto",
+      "messagesNote": "Il messaggio segnalato e i 5 precedenti della stessa chat (mai la chat intera).",
+      "deletedMessage": "Messaggio eliminato dall'autore",
+      "reportedMessage": "Segnalato",
+      "attachments": "Allegati: {names}",
+      "reportsTitle": "Nessuna segnalazione ricevuta | 1 segnalazione ricevuta | {count} segnalazioni ricevute",
+      "reportedBy": "da {name} · {date}",
+      "actions": {
+        "archive": "Archivia",
+        "hide": "Nascondi contenuto",
+        "hideProfile": "Nascondi profilo",
+        "suspend": "Sospendi autore",
+        "restore": "Ripristina"
+      },
+      "dialogs": {
+        "archive": {
+          "title": "Archivia le segnalazioni",
+          "description": "Il contenuto resta visibile. Tutte le segnalazioni aperte su questo contenuto vengono chiuse.",
+          "confirm": "Archivia"
+        },
+        "hide": {
+          "title": "Nascondi {target}",
+          "description": "Il contenuto non sarà più visibile agli altri (per un profilo: solo il nome e \"Profilo non disponibile\"). Il motivo va nel log admin.",
+          "confirm": "Nascondi"
+        },
+        "suspend": {
+          "title": "Sospendi l'autore",
+          "description": "{name} non potrà più entrare e le sue sessioni si chiudono subito. Il motivo va nel log admin.",
+          "confirm": "Sospendi"
+        },
+        "restore": {
+          "title": "Ripristina {target}",
+          "description": "Il contenuto torna visibile a tutti. Il motivo va nel log admin.",
+          "confirm": "Ripristina"
+        }
+      },
+      "done": {
+        "archive": "Segnalazioni archiviate.",
+        "hide": "Contenuto nascosto.",
+        "suspend": "Autore sospeso.",
+        "restore": "Contenuto ripristinato."
+      }
+    }
   }
 }

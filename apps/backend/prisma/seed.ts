@@ -2,8 +2,9 @@
  * Seed: admin iniziale + dati demo. Idempotente (upsert), si può rilanciare.
  * Credenziali demo: vedi README (sezione "Account demo").
  */
-import { PrismaClient, SkillLevel, UserRole } from '@prisma/client';
+import { PrismaClient, UserRole } from '@prisma/client';
 import argon2 from 'argon2';
+import { seedDemo } from './seed-demo.js';
 
 const prisma = new PrismaClient();
 
@@ -58,60 +59,8 @@ async function main() {
 
   if (!WITH_DEMO) return;
 
-  // ─── Dati demo ───
-  const webDev = await prisma.studyPath.findUniqueOrThrow({ where: { name: 'Web Developer' } });
-  const skill = (name: string) => prisma.skill.findUniqueOrThrow({ where: { name } });
-
-  const giulia = await upsertUser('studente@studenti.itsincom.it', 'Giulia', 'Bianchi', 'STUDENTE', DEMO_PASSWORD);
-  const marco = await upsertUser('studente2@studenti.itsincom.it', 'Marco', 'Rossi', 'STUDENTE', DEMO_PASSWORD);
-  const docente = await upsertUser('docente@itsincom.it', 'Laura', 'Verdi', 'DOCENTE', DEMO_PASSWORD);
-  await prisma.user.updateMany({
-    where: { id: { in: [giulia.id, marco.id] } },
-    data: { studyPathId: webDev.id, availability: 'DISPONIBILE' },
-  });
-
-  const vue = await skill('Vue');
-  const nest = await skill('NestJS');
-  const figma = await skill('Figma');
-  const userSkills: [string, string, SkillLevel][] = [
-    [giulia.id, vue.id, 'AVANZATO'],
-    [giulia.id, figma.id, 'INTERMEDIO'],
-    [marco.id, nest.id, 'INTERMEDIO'],
-  ];
-  for (const [userId, skillId, level] of userSkills) {
-    await prisma.userSkill.upsert({
-      where: { userId_skillId: { userId, skillId } },
-      update: {},
-      create: { userId, skillId, level },
-    });
-  }
-
-  const existing = await prisma.project.findFirst({ where: { title: 'App aule studio' } });
-  if (!existing) {
-    await prisma.project.create({
-      data: {
-        title: 'App aule studio',
-        description: "Un'app per prenotare le aule studio della scuola e vedere quali sono libere.",
-        ownerId: giulia.id,
-        members: { create: { userId: giulia.id } },
-        roles: {
-          create: [
-            { title: 'Sviluppatore backend', seats: 1, skills: { create: { skillId: nest.id, minLevel: 'BASE' } } },
-            { title: 'Designer UI', seats: 1, skills: { create: { skillId: figma.id } } },
-          ],
-        },
-      },
-    });
-    await prisma.project.create({
-      data: {
-        title: 'Laboratorio di podcast',
-        description: 'Un podcast mensile sui progetti degli studenti ITS.',
-        ownerId: docente.id,
-        members: { create: { userId: docente.id } },
-        roles: { create: [{ title: 'Social media manager', seats: 2 }] },
-      },
-    });
-  }
+  // ─── Dati demo con foto (persone, progetti, ruoli, prove, richieste): vedi seed-demo.ts ───
+  await seedDemo(prisma, DEMO_PASSWORD);
   console.log('Dati demo caricati (password demo nel README).');
 }
 

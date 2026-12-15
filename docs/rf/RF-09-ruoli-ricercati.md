@@ -29,6 +29,14 @@ Il proprietario definisce i **ruoli** di cui ha bisogno, con le competenze richi
 - Unitario: posti sotto gli occupati → 400; ultimo posto occupato → ruolo `CHIUSO` e richieste `ANNULLATA`; uscita di un membro → ruolo `APERTO`.
 
 ## Fatto quando
-- [ ] Posti e stato del ruolo sempre coerenti (un solo punto che li calcola)
-- [ ] Cambio posti visibile nello storico del progetto
-- [ ] Badge "adatto a te" calcolato dal backend
+- [x] Posti e stato del ruolo sempre coerenti (un solo punto che li calcola)
+- [x] Cambio posti visibile nello storico del progetto
+- [x] Badge "adatto a te" calcolato dal backend
+
+## Scelte fatte nell'implementazione
+- **`RoleSeatsService.recalculate(tx, roleId, { reopenIfFree, actorId })`** è il punto unico. Va chiamato nella stessa transazione dopo ogni ingresso (RF-10/11, quando si accetta) e ogni uscita o rimozione (RF-12, con `reopenIfFree: true`). Esportato da `ProjectsModule` insieme a `ProjectAccess`.
+- **Riapertura automatica solo se il ruolo era chiuso perché pieno.** Se il proprietario l'ha chiuso a mano con posti liberi, aumentare i posti non lo riapre: si usa "Riapri".
+- **`RoleSeatsService.cancelPending`**: richieste in attesa → `ANNULLATA`, con `cause` nel payload (`ROLE_FULL`, `ROLE_CLOSED`, `PROJECT_CONCLUDED`, `PROJECT_DELETED`); una sola notifica per persona e ruolo.
+- **Storico**: aggiunta la colonna `project_logs.roleId` (migrazione `ruolo_nel_log_progetto`) per sapere di quale ruolo sono cambiati i posti. Serve anche a RF-12 per ingressi e uscite.
+- **"Adatto a te"**: tutte le competenze del ruolo al livello minimo o sopra (minimo vuoto = qualsiasi livello). Un ruolo senza competenze richieste non è "adatto" a nessuno in particolare; per membri e admin è sempre `false`.
+- **Un ruolo già pubblicato non si rimuove** dal form di modifica: si chiude dal dettaglio (finestra "Gestisci"). Nel form si rimuovono solo i ruoli nuovi.

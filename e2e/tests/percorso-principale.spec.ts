@@ -3,13 +3,13 @@ import { type APIRequestContext, expect, test } from '@playwright/test';
 /**
  * Percorso E2E obbligatorio:
  * registrazione → approvazione → crea progetto → candidatura → accettazione.
- * Usa l'admin e gli utenti del seed (vedi README). I passi sono scheletri:
- * togliete `test.fixme` man mano che le pagine esistono.
+ * Usa l'admin e gli utenti del seed (vedi README).
  */
 
 const ADMIN = { email: 'admin@itsincom.it', password: process.env.SEED_ADMIN_PASSWORD ?? 'Admin123!' };
 const OWNER = { email: 'docente@itsincom.it', password: process.env.SEED_DEMO_PASSWORD ?? 'Demo123!' };
-const stamp = Date.now();
+// Desktop e mobile girano in parallelo: l'indice del worker evita la stessa email nello stesso millisecondo.
+const stamp = `${Date.now()}${process.env.TEST_PARALLEL_INDEX ?? ''}`;
 const NEW_USER = {
   firstName: 'Test',
   lastName: `E2E${stamp}`,
@@ -41,7 +41,7 @@ test('1. un nuovo studente si registra con email del dominio ammesso e la verifi
   await expect(page.getByText('in attesa di approvazione')).toBeVisible();
 });
 
-test.fixme("2. l'admin approva l'account", async ({ page }) => {
+test("2. l'admin approva l'account", async ({ page }) => {
   await login(page, ADMIN);
   await page.goto('/admin/approvazioni');
   const row = page.getByRole('row', { name: new RegExp(NEW_USER.email) });
@@ -49,35 +49,48 @@ test.fixme("2. l'admin approva l'account", async ({ page }) => {
   await expect(row).toBeHidden();
 });
 
-test.fixme('3. un utente crea un progetto con un ruolo aperto', async ({ page }) => {
+test('3. un utente crea un progetto con un ruolo aperto', async ({ page }) => {
   await login(page, OWNER);
   await page.goto('/progetti/nuovo');
-  await page.getByLabel('Titolo').fill(PROJECT_TITLE);
-  await page.getByLabel('Descrizione').fill('Progetto creato dal test end-to-end.');
-  await page.getByRole('button', { name: 'Aggiungi ruolo' }).click();
+  await page.getByLabel('Titolo', { exact: true }).fill(PROJECT_TITLE);
+  await page.getByLabel('Descrizione', { exact: true }).fill('Progetto creato dal test end-to-end.');
+  // Il form parte già con un blocco ruolo.
   await page.getByLabel('Nome del ruolo').fill('Sviluppatore frontend');
-  await page.getByRole('button', { name: 'Pubblica' }).click();
-  await expect(page.getByRole('heading', { name: PROJECT_TITLE })).toBeVisible();
+  await page.getByRole('button', { name: 'Pubblica progetto' }).click();
+  await expect(page).toHaveURL(/\/progetti\/[0-9a-f-]{36}$/);
+  await expect(page.getByRole('heading', { level: 1, name: PROJECT_TITLE })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Sviluppatore frontend' })).toBeVisible();
+
+  // Il nuovo progetto è nel feed della Home (tra i più recenti).
+  await page.goto('/');
+  await expect(page.getByRole('article').getByRole('heading', { name: PROJECT_TITLE })).toBeVisible();
 });
 
-test.fixme('4. lo studente approvato si candida al ruolo', async ({ page }) => {
+test('4. lo studente approvato si candida al ruolo', async ({ page }) => {
+  // Al primo login si apre l'onboarding (RF-06): "Salta" porta alla Home.
   await login(page, NEW_USER);
-  await page.goto('/');
-  await page.getByRole('link', { name: PROJECT_TITLE }).click();
+  await expect(page).toHaveURL(/\/benvenuto/);
+  await page.getByRole('button', { name: 'Salta' }).click();
+  await expect(page).toHaveURL(/\/$/);
+  await page.getByRole('article').getByRole('link', { name: PROJECT_TITLE, exact: true }).click();
   await page.getByRole('button', { name: 'Candidati' }).click();
   await page.getByLabel('Messaggio').fill('Mi piacerebbe partecipare!');
   await page.getByRole('button', { name: 'Invia candidatura' }).click();
-  await expect(page.getByText('Candidatura inviata')).toBeVisible();
+  await expect(page.getByText('Candidatura inviata · in attesa', { exact: true })).toBeVisible();
 });
 
-test.fixme('5. il proprietario accetta e lo studente entra nel team', async ({ page }) => {
+test('5. il proprietario accetta e lo studente entra nel team', async ({ page }) => {
   await login(page, OWNER);
   await page.goto('/casella?scheda=candidature');
   const item = page.getByRole('listitem').filter({ hasText: NEW_USER.lastName });
   await item.getByRole('button', { name: 'Accetta' }).click();
-  await page.getByRole('link', { name: PROJECT_TITLE }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Accetta', exact: true }).click();
+  await expect(page.getByText(`${NEW_USER.firstName} ${NEW_USER.lastName} è entrato nel team.`)).toBeVisible();
+
+  await page.goto('/');
+  await page.getByRole('article').getByRole('link', { name: PROJECT_TITLE, exact: true }).click();
   await page.getByRole('tab', { name: 'Team' }).click();
-  await expect(page.getByText(`${NEW_USER.firstName} ${NEW_USER.lastName}`)).toBeVisible();
+  await expect(page.getByRole('tabpanel').getByText(`${NEW_USER.firstName} ${NEW_USER.lastName}`)).toBeVisible();
 });
 
 async function login(page: import('@playwright/test').Page, user: { email: string; password: string }) {
