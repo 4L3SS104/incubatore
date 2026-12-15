@@ -38,8 +38,8 @@ Solo ospiti (`meta.guest`). Un utente loggato viene mandato alla home.
 - E2E: passo 1 di `e2e/tests/percorso-principale.spec.ts` (togliere `test.fixme`).
 
 ## Fatto quando
-- [ ] Registrazione rifiutata per dominio non ammesso, con messaggio chiaro
-- [ ] Email di verifica visibile su Mailpit e link funzionante
-- [ ] L'account resta `IN_ATTESA` e non può fare login finché l'admin non approva
-- [ ] Rotte documentate in Swagger (`/api/docs`)
-- [ ] Testi solo in `it.json`, form accessibile (label, errori letti dal lettore di schermo)
+- [x] Registrazione rifiutata per dominio non ammesso, con messaggio chiaro
+- [x] Email di verifica visibile su Mailpit e link funzionante
+- [x] L'account resta `IN_ATTESA` e non può fare login finché l'admin non approva
+- [x] Rotte documentate in Swagger (`/api/docs`)
+- [x] Testi solo in `it.json`, form accessibile (label, errori letti dal lettore di schermo)

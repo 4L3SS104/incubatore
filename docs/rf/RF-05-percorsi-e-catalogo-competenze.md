@@ -31,6 +31,6 @@ L'admin gestisce i **percorsi di studio**, le **aree** e le **competenze** del c
 - Unitario: competenza disattivata non compare nella ricerca; approvazione con cambio nome; doppione rifiutato.
 
 ## Fatto quando
-- [ ] Nessun endpoint cancella righe dei cataloghi
-- [ ] Proposta → approvazione → compare nel catalogo e chi l'ha proposta riceve la notifica
-- [ ] Contatore "Competenze proposte" in dashboard e nel menu admin
+- [x] Nessun endpoint cancella righe dei cataloghi
+- [x] Proposta → approvazione → compare nel catalogo e chi l'ha proposta riceve la notifica
+- [x] Contatore "Competenze proposte" in dashboard e nel menu admin
