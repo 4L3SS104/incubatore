@@ -574,9 +574,45 @@ Backend ricostruito (`docker compose up -d --build backend`: all'avvio applica a
 
 I casi particolari (prova, nascosto, sospeso, data scaduta) li ha preparati lo script nel DB locale e poi li ha tolti: DB controllato dopo, è com'era.
 
+### Giro 4 · Filtri nel link (`pages/explore/explore-query.ts`)
+
+Commit: `5e513fe` (test rosso), `c5209d9` (codice), `5dfa79e` (fix del typecheck).
+
+- `readExploreQuery` (link → stato) e `toExploreQuery` (stato → link). Chiavi **in italiano** perché si vedono nella barra degli indirizzi.
+- Un valore sbagliato in un link modificato a mano si **ignora** (non manda 400 al backend). Stessi limiti del backend (100 caratteri, 10 competenze).
+- Test di **andata e ritorno**: scrivere lo stato nel link e rileggerlo dà lo stesso stato = "ricarica = stessi filtri".
+- **Errore mio**: avevo concatenato i comandi con `;` e il commit verde è partito con il typecheck rosso (`LocationQueryRaw` ammette `undefined`, `LocationQuery` no). Corretto con un commit `fix` nuovo (`toExploreQuery` restituisce `Record<string, string>`). Da allora solo `&&`: un errore ferma il commit.
+
+### Giro 5 · Client API (`api/search.ts`)
+
+Commit: `050f016` (test rosso), `dfde5c0` (codice).
+
+- `peopleSearchQuery(q, filters)` con `URLSearchParams`: `append` per le competenze (con `set` resterebbe solo l'ultima), niente valori vuoti.
+- **Due livelli di nomi**: nel link in italiano (`competenze`, `livello`), verso l'API in inglese (`skillIds`, `minLevel`). `PeopleFilters` fa da ponte.
+- Nel test `vi.mock('./client')`: nessuna richiesta vera.
+
+### Giro 6 · Stato della scheda (`pages/explore/people-search.ts`)
+
+Commit: `caa7d30` (test rosso), `6a4d4d6` (codice).
+
+- `usePeopleSearch(fetchPage)`: risultati, totale, caricamento, errore. Riceve `fetchPage` come parametro (come `useFeed` di Russo): nei test una funzione finta.
+- **Race condition**: ogni ricerca prende un numero; se quando arriva la risposta il numero non è l'ultimo, la risposta (o l'errore) si scarta. Nei test `deferred()` simula una rete lenta senza timer.
+- `changeFilters`: cambiare un filtro riporta a pagina 1.
+
+### Giro 7 · Pagina `ExplorePage.vue`
+
+Commit: `a4f42ef`.
+
+- Il **link è l'unica fonte dello stato**: `state = readExploreQuery(route.query)`; ogni azione scrive un link nuovo; quando il link cambia parte la ricerca.
+- `router.push` per filtri, scheda e pagina (il tasto indietro torna al passo prima); `router.replace` per il testo, 300 ms dopo l'ultimo tasto.
+- Filtri in colonna su desktop, in un `Drawer` dal basso su mobile. Il `Drawer` in basso di PrimeVue è alto 10rem: gli ho dato `height: auto; max-height: 85vh`.
+- **Prova nel browser** con il Playwright del repo e **Edge** (`channel: 'msedge'`, così non serve scaricare Chromium), desktop e Pixel 7: 16 controlli OK (link, testo che resta cambiando scheda, indietro, ricarica, filtri, azzera, tastiera, pannello su mobile). In console solo il 401 di `/api/auth/refresh` all'apertura di `/accedi` senza sessione: è previsto (RF-04).
+
 ---
 
 ## Punti aperti
+
+- [ ] **Licenza PrimeVue 5**: in tutta l'app compare in basso a destra il banner rosso "Invalid PrimeUI License" (in console `[PrimeUI] PrimeUI license is not configured.`). PrimeVue 5.0.6 verifica una licenza all'avvio. Su mobile copre i bottoni in basso a destra e alla demo si vede. Da decidere con Russo: tornare a PrimeVue 4 (MIT) o capire se c'è una licenza gratuita/didattica. Non va nascosto a mano.
 
 - [x] Correggere l'ADR-005: path del cookie `/api/auth` (non `/api/auth/refresh`). Fatto (commit `7c273b3`).
 - [x] **Giro 8** (password dimenticata e reset): fatto da Russo il 14/12 sul branch `feat/rf-04-login` (commit `79f21a9`), insieme allo store della sessione, alla guard del router e alle pagine Accedi, Password dimenticata, Reimposta password e cambio password (`1d8fb92`, `6de1377`). Da provare dal vivo con Mailpit.
