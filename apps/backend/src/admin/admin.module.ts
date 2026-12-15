@@ -14,5 +14,7 @@ import { AdminUsersService } from './users.service.js';
 @Module({
   controllers: [AdminController, AdminUsersController, AdminDomainsController, AdminAuditLogController],
   providers: [ApprovalsService, DashboardService, AdminUsersService, DomainsService, AuditLogQueryService],
+  // La sospensione serve anche alla moderazione (RF-16, "Sospendi autore").
+  exports: [AdminUsersService],
 })
 export class AdminModule {}
