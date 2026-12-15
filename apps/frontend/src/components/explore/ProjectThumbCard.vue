@@ -3,7 +3,7 @@
 import { useI18n } from 'vue-i18n';
 import usersIcon from '@/assets/icons/users.svg';
 import type { ProjectThumb } from '@/api/search';
-import ProjectStatusPill from './ProjectStatusPill.vue';
+import StatusTag from '@/components/StatusTag.vue';
 
 defineProps<{ project: ProjectThumb }>();
 const { t } = useI18n();
@@ -21,7 +21,7 @@ const { t } = useI18n();
     </span>
     <span class="title">{{ project.title }}</span>
     <span class="tags">
-      <ProjectStatusPill :status="project.status" />
+      <StatusTag :status="project.status" />
       <span v-if="project.hidden" class="hidden-tag">{{ t('projects.hidden') }}</span>
     </span>
   </RouterLink>
