@@ -107,6 +107,7 @@ docs/wireframe/ schermate esportate da Figma (chiaro e notte)
 | [`docs/modello-dati-e-permessi.md`](docs/modello-dati-e-permessi.md) | ER, stati, permessi, notifiche |
 | [`docs/idee-progetto.md`](docs/idee-progetto.md) | idee approvate e decisioni |
 | [`docs/deploy.md`](docs/deploy.md) | pubblicazione online, aggiornamenti e backup |
+| [`docs/mini-pc.md`](docs/mini-pc.md) | passi da completare sul mini PC, da dare a Claude |
 | [`docs/wireframe/`](docs/wireframe/README.md) | wireframe esportati da Figma |
 | [`CONTRIBUTING.md`](CONTRIBUTING.md) · [`CLAUDE.md`](CLAUDE.md) | come lavoriamo in due, regole per Claude |
 
