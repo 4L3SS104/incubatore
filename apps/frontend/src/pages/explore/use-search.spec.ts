@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
-import type { PeoplePage, PersonResult } from '@/api/search';
-import { defaultExploreState, type PeopleFilters } from './explore-query';
+import type { PeoplePage, PersonResult, ProjectThumb } from '@/api/search';
+import { defaultExploreState, type PeopleFilters, type ProjectFilters } from './explore-query';
 import { changeFilters, useSearch } from './use-search';
 
 const filters = (): PeopleFilters => defaultExploreState().people;
@@ -34,7 +34,7 @@ describe('useSearch (RF-13, RF-14)', () => {
   it('carica: "in caricamento" durante la richiesta, poi risultati e totale', async () => {
     const reply = deferred<PeoplePage>();
     const fetchPage = vi.fn().mockReturnValue(reply.promise);
-    const search = useSearch(fetchPage);
+    const search = useSearch<PersonResult, PeopleFilters>(fetchPage);
 
     const done = search.load('vue', filters());
     expect(search.loading.value).toBe(true);
@@ -50,7 +50,7 @@ describe('useSearch (RF-13, RF-14)', () => {
 
   it('errore: messaggio al posto dei risultati vecchi; la ricerca dopo lo toglie', async () => {
     const fetchPage = vi.fn().mockResolvedValueOnce(pageOf(['a'])).mockRejectedValueOnce(new Error('rete')).mockResolvedValueOnce(pageOf(['b']));
-    const search = useSearch(fetchPage);
+    const search = useSearch<PersonResult, PeopleFilters>(fetchPage);
 
     await search.load('', filters());
     await search.load('', filters());
@@ -68,7 +68,7 @@ describe('useSearch (RF-13, RF-14)', () => {
     const slow = deferred<PeoplePage>();
     const fast = deferred<PeoplePage>();
     const fetchPage = vi.fn().mockReturnValueOnce(slow.promise).mockReturnValueOnce(fast.promise);
-    const search = useSearch(fetchPage);
+    const search = useSearch<PersonResult, PeopleFilters>(fetchPage);
 
     const first = search.load('v', filters());
     const second = search.load('vue', filters());
@@ -84,7 +84,7 @@ describe('useSearch (RF-13, RF-14)', () => {
   it('anche un errore vecchio arrivato tardi è ignorato', async () => {
     const slow = deferred<PeoplePage>();
     const fetchPage = vi.fn().mockReturnValueOnce(slow.promise).mockResolvedValueOnce(pageOf(['ok']));
-    const search = useSearch(fetchPage);
+    const search = useSearch<PersonResult, PeopleFilters>(fetchPage);
 
     const first = search.load('v', filters());
     await search.load('vue', filters());
@@ -117,7 +117,7 @@ describe('useSearch e changeFilters con progetti e ruoli (RF-14)', () => {
   it('stessa logica per una scheda diversa: risultati di tipo diverso, filtri di tipo diverso', async () => {
     const thumbs = { items: [{ id: 'p1', title: 'App', imageUrl: null, status: 'APERTO' as const, hidden: false, openRoles: 2 }], total: 1, page: 1, pageSize: 20 };
     const fetchPage = vi.fn().mockResolvedValue(thumbs);
-    const search = useSearch(fetchPage);
+    const search = useSearch<ProjectThumb, ProjectFilters>(fetchPage);
     const projects = defaultExploreState().projects;
     await search.load('aule', projects);
     expect(fetchPage).toHaveBeenCalledWith('aule', projects);

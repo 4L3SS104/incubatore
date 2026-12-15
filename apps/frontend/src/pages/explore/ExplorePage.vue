@@ -35,7 +35,7 @@ import {
   type ExploreTab,
   type PeopleFilters,
 } from './explore-query';
-import { changeFilters, usePeopleSearch } from './people-search';
+import { changeFilters, useSearch } from './use-search';
 
 const PAGE_SIZE = 20;
 const TYPING_DELAY_MS = 300;
@@ -84,7 +84,7 @@ watch(
 
 // ─── Scheda Persone ───
 
-const people = usePeopleSearch(searchPeople);
+const people = useSearch(searchPeople);
 const { items, total, loading, failed } = people;
 const isPeople = computed(() => state.value.tab === 'persone');
 
