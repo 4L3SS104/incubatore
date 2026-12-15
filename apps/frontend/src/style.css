@@ -43,3 +43,73 @@ select {
 a.p-button {
   text-decoration: none;
 }
+
+/*
+ * Schede PrimeVue come il "segmented control" del design: fondo beige, scheda attiva bianca, niente barra sotto.
+ * `nido-tabs--fill`: le schede si dividono tutta la larghezza (Esplora); senza, sono larghe quanto il testo.
+ */
+.nido-tabs .p-tablist,
+.nido-tabs .p-tablist * {
+  border-bottom: 0;
+}
+.nido-tabs .p-tablist {
+  background: transparent;
+}
+.nido-tabs .p-tablist-nav-button,
+.nido-tabs .p-tablist-active-bar {
+  display: none;
+}
+.nido-tabs [role='tablist'] {
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  border: 0;
+  border-radius: var(--nido-radius-field);
+  background: var(--nido-muted-bg);
+}
+.nido-tabs:not(.nido-tabs--fill) [role='tablist'] {
+  flex: 0 1 auto;
+}
+.nido-tabs [role='tablist'] > * {
+  display: flex;
+  gap: 4px;
+  border: 0;
+  background: transparent;
+}
+.nido-tabs .p-tab {
+  justify-content: center;
+  gap: 6px;
+  padding: 8px 16px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--nido-text-muted);
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.nido-tabs--fill [role='tablist'] > *,
+.nido-tabs--fill .p-tab {
+  flex: 1;
+}
+.nido-tabs--fill .p-tab {
+  padding: 8px 0;
+}
+.nido-tabs .p-tab-active {
+  background: var(--nido-surface);
+  color: var(--nido-text);
+  font-weight: 600;
+}
+/* Numero accanto al nome della scheda (es. Team 3). */
+.nido-tabs .count {
+  padding: 1px 6px;
+  border-radius: var(--nido-radius-pill);
+  background: #dcd6ce;
+  color: var(--nido-text);
+  font-size: 10px;
+  font-weight: 700;
+}
+.nido-tabs .count.accent {
+  background: var(--nido-accent);
+  color: #fff;
+}

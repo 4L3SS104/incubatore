@@ -655,7 +655,8 @@
         "toStatus": "Passa a «{status}»",
         "manageRole": "Gestisci",
         "manageRoleOf": "Gestisci il ruolo {role}",
-        "delete": "Elimina progetto"
+        "delete": "Elimina progetto",
+        "roles": "Gestisci ruoli e posti"
       },
       "conclude": {
         "title": "Concludere il progetto?",
@@ -679,7 +680,14 @@
         "done": "Fatto"
       },
       "statusChanged": "Stato cambiato in «{status}»",
-      "roleSaved": "Ruolo aggiornato"
+      "roleSaved": "Ruolo aggiornato",
+      "occupied": "{taken}/{total} occupati",
+      "minLevel": "min. {level}",
+      "applicationPending": "Candidatura inviata · in attesa",
+      "applyForRole": "Candidati per questo ruolo",
+      "sideLabel": "Riepilogo del progetto",
+      "seatsTitle": "Ruoli e posti",
+      "teamMore": "e altri {n}"
     },
     "log": {
       "INGRESSO": "{target} è entrato nel team come «{role}»",

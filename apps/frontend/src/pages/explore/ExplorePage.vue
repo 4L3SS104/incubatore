@@ -305,7 +305,7 @@ function onApplied() {
       </button>
     </div>
 
-    <Tabs :value="tab" class="tabs" @update:value="setTab">
+    <Tabs :value="tab" class="nido-tabs nido-tabs--fill" @update:value="setTab">
       <TabList>
         <Tab value="progetti">{{ t('explore.tabs.projects') }}</Tab>
         <Tab value="ruoli">{{ t('explore.tabs.roles') }}</Tab>
@@ -790,53 +790,6 @@ function onApplied() {
   font-size: 10px;
   font-weight: 700;
   box-sizing: border-box;
-}
-
-/* Schede come il "segmented control" del design: fondo beige, scheda attiva bianca. */
-.tabs :deep(.p-tablist),
-.tabs :deep(.p-tablist *) {
-  border-bottom: 0;
-}
-.tabs :deep(.p-tablist) {
-  background: transparent;
-}
-/* Tre schede stanno sempre in una riga: niente frecce di scorrimento. */
-.tabs :deep(.p-tablist-nav-button) {
-  display: none;
-}
-.tabs :deep([role='tablist']) {
-  display: flex;
-  gap: 4px;
-  padding: 4px;
-  border: 0;
-  border-radius: var(--nido-radius-field);
-  background: var(--nido-muted-bg);
-}
-.tabs :deep([role='tablist'] > *) {
-  display: flex;
-  flex: 1;
-  gap: 4px;
-  border: 0;
-  background: transparent;
-}
-.tabs :deep(.p-tab) {
-  flex: 1;
-  justify-content: center;
-  padding: 8px 0;
-  border: 0;
-  border-radius: 10px;
-  background: transparent;
-  color: var(--nido-text-muted);
-  font-size: 13px;
-  font-weight: 500;
-}
-.tabs :deep(.p-tab-active) {
-  background: var(--nido-surface);
-  color: var(--nido-text);
-  font-weight: 600;
-}
-.tabs :deep(.p-tablist-active-bar) {
-  display: none;
 }
 
 .chips {
