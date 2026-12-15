@@ -5,6 +5,8 @@ export const APP_CONFIG = Symbol('APP_CONFIG');
 export interface AppConfig {
   port: number;
   corsOrigin: string;
+  /** Quanti proxy ci sono davanti al backend: 1 = solo nginx, 2 = anche un tunnel o un reverse proxy. */
+  trustProxyHops: number;
   uploadDir: string;
   jwtAccessSecret: string;
   jwtRefreshSecret: string;
@@ -18,10 +20,18 @@ export interface AppConfig {
   appUrl: string;
 }
 
+/** Un valore sbagliato ferma l'avvio: altrimenti l'IP dei client sarebbe errato senza che nessuno se ne accorga. */
+function parseHops(value?: string): number {
+  if (!value) return 1;
+  if (!/^\d+$/.test(value)) throw new Error('TRUST_PROXY_HOPS deve essere un numero intero (0, 1, 2…)');
+  return Number(value);
+}
+
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
   return {
     port: Number(env.PORT ?? 3000),
     corsOrigin: env.CORS_ORIGIN ?? 'http://localhost:5173',
+    trustProxyHops: parseHops(env.TRUST_PROXY_HOPS),
     uploadDir: env.UPLOAD_DIR ?? './uploads',
     jwtAccessSecret: env.JWT_ACCESS_SECRET ?? 'dev-access-secret',
     jwtRefreshSecret: env.JWT_REFRESH_SECRET ?? 'dev-refresh-secret',

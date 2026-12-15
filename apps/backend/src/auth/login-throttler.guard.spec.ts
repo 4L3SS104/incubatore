@@ -2,7 +2,7 @@ import { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { ThrottlerModule } from '@nestjs/throttler';
 import request from 'supertest';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { setupApp } from '../setup.js';
 import { AuthController } from './auth.controller.js';
 import { AuthService } from './auth.service.js';
@@ -62,5 +62,44 @@ describe('Limite ai tentativi di login', () => {
   it('maiuscole e spazi non aggirano il limite', async () => {
     for (let i = 0; i < LOGIN_MAX_ATTEMPTS; i++) await attempt('quattro@itsincom.it', '10.0.0.4');
     expect((await attempt('  QUATTRO@itsincom.it ', '10.0.0.4')).status).toBe(429);
+  });
+});
+
+describe('Limite ai tentativi di login dietro due proxy (TRUST_PROXY_HOPS=2)', () => {
+  let app: INestApplication;
+
+  beforeAll(async () => {
+    vi.stubEnv('TRUST_PROXY_HOPS', '2');
+    const moduleRef = await Test.createTestingModule({
+      imports: [ThrottlerModule.forRoot([loginThrottlerOptions])],
+      controllers: [AuthController],
+      providers: [{ provide: AuthService, useValue: fakeAuth }],
+    }).compile();
+    app = moduleRef.createNestApplication();
+    setupApp(app);
+    await app.init();
+  });
+
+  afterAll(async () => {
+    vi.unstubAllEnvs();
+    await app.close();
+  });
+
+  /** Il tunnel scrive l'IP del client, nginx aggiunge in fondo quello del tunnel (uguale per tutti). */
+  const attempt = (email: string, forwardedFor: string) =>
+    request(app.getHttpServer())
+      .post('/api/auth/login')
+      .set('X-Forwarded-For', `${forwardedFor}, 172.18.0.1`)
+      .send({ email, password: 'Password123!' });
+
+  it('conta l\'IP del client, non quello del tunnel', async () => {
+    for (let i = 0; i < LOGIN_MAX_ATTEMPTS; i++) await attempt('uno@itsincom.it', '203.0.113.1');
+    expect((await attempt('uno@itsincom.it', '203.0.113.1')).status).toBe(429);
+    expect((await attempt('uno@itsincom.it', '203.0.113.2')).status).toBe(200);
+  });
+
+  it('un IP finto messo dal client in testa all\'header non aggira il limite', async () => {
+    for (let i = 0; i < LOGIN_MAX_ATTEMPTS; i++) await attempt('due@itsincom.it', `10.9.9.${i}, 203.0.113.3`);
+    expect((await attempt('due@itsincom.it', '10.9.9.99, 203.0.113.3')).status).toBe(429);
   });
 });
