@@ -4,6 +4,8 @@ import type { AuthUser } from '../auth/decorators/current-user.decorator.js';
 import { apiError } from '../common/api-error.js';
 import { NotificationsService } from '../notifications/notifications.service.js';
 import { PrismaService } from '../prisma/prisma.service.js';
+import { toUserChip, userChipSelect } from '../profile/user-chip.js';
+import type { TeamDto } from './dto/members.dto.js';
 import { ProjectAccess } from './project-access.js';
 import { notOwner, projectConcluded, projectNotFound } from './project-rules.js';
 import { RoleSeatsService } from './role-seats.service.js';
@@ -30,6 +32,35 @@ export class MembersService {
     private readonly seats: RoleSeatsService,
     private readonly notifications: NotificationsService,
   ) {}
+
+  /** Scheda Team: membri attivi ed ex membri, per chi può vedere il progetto (come il dettaglio). */
+  async list(viewer: AuthUser, projectId: string): Promise<TeamDto> {
+    const project = await this.access.visible(this.prisma, projectId, viewer);
+    const rows = await this.prisma.projectMember.findMany({
+      where: { projectId },
+      select: {
+        userId: true,
+        roleId: true,
+        joinedAt: true,
+        leftAt: true,
+        user: { select: userChipSelect },
+        role: { select: { title: true } },
+      },
+      orderBy: [{ joinedAt: 'asc' }, { id: 'asc' }],
+    });
+    const members = rows.map((m) => ({
+      user: toUserChip(m.user),
+      roleId: m.roleId,
+      roleTitle: m.role?.title ?? null,
+      isOwner: m.leftAt === null && m.userId === project.ownerId,
+      joinedAt: m.joinedAt.toISOString(),
+      leftAt: m.leftAt?.toISOString() ?? null,
+    }));
+    return {
+      active: members.filter((m) => m.leftAt === null),
+      past: members.filter((m) => m.leftAt !== null).sort((a, b) => b.leftAt!.localeCompare(a.leftAt!)),
+    };
+  }
 
   /** Il proprietario rimuove un membro: il posto si libera e il ruolo torna APERTO; il rimosso riceve MEMBRO_RIMOSSO. */
   async remove(owner: AuthUser, projectId: string, userId: string, reason: string): Promise<void> {
