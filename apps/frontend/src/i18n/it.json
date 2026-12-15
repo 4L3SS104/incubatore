@@ -1034,5 +1034,41 @@
       "COMPETENZA_APPROVATA_RENAMED": "La competenza «{proposed}» che hai proposto è stata approvata come «{skill}».",
       "COMPETENZA_RIFIUTATA": "La competenza «{skill}» che hai proposto non è stata approvata."
     }
+  },
+  "members": {
+    "title": "Team · {count}",
+    "noRole": "Senza ruolo",
+    "past": "Ex membri",
+    "leftOn": "uscito il {date}",
+    "actionsFor": "Azioni su {name}",
+    "remove": "Rimuovi dal team",
+    "removeTitle": "Rimuovi {name} dal team",
+    "removeDescription": "{name} esce dal team e il suo posto si libera. Riceverà una notifica con il motivo, che resta anche nello storico.",
+    "removeConfirm": "Rimuovi",
+    "removed": "{name} non fa più parte del team.",
+    "leave": "Esci dal progetto",
+    "leaveTitle": "Esci dal progetto",
+    "leaveDescription": "Lasci il team di «{project}» e il tuo posto si libera. Gli altri membri riceveranno una notifica con il motivo.",
+    "leaveConfirm": "Esci",
+    "left": "Sei uscito dal team di «{project}».",
+    "transfer": "Passa proprietà",
+    "transferTitle": "Passa la proprietà del progetto",
+    "transferDescription": "Il nuovo proprietario potrà gestire il progetto e il team. Tu resti nel team come membro e puoi uscire quando vuoi.",
+    "transferTo": "Nuovo proprietario",
+    "transferPlaceholder": "Scegli un membro del team",
+    "transferRequired": "Scegli a chi passare la proprietà.",
+    "transferConfirm": "Passa proprietà",
+    "transferred": "Ora il proprietario è {name}.",
+    "errors": {
+      "MEMBER_NOT_FOUND": "Questa persona non fa più parte del team.",
+      "CANNOT_REMOVE_OWNER": "Il proprietario non può uscire né essere rimosso: prima passa la proprietà.",
+      "ALREADY_OWNER": "Sei già il proprietario: scegli un altro membro.",
+      "PROJECT_CONCLUDED": "Il progetto è concluso: il team non si può più modificare.",
+      "PROJECT_NOT_FOUND": "Questo progetto non esiste più.",
+      "FORBIDDEN": "Solo il proprietario può farlo.",
+      "REASON_REQUIRED": "Scrivi la motivazione per continuare.",
+      "REASON_TOO_LONG": "La motivazione è troppo lunga (al massimo 500 caratteri).",
+      "generic": "Non è stato possibile completare l'operazione. Riprova."
+    }
   }
 }

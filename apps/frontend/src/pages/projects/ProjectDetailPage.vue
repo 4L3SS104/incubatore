@@ -4,6 +4,7 @@
 import Button from 'primevue/button';
 import Dialog from 'primevue/dialog';
 import Menu from 'primevue/menu';
+import Select from 'primevue/select';
 import Message from 'primevue/message';
 import ProgressBar from 'primevue/progressbar';
 import ProgressSpinner from 'primevue/progressspinner';
@@ -43,10 +44,13 @@ import ApplicationCard from '@/components/requests/ApplicationCard.vue';
 import ApplyDialog from '@/components/requests/ApplyDialog.vue';
 import RespondDialog from '@/components/requests/RespondDialog.vue';
 import { useRespond } from '@/components/requests/use-respond';
+import TeamPanel from '@/components/projects/TeamPanel.vue';
 import ReasonDialog from '@/components/ReasonDialog.vue';
 import StatusTag from '@/components/StatusTag.vue';
 import UserChip from '@/components/UserChip.vue';
 import { formatDate, formatDateTime, relativeTime } from '@/utils/relative-time';
+import { memberErrorKey, transferOwnership } from '@/api/members';
+import { transferCandidates } from './team-actions';
 import { logEntryText } from './log-format';
 
 const { t } = useI18n();
@@ -152,6 +156,51 @@ async function confirmDelete(reason: string | undefined) {
     await router.push({ name: 'home' });
   } catch (err) {
     deleteError.value = t(projectErrorKey(err));
+  } finally {
+    busy.value = false;
+  }
+}
+
+// ─── Team (RF-12) ───
+/** Dopo un'azione sul team: permessi, membri e storico cambiano. */
+async function refreshAfterTeamChange() {
+  project.value = await getProject(p.value.id);
+  log.value = null;
+}
+
+/** Passa proprietà: i membri attivi diversi dal proprietario (dal dettaglio, che ha i membri attivi). */
+const candidates = computed(() =>
+  project.value
+    ? transferCandidates(project.value, { active: project.value.members.map((m) => ({ ...m, leftAt: null })), past: [] })
+    : [],
+);
+const memberName = (m: { user: { firstName: string; lastName: string } }) => `${m.user.firstName} ${m.user.lastName}`;
+const transferOpen = ref(false);
+const newOwnerId = ref<string | null>(null);
+const newOwnerMissing = ref(false);
+const transferError = ref<string | null>(null);
+function openTransfer() {
+  newOwnerId.value = null;
+  newOwnerMissing.value = false;
+  transferError.value = null;
+  transferOpen.value = true;
+}
+async function confirmTransfer(reason: string | undefined) {
+  if (!newOwnerId.value) {
+    newOwnerMissing.value = true;
+    return;
+  }
+  if (!reason) return;
+  busy.value = true;
+  transferError.value = null;
+  try {
+    const next = candidates.value.find((m) => m.user.id === newOwnerId.value);
+    await transferOwnership(p.value.id, newOwnerId.value, reason);
+    transferOpen.value = false;
+    await refreshAfterTeamChange();
+    actionDone.value = t('members.transferred', { name: next ? memberName(next) : '' });
+  } catch (err) {
+    transferError.value = t(memberErrorKey(err));
   } finally {
     busy.value = false;
   }
@@ -373,17 +422,9 @@ watch(() => String(route.params.id), load, { immediate: true });
                 </ul>
               </TabPanel>
 
-              <!-- Team -->
+              <!-- Team (RF-12) -->
               <TabPanel value="team">
-                <h2>{{ t('projects.detail.teamTitle') }}</h2>
-                <ul class="members">
-                  <li v-for="member in p.members" :key="member.user.id">
-                    <UserChip
-                      :user="member.user"
-                      :subtitle="member.isOwner ? t('projects.detail.owner') : (member.roleTitle ?? '')"
-                    />
-                  </li>
-                </ul>
+                <TeamPanel :project="p" @changed="refreshAfterTeamChange" />
               </TabPanel>
 
               <!-- Candidature (solo il proprietario) -->
@@ -463,6 +504,13 @@ watch(() => String(route.params.id), load, { immediate: true });
             <Menu id="status-menu" ref="statusMenu" :model="statusItems" popup />
           </template>
           <Button
+            v-if="candidates.length"
+            :label="t('members.transfer')"
+            severity="secondary"
+            outlined
+            @click="openTransfer"
+          />
+          <Button
             v-if="can?.canDelete"
             :label="t('projects.detail.manage.delete')"
             severity="danger"
@@ -490,6 +538,36 @@ watch(() => String(route.params.id), load, { immediate: true });
         :loading="busy"
         @confirm="confirmDelete"
       />
+
+      <ReasonDialog
+        v-model:visible="transferOpen"
+        :title="t('members.transferTitle')"
+        :description="t('members.transferDescription')"
+        :confirm-label="t('members.transferConfirm')"
+        required
+        :danger="false"
+        :error="transferError"
+        :loading="busy"
+        @confirm="confirmTransfer"
+      >
+        <div class="transfer-field">
+          <label id="new-owner-label" for="new-owner">{{ t('members.transferTo') }}</label>
+          <Select
+            v-model="newOwnerId"
+            input-id="new-owner"
+            aria-labelledby="new-owner-label"
+            :options="candidates"
+            :option-label="memberName"
+            option-value="user.id"
+            :placeholder="t('members.transferPlaceholder')"
+            :invalid="newOwnerMissing"
+            :aria-describedby="newOwnerMissing ? 'new-owner-error' : undefined"
+            fluid
+            @update:model-value="newOwnerMissing = false"
+          />
+          <small v-if="newOwnerMissing" id="new-owner-error" class="transfer-error">{{ t('members.transferRequired') }}</small>
+        </div>
+      </ReasonDialog>
 
       <ApplyDialog v-model:visible="applyOpen" :role="applyRole" :project-title="p.title" @applied="onApplied" />
       <RespondDialog
@@ -665,6 +743,17 @@ h2 {
 }
 .side h2 {
   margin: 0 0 0.25rem;
+}
+.transfer-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+.transfer-field label {
+  font-weight: 600;
+}
+.transfer-error {
+  color: var(--p-red-600);
 }
 .dialog-actions {
   display: flex;
