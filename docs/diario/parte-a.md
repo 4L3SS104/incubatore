@@ -532,6 +532,48 @@ Branch `feat/rf-13-ricerca` (RF-14 avrà un branch suo). File del requisito: `do
 - **Ordine**: prima chi ha più competenze *dimostrate* tra quelle cercate, poi disponibilità, poi nome. Prisma non sa ordinare per questo conteggio: si filtra nel DB, si ordina in TypeScript con una funzione pura e poi si taglia la pagina. Con gli utenti di una scuola (centinaia) va bene ed è più semplice di una query SQL scritta a mano.
 - **Card leggera** `PersonResultDto` senza email: `UserChip`, percorso, fino a 4 competenze, fino a 3 miniature delle prove (non nascoste).
 
+### Giro 1 · Filtri (`search/people-filters.ts`)
+
+Commit: `194b8c1` (test rosso), `a4c425d` (codice).
+
+- Due **funzioni pure** (niente DB: ricevono dati e restituiscono il filtro Prisma, quindi si testano senza mock):
+  - `levelsAtLeast(min)` = `LEVELS.slice(LEVELS.indexOf(min))`;
+  - `peopleWhere(filters, viewer, now)`: condizioni fisse (`status: 'ATTIVO'`, `role` Studente o Docente, `profileHiddenAt: null` se non è l'admin) + un array `AND` con una `skills.some` per competenza, la disponibilità (`availableNowWhere`) e un `OR` per ogni parola.
+- `now` è un parametro: il test non dipende dall'ora in cui gira.
+- **Imprevisto**: dopo i merge il typecheck falliva su file di Russo (`@nestjs/schedule` mancante, client Prisma vecchio). Non era il codice: il mio PC era indietro. Si risolve con `corepack pnpm install --frozen-lockfile` e `npx prisma generate` in `apps/backend`. **Da fare dopo ogni pull con dipendenze o schema nuovi.**
+
+### Giro 2 · Ordine e card (`search/people-results.ts`)
+
+Commit: `1fa2a4d` (test rosso), `15fd0d5` (codice).
+
+- `personSelect`: solo i campi che servono (parte da `userChipSelect` di RF-06, più percorso, competenze e prove con `hiddenAt`).
+- `isProven`: stessa regola del profilo (almeno una prova non nascosta). Nel codice "dimostrata" si chiama `proven`, come in RF-06.
+- `comparePeople(searchedIds, now)` restituisce la funzione per `Array.sort`. **Catena con `||`**: se il primo confronto dà 0 (pari) si passa al successivo (prove → disponibilità → cognome → nome).
+- `toPersonResult`: riusa `toUserChip`, `effectiveAvailability` e `proofImageUrl`: nessuna regola scritta due volte.
+- Durante il rosso avevo sbagliato un'attesa nel test delle miniature (le competenze sono in ordine alfabetico, SQL prima di Vue): corretto il test rendendo Vue "cercata".
+
+### Giro 3 · Service, DTO e rotta `GET /api/search/people`
+
+Commit: `84516f6` (test rossi), `5149e4f` (codice).
+
+- `SearchService.people`: `findMany` con il filtro → `sort(comparePeople)` → `slice` della pagina → `map(toPersonResult)`. **Ordina prima di tagliare la pagina**, altrimenti il migliore potrebbe finire in pagina 2. Pagina da 20, al massimo 50.
+- `PeopleSearchQueryDto` (`class-validator`): `skillIds` sia ripetuto sia con le virgole (`@Transform(toList)`), `"true"/"false"` → booleani, massimo 10 competenze, parametri sconosciuti → 400 (`forbidNonWhitelisted`). Implementa `PeopleFilters`: TypeScript tiene allineati DTO e filtri.
+- Rotta senza `@Public()` (serve il login, guard globale di RF-04) e senza `@Roles` (cerca anche l'admin).
+- Test e2e con il service finto, come gli altri e2e del progetto. Backend: 38 file, 373 test verdi.
+
+### Prova dal vivo
+
+Backend ricostruito (`docker compose up -d --build backend`: all'avvio applica anche la migrazione nuova di Russo). Script Node con login vero da nginx (:8090) e 20 controlli, tutti OK:
+- senza filtri: solo Giulia, Marco e il docente (niente admin, niente `IN_ATTESA`); nessuna email nella card;
+- Vue almeno AVANZATO → Giulia; Figma almeno AVANZATO → nessuno; Vue **e** Figma → Giulia; Vue **e** NestJS → nessuno;
+- testo "nest" → Marco (competenza); "giulia vue" → Giulia; testo dell'email → nessuno; solo docenti → il docente; `minLevel=ESPERTO` → 400;
+- docente con Vue BASE **dimostrata** prima di Giulia con Vue AVANZATO senza prove; con la prova nascosta torna prima Giulia;
+- profilo nascosto: lo studente non lo vede, l'admin sì; account sospeso: non lo vede nessuno;
+- "fino al" scaduto: non compare tra i DISPONIBILE, compare tra i DA_AGGIORNARE;
+- paginazione: pagina 2 da 2 → 1 risultato, totale 3; senza token → 401.
+
+I casi particolari (prova, nascosto, sospeso, data scaduta) li ha preparati lo script nel DB locale e poi li ha tolti: DB controllato dopo, è com'era.
+
 ---
 
 ## Punti aperti
