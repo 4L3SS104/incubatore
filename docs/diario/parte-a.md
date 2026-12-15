@@ -2,18 +2,21 @@
 
 Questo file racconta passo per passo cosa facciamo nella **colonna A** del piano (`docs/rf/README.md`, "Ordine consigliato"), perché lo facciamo e cosa bisogna saper spiegare. Lo aggiorniamo a ogni passo, insieme ai commit.
 
-La parte B (Russo) ha la sua colonna: RF-01, RF-05, RF-08, RF-09, RF-12, RF-15, RF-16 e l'extra chat.
+La parte B (Russo) aveva la sua colonna: RF-01, RF-05, RF-08, RF-09, RF-12, RF-15, RF-16 e l'extra chat.
+
+**Aggiornamento 15/12:** Russo ha fatto quasi tutto il resto (RF-01, 02, 03, 05, 06–11, 15; PR #4–#12). Da qui in avanti **facciamo noi tutto quello che manca**: RF-13, RF-14, RF-12, RF-16 e i test E2E.
 
 ## Cosa fa la Parte A
 
 | Fase | Requisiti | Stato |
 |---|---|---|
-| 1 | **RF-04** login, logout, password + guard dei ruoli; layout generale (`AppLayout`) | in corso |
-| 2 | RF-02 approvazione account, RF-03 gestione utenti | da fare |
-| 3 | RF-06 profilo, RF-07 disponibilità | da fare |
-| 4 | RF-10 candidature, RF-11 inviti | da fare |
-| 5 | RF-13 ricerca persone, RF-14 ricerca progetti e ruoli | da fare |
+| 1 | **RF-04** login, logout, password + guard dei ruoli; layout generale (`AppLayout`) | fatto (PR #5) |
+| 2 | RF-02 approvazione account, RF-03 gestione utenti | fatti da Russo (PR #7, #11) |
+| 3 | RF-06 profilo, RF-07 disponibilità | fatti da Russo (PR #9) |
+| 4 | RF-10 candidature, RF-11 inviti | fatti da Russo (PR #10) |
+| 5 | RF-13 ricerca persone, RF-14 ricerca progetti e ruoli | **in corso** (RF-13) |
 | 6 | Test E2E e correzioni | da fare |
+| + | RF-12 gestione membri, RF-16 segnalazioni (erano di Russo) | da fare |
 
 Ogni RF viene fatto completo (backend + frontend) da chi lo prende: una PR contiene la funzione intera (ADR-001) e all'esposizione ognuno sa spiegare il suo RF dall'inizio alla fine.
 
@@ -504,7 +507,112 @@ Commit: `2e5d257` (test rosso), `49d17f3` (codice).
 
 ---
 
+## Revisione e merge di #11 (RF-03) e #12 (RF-15) · 15/12
+
+- Rivista la PR #11 (RF-03, Russo) prima del merge. Punti da saper spiegare:
+  - le regole "un admin non agisce su sé stesso" (409 `CANNOT_TARGET_SELF`) e "resta almeno un admin attivo" (409 `LAST_ADMIN`) stanno nel **backend**, non solo nei pulsanti;
+  - `SELECT … FOR UPDATE` sulle righe degli admin attivi: due admin che si declassano a vicenda nello stesso momento non possono leggere entrambi "siamo in 2" e lasciare l'app senza admin;
+  - sospensione **immediata**: refresh token revocati e la guard JWT legge lo stato dal DB a ogni richiesta, quindi anche l'access token smette di valere subito.
+- Note minori, non bloccanti: `reactivate` non ricontrolla che chi agisce sia ancora admin (le altre azioni sì); `DomainsService.list` fa una `count` per dominio. Resta un **[DA CONFERMARE]** in RF-03: chi diventa admin resta nei team?
+- Merge: #11 → `39b54ee`, #12 → `96f25ed`. L'unico file toccato da entrambe era `it.json`: Git l'ha unito da solo, controllato che sia JSON valido. CI di `develop` verde dopo i due merge.
+
+---
+
+## RF-13 · Ricerca persone
+
+Branch `feat/rf-13-ricerca` (RF-14 avrà un branch suo). File del requisito: `docs/rf/RF-13-ricerca-persone.md`.
+
+### Decisioni prese prima di partire
+
+- **Più competenze cercate = le deve avere tutte** (AND), ognuna almeno al livello minimo. Chi cerca "Vue + Figma" per un ruolo vuole persone che sanno fare entrambe le cose.
+- **Livello minimo**: Prisma non sa fare `gte` su un enum, quindi una funzione pura `levelsAtLeast('INTERMEDIO')` dà `['INTERMEDIO', 'AVANZATO']` e la query usa `level: { in: [...] }`. È l'ordine BASE=1 < INTERMEDIO=2 < AVANZATO=3 del documento, scritto in modo che Prisma lo capisca.
+- **Chi non compare**: admin, account non `ATTIVO`, profili nascosti dalla moderazione (`profileHiddenAt`); l'admin però vede anche i profili nascosti.
+- **Disponibilità**: si riusa `availableNowWhere()` di RF-07 ("fino al" scaduto = `DA_AGGIORNARE`).
+- **Testo `q`**: ogni parola deve stare nel nome, nel cognome o nel nome di una competenza ("Vue" trova chi ha Vue). Niente ricerca per email: il risultato non la mostra.
+- **Ordine**: prima chi ha più competenze *dimostrate* tra quelle cercate, poi disponibilità, poi nome. Prisma non sa ordinare per questo conteggio: si filtra nel DB, si ordina in TypeScript con una funzione pura e poi si taglia la pagina. Con gli utenti di una scuola (centinaia) va bene ed è più semplice di una query SQL scritta a mano.
+- **Card leggera** `PersonResultDto` senza email: `UserChip`, percorso, fino a 4 competenze, fino a 3 miniature delle prove (non nascoste).
+
+### Giro 1 · Filtri (`search/people-filters.ts`)
+
+Commit: `194b8c1` (test rosso), `a4c425d` (codice).
+
+- Due **funzioni pure** (niente DB: ricevono dati e restituiscono il filtro Prisma, quindi si testano senza mock):
+  - `levelsAtLeast(min)` = `LEVELS.slice(LEVELS.indexOf(min))`;
+  - `peopleWhere(filters, viewer, now)`: condizioni fisse (`status: 'ATTIVO'`, `role` Studente o Docente, `profileHiddenAt: null` se non è l'admin) + un array `AND` con una `skills.some` per competenza, la disponibilità (`availableNowWhere`) e un `OR` per ogni parola.
+- `now` è un parametro: il test non dipende dall'ora in cui gira.
+- **Imprevisto**: dopo i merge il typecheck falliva su file di Russo (`@nestjs/schedule` mancante, client Prisma vecchio). Non era il codice: il mio PC era indietro. Si risolve con `corepack pnpm install --frozen-lockfile` e `npx prisma generate` in `apps/backend`. **Da fare dopo ogni pull con dipendenze o schema nuovi.**
+
+### Giro 2 · Ordine e card (`search/people-results.ts`)
+
+Commit: `1fa2a4d` (test rosso), `15fd0d5` (codice).
+
+- `personSelect`: solo i campi che servono (parte da `userChipSelect` di RF-06, più percorso, competenze e prove con `hiddenAt`).
+- `isProven`: stessa regola del profilo (almeno una prova non nascosta). Nel codice "dimostrata" si chiama `proven`, come in RF-06.
+- `comparePeople(searchedIds, now)` restituisce la funzione per `Array.sort`. **Catena con `||`**: se il primo confronto dà 0 (pari) si passa al successivo (prove → disponibilità → cognome → nome).
+- `toPersonResult`: riusa `toUserChip`, `effectiveAvailability` e `proofImageUrl`: nessuna regola scritta due volte.
+- Durante il rosso avevo sbagliato un'attesa nel test delle miniature (le competenze sono in ordine alfabetico, SQL prima di Vue): corretto il test rendendo Vue "cercata".
+
+### Giro 3 · Service, DTO e rotta `GET /api/search/people`
+
+Commit: `84516f6` (test rossi), `5149e4f` (codice).
+
+- `SearchService.people`: `findMany` con il filtro → `sort(comparePeople)` → `slice` della pagina → `map(toPersonResult)`. **Ordina prima di tagliare la pagina**, altrimenti il migliore potrebbe finire in pagina 2. Pagina da 20, al massimo 50.
+- `PeopleSearchQueryDto` (`class-validator`): `skillIds` sia ripetuto sia con le virgole (`@Transform(toList)`), `"true"/"false"` → booleani, massimo 10 competenze, parametri sconosciuti → 400 (`forbidNonWhitelisted`). Implementa `PeopleFilters`: TypeScript tiene allineati DTO e filtri.
+- Rotta senza `@Public()` (serve il login, guard globale di RF-04) e senza `@Roles` (cerca anche l'admin).
+- Test e2e con il service finto, come gli altri e2e del progetto. Backend: 38 file, 373 test verdi.
+
+### Prova dal vivo
+
+Backend ricostruito (`docker compose up -d --build backend`: all'avvio applica anche la migrazione nuova di Russo). Script Node con login vero da nginx (:8090) e 20 controlli, tutti OK:
+- senza filtri: solo Giulia, Marco e il docente (niente admin, niente `IN_ATTESA`); nessuna email nella card;
+- Vue almeno AVANZATO → Giulia; Figma almeno AVANZATO → nessuno; Vue **e** Figma → Giulia; Vue **e** NestJS → nessuno;
+- testo "nest" → Marco (competenza); "giulia vue" → Giulia; testo dell'email → nessuno; solo docenti → il docente; `minLevel=ESPERTO` → 400;
+- docente con Vue BASE **dimostrata** prima di Giulia con Vue AVANZATO senza prove; con la prova nascosta torna prima Giulia;
+- profilo nascosto: lo studente non lo vede, l'admin sì; account sospeso: non lo vede nessuno;
+- "fino al" scaduto: non compare tra i DISPONIBILE, compare tra i DA_AGGIORNARE;
+- paginazione: pagina 2 da 2 → 1 risultato, totale 3; senza token → 401.
+
+I casi particolari (prova, nascosto, sospeso, data scaduta) li ha preparati lo script nel DB locale e poi li ha tolti: DB controllato dopo, è com'era.
+
+### Giro 4 · Filtri nel link (`pages/explore/explore-query.ts`)
+
+Commit: `5e513fe` (test rosso), `c5209d9` (codice), `5dfa79e` (fix del typecheck).
+
+- `readExploreQuery` (link → stato) e `toExploreQuery` (stato → link). Chiavi **in italiano** perché si vedono nella barra degli indirizzi.
+- Un valore sbagliato in un link modificato a mano si **ignora** (non manda 400 al backend). Stessi limiti del backend (100 caratteri, 10 competenze).
+- Test di **andata e ritorno**: scrivere lo stato nel link e rileggerlo dà lo stesso stato = "ricarica = stessi filtri".
+- **Errore mio**: avevo concatenato i comandi con `;` e il commit verde è partito con il typecheck rosso (`LocationQueryRaw` ammette `undefined`, `LocationQuery` no). Corretto con un commit `fix` nuovo (`toExploreQuery` restituisce `Record<string, string>`). Da allora solo `&&`: un errore ferma il commit.
+
+### Giro 5 · Client API (`api/search.ts`)
+
+Commit: `050f016` (test rosso), `dfde5c0` (codice).
+
+- `peopleSearchQuery(q, filters)` con `URLSearchParams`: `append` per le competenze (con `set` resterebbe solo l'ultima), niente valori vuoti.
+- **Due livelli di nomi**: nel link in italiano (`competenze`, `livello`), verso l'API in inglese (`skillIds`, `minLevel`). `PeopleFilters` fa da ponte.
+- Nel test `vi.mock('./client')`: nessuna richiesta vera.
+
+### Giro 6 · Stato della scheda (`pages/explore/people-search.ts`)
+
+Commit: `caa7d30` (test rosso), `6a4d4d6` (codice).
+
+- `usePeopleSearch(fetchPage)`: risultati, totale, caricamento, errore. Riceve `fetchPage` come parametro (come `useFeed` di Russo): nei test una funzione finta.
+- **Race condition**: ogni ricerca prende un numero; se quando arriva la risposta il numero non è l'ultimo, la risposta (o l'errore) si scarta. Nei test `deferred()` simula una rete lenta senza timer.
+- `changeFilters`: cambiare un filtro riporta a pagina 1.
+
+### Giro 7 · Pagina `ExplorePage.vue`
+
+Commit: `a4f42ef`.
+
+- Il **link è l'unica fonte dello stato**: `state = readExploreQuery(route.query)`; ogni azione scrive un link nuovo; quando il link cambia parte la ricerca.
+- `router.push` per filtri, scheda e pagina (il tasto indietro torna al passo prima); `router.replace` per il testo, 300 ms dopo l'ultimo tasto.
+- Filtri in colonna su desktop, in un `Drawer` dal basso su mobile. Il `Drawer` in basso di PrimeVue è alto 10rem: gli ho dato `height: auto; max-height: 85vh`.
+- **Prova nel browser** con il Playwright del repo e **Edge** (`channel: 'msedge'`, così non serve scaricare Chromium), desktop e Pixel 7: 16 controlli OK (link, testo che resta cambiando scheda, indietro, ricarica, filtri, azzera, tastiera, pannello su mobile). In console solo il 401 di `/api/auth/refresh` all'apertura di `/accedi` senza sessione: è previsto (RF-04).
+
+---
+
 ## Punti aperti
+
+- [ ] **Licenza PrimeVue 5**: in tutta l'app compare in basso a destra il banner rosso "Invalid PrimeUI License" (in console `[PrimeUI] PrimeUI license is not configured.`). PrimeVue 5.0.6 verifica una licenza all'avvio. Su mobile copre i bottoni in basso a destra e alla demo si vede. Da decidere con Russo: tornare a PrimeVue 4 (MIT) o capire se c'è una licenza gratuita/didattica. Non va nascosto a mano.
 
 - [x] Correggere l'ADR-005: path del cookie `/api/auth` (non `/api/auth/refresh`). Fatto (commit `7c273b3`).
 - [x] **Giro 8** (password dimenticata e reset): fatto da Russo il 14/12 sul branch `feat/rf-04-login` (commit `79f21a9`), insieme allo store della sessione, alla guard del router e alle pagine Accedi, Password dimenticata, Reimposta password e cambio password (`1d8fb92`, `6de1377`). Da provare dal vivo con Mailpit.

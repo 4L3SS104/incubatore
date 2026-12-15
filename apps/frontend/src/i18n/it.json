@@ -141,6 +141,47 @@
     "end": "Hai visto tutti i progetti",
     "myStatus": "Il tuo stato"
   },
+  "explore": {
+    "title": "Esplora",
+    "searchLabel": "Cerca",
+    "searchPlaceholder": "Cerca per nome o competenza",
+    "tabs": {
+      "projects": "Progetti",
+      "roles": "Ruoli aperti",
+      "people": "Persone"
+    },
+    "comingSoon": "Questa ricerca arriva a breve.",
+    "filters": {
+      "title": "Filtri",
+      "open": "Filtri",
+      "openWithCount": "Filtri ({count})",
+      "skills": "Competenze",
+      "skillsPlaceholder": "Tutte le competenze",
+      "skillsHint": "Mostra solo chi le ha tutte.",
+      "minLevel": "Livello minimo",
+      "minLevelHint": "Vale per ognuna delle competenze scelte.",
+      "availability": "Disponibilità",
+      "anyAvailability": "Qualsiasi",
+      "studyPath": "Percorso di studio",
+      "anyStudyPath": "Tutti i percorsi",
+      "onlyTeachers": "Solo docenti",
+      "reset": "Azzera filtri",
+      "showResults": "Mostra i risultati",
+      "catalogFailed": "Non è stato possibile caricare competenze e percorsi."
+    },
+    "people": {
+      "results": "Nessuna persona trovata | 1 persona trovata | {count} persone trovate",
+      "empty": "Nessuna persona corrisponde a questa ricerca.",
+      "emptyHint": "Prova a togliere qualche filtro.",
+      "loading": "Ricerca delle persone in corso",
+      "loadFailed": "Non è stato possibile cercare le persone.",
+      "retry": "Riprova",
+      "skill": "{skill} · {level}",
+      "proven": "dimostrata",
+      "proofs": "Prove di {name}",
+      "pages": "Pagine dei risultati"
+    }
+  },
   "common": {
     "todo": "Pagina in costruzione: {page}",
     "notFound": "Pagina non trovata",

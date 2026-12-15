@@ -13,6 +13,7 @@ import { NotificationsModule } from './notifications/notifications.module.js';
 import { PrismaModule } from './prisma/prisma.module.js';
 import { ProfileModule } from './profile/profile.module.js';
 import { RequestsModule } from './requests/requests.module.js';
+import { SearchModule } from './search/search.module.js';
 import { ProjectsModule } from './projects/projects.module.js';
 import { StorageModule } from './storage/storage.module.js';
 
@@ -32,6 +33,7 @@ import { StorageModule } from './storage/storage.module.js';
     ProjectsModule,
     ProfileModule,
     RequestsModule,
+    SearchModule,
     ChatModule,
   ],
   controllers: [HealthController],
