@@ -1,4 +1,4 @@
-import type { LocationQuery, LocationQueryRaw } from 'vue-router';
+import type { LocationQuery } from 'vue-router';
 import type { Availability, SkillLevel } from '@/api/projects';
 
 /**
@@ -76,8 +76,11 @@ export function readExploreQuery(query: LocationQuery): ExploreState {
   };
 }
 
-/** Scrive lo stato nel link. I valori di default non si scrivono; i filtri Persone solo sulla scheda Persone. */
-export function toExploreQuery(state: ExploreState): LocationQueryRaw {
+/**
+ * Scrive lo stato nel link. I valori di default non si scrivono; i filtri Persone solo sulla scheda Persone.
+ * Solo stringhe: va bene sia per `router.replace({ query })` sia per rileggerlo con `readExploreQuery`.
+ */
+export function toExploreQuery(state: ExploreState): Record<string, string> {
   const query: Record<string, string> = {};
   if (state.tab !== 'progetti') query.scheda = state.tab;
   if (state.q) query.q = state.q;
