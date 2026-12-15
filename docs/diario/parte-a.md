@@ -14,7 +14,7 @@ La parte B (Russo) aveva la sua colonna: RF-01, RF-05, RF-08, RF-09, RF-12, RF-1
 | 2 | RF-02 approvazione account, RF-03 gestione utenti | fatti da Russo (PR #7, #11) |
 | 3 | RF-06 profilo, RF-07 disponibilità | fatti da Russo (PR #9) |
 | 4 | RF-10 candidature, RF-11 inviti | fatti da Russo (PR #10) |
-| 5 | RF-13 ricerca persone, RF-14 ricerca progetti e ruoli | **in corso** (RF-13) |
+| 5 | RF-13 ricerca persone, RF-14 ricerca progetti e ruoli | RF-13 fatto (PR #13), **RF-14 in corso** |
 | 6 | Test E2E e correzioni | da fare |
 | + | RF-12 gestione membri, RF-16 segnalazioni (erano di Russo) | da fare |
 
@@ -607,6 +607,25 @@ Commit: `a4f42ef`.
 - `router.push` per filtri, scheda e pagina (il tasto indietro torna al passo prima); `router.replace` per il testo, 300 ms dopo l'ultimo tasto.
 - Filtri in colonna su desktop, in un `Drawer` dal basso su mobile. Il `Drawer` in basso di PrimeVue è alto 10rem: gli ho dato `height: auto; max-height: 85vh`.
 - **Prova nel browser** con il Playwright del repo e **Edge** (`channel: 'msedge'`, così non serve scaricare Chromium), desktop e Pixel 7: 16 controlli OK (link, testo che resta cambiando scheda, indietro, ricarica, filtri, azzera, tastiera, pannello su mobile). In console solo il 401 di `/api/auth/refresh` all'apertura di `/accedi` senza sessione: è previsto (RF-04).
+
+### Chiusura di RF-13
+
+- Requisito spuntato con le "Scelte fatte" (`2eec464`), controlli come la CI in locale, PR #13 con CI verde (lint, test, build, E2E), merge in `develop` (`d52668c`).
+
+---
+
+## RF-14 · Ricerca progetti e ruoli aperti
+
+Branch `feat/rf-14-ricerca-progetti`, partito da `develop` con RF-13 già dentro (riusa `SearchModule` ed `ExplorePage`). File del requisito: `docs/rf/RF-14-ricerca-progetti-e-ruoli.md`.
+
+### Decisioni prese prima di partire
+
+- **Filtro "Livello" nella scheda Ruoli = il mio livello**: scelgo il livello che ho e compaiono i ruoli che chiedono **al massimo** quel livello (Intermedio → ruoli con min. Base o Intermedio). Vale per le competenze scelte, o per tutte quelle del ruolo se non ne scelgo. È il verso opposto del livello minimo di RF-13: lì cerco persone brave almeno così, qui cerco ruoli alla mia portata.
+- **Scheda Progetti senza filtro Stato = progetti non conclusi** (Aperto e In lavorazione), dai più recenti. I conclusi solo scegliendo Stato = Concluso. Il documento dice "progetti aperti più recenti" e il wireframe mostra anche un progetto "In lavorazione".
+- **Il testo cerca anche nelle competenze**: progetti per titolo, descrizione o competenza richiesta da un ruolo; ruoli per titolo, descrizione, titolo del progetto o competenza. Così "Vue" dà risultati coerenti in tutte e tre le schede ("le due schede rispondono allo stesso testo cercato").
+- **Visibilità come il feed di RF-08**: niente progetti eliminati; i nascosti solo per l'admin e il proprietario.
+- **Scheda Ruoli**: solo ruoli `APERTO` di progetti non `CONCLUSO`. "Adatto a te" riusa `matchesRole` di RF-09. Il bottone Candidati compare solo se ci si può candidare (non admin, non proprietario o membro, nessuna candidatura in attesa sul ruolo), con le stesse regole del backend di RF-10, e apre `ApplyDialog` di RF-10.
+- **Paginazione**: Progetti con `skip`/`take` nel DB (l'ordine per data Prisma lo sa fare). Ruoli come RF-13: filtro nel DB, "adatti a me" in TypeScript, poi la pagina.
 
 ---
 
