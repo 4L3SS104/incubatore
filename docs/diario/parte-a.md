@@ -14,7 +14,7 @@ La parte B (Russo) aveva la sua colonna: RF-01, RF-05, RF-08, RF-09, RF-12, RF-1
 | 2 | RF-02 approvazione account, RF-03 gestione utenti | fatti da Russo (PR #7, #11) |
 | 3 | RF-06 profilo, RF-07 disponibilità | fatti da Russo (PR #9) |
 | 4 | RF-10 candidature, RF-11 inviti | fatti da Russo (PR #10) |
-| 5 | RF-13 ricerca persone, RF-14 ricerca progetti e ruoli | **in corso** (RF-13) |
+| 5 | RF-13 ricerca persone, RF-14 ricerca progetti e ruoli | RF-13 fatto (PR #13), RF-14 fatto (PR da aprire) |
 | 6 | Test E2E e correzioni | da fare |
 | + | RF-12 gestione membri, RF-16 segnalazioni (erano di Russo) | da fare |
 
@@ -607,6 +607,93 @@ Commit: `a4f42ef`.
 - `router.push` per filtri, scheda e pagina (il tasto indietro torna al passo prima); `router.replace` per il testo, 300 ms dopo l'ultimo tasto.
 - Filtri in colonna su desktop, in un `Drawer` dal basso su mobile. Il `Drawer` in basso di PrimeVue è alto 10rem: gli ho dato `height: auto; max-height: 85vh`.
 - **Prova nel browser** con il Playwright del repo e **Edge** (`channel: 'msedge'`, così non serve scaricare Chromium), desktop e Pixel 7: 16 controlli OK (link, testo che resta cambiando scheda, indietro, ricarica, filtri, azzera, tastiera, pannello su mobile). In console solo il 401 di `/api/auth/refresh` all'apertura di `/accedi` senza sessione: è previsto (RF-04).
+
+### Chiusura di RF-13
+
+- Requisito spuntato con le "Scelte fatte" (`2eec464`), controlli come la CI in locale, PR #13 con CI verde (lint, test, build, E2E), merge in `develop` (`d52668c`).
+
+---
+
+## RF-14 · Ricerca progetti e ruoli aperti
+
+Branch `feat/rf-14-ricerca-progetti`, partito da `develop` con RF-13 già dentro (riusa `SearchModule` ed `ExplorePage`). File del requisito: `docs/rf/RF-14-ricerca-progetti-e-ruoli.md`.
+
+### Decisioni prese prima di partire
+
+- **Filtro "Livello" nella scheda Ruoli = il mio livello**: scelgo il livello che ho e compaiono i ruoli che chiedono **al massimo** quel livello (Intermedio → ruoli con min. Base o Intermedio). Vale per le competenze scelte, o per tutte quelle del ruolo se non ne scelgo. È il verso opposto del livello minimo di RF-13: lì cerco persone brave almeno così, qui cerco ruoli alla mia portata.
+- **Scheda Progetti senza filtro Stato = progetti non conclusi** (Aperto e In lavorazione), dai più recenti. I conclusi solo scegliendo Stato = Concluso. Il documento dice "progetti aperti più recenti" e il wireframe mostra anche un progetto "In lavorazione".
+- **Il testo cerca anche nelle competenze**: progetti per titolo, descrizione o competenza richiesta da un ruolo; ruoli per titolo, descrizione, titolo del progetto o competenza. Così "Vue" dà risultati coerenti in tutte e tre le schede ("le due schede rispondono allo stesso testo cercato").
+- **Visibilità come il feed di RF-08**: niente progetti eliminati; i nascosti solo per l'admin e il proprietario.
+- **Scheda Ruoli**: solo ruoli `APERTO` di progetti non `CONCLUSO`. "Adatto a te" riusa `matchesRole` di RF-09. Il bottone Candidati compare solo se ci si può candidare (non admin, non proprietario o membro, nessuna candidatura in attesa sul ruolo), con le stesse regole del backend di RF-10, e apre `ApplyDialog` di RF-10.
+- **Paginazione**: Progetti con `skip`/`take` nel DB (l'ordine per data Prisma lo sa fare). Ruoli come RF-13: filtro nel DB, "adatti a me" in TypeScript, poi la pagina.
+
+### Giro 1 · Filtri (`search/project-filters.ts`)
+
+Commit: `66230fd` (test rosso), `b7611e8` (codice).
+
+- `projectsWhere` e `rolesWhere`, funzioni pure come in RF-13. `visibleProject(viewer)` = stessa regola del feed di RF-08.
+- **Il mio livello con `skills.none`**: "nessuna competenza del ruolo chiede più del mio livello" = "tutte chiedono al massimo il mio livello". `levelsAbove('BASE')` = `['INTERMEDIO', 'AVANZATO']`. Un `minLevel` vuoto vuol dire "qualsiasi livello", quindi non blocca mai. Con competenze scelte conta solo il livello chiesto per quelle.
+- "Solo con ruoli aperti" esclude comunque i progetti conclusi.
+- Refactor: `searchWords(q)` (massimo 5 parole) spostata in un punto solo e usata da RF-13 e RF-14.
+
+### Giro 2 · Miniature e risultati dei ruoli (`search/project-results.ts`)
+
+Commit: `582f7d2` (test rosso), `0889211` (codice).
+
+- `toProjectThumb`: ruoli aperti = `APERTO` con posti liberi, zero se il progetto è concluso.
+- `toRoleResult` **riusa `toRole` di RF-09** (posti, competenze, `matchesMe`): in `project-view.service.ts` di Russo ho solo aggiunto `export` a `roleSelect`, `RoleRow` e `toRole`.
+- `canApply`: stesse regole del backend di RF-10 (non admin, non proprietario o membro, nessuna candidatura in attesa, posti liberi). `applied` serve per "Candidatura inviata". Sotto il minimo il ruolo non è "adatto", ma ci si può candidare lo stesso.
+
+### Giro 3 · Service, DTO e rotte
+
+Commit: `de46e76` (test rossi), `d177529` (codice).
+
+- `GET /api/search/projects`: filtro, ordine (più recenti) e pagina **nel DB** (`skip`/`take` + `count`).
+- `GET /api/search/roles`: il DB filtra; poi competenze, team e candidature in attesa di chi guarda (3 query in parallelo con `Promise.all`; per l'admin nessuna); "adatti a me" in TypeScript; poi la pagina. Il totale conta solo i ruoli adatti.
+- Il filtro del livello nella rotta si chiama `myLevel` (non `minLevel` come nel documento) perché vuol dire "il mio livello", il contrario di RF-13.
+- DTO: una classe base `SearchQueryDto` (testo, competenze, pagina) estesa dalle tre schede: le regole di validazione comuni sono scritte una volta sola.
+- Test e2e delle rotte con il service finto (400 su filtri sbagliati, `status` sui ruoli o `myLevel` sui progetti rifiutati). Backend: 42 file, 412 test verdi.
+
+### Prova dal vivo
+
+Backend ricostruito; script Node con login vero di Marco, Giulia, docente e admin; 6 progetti di prova creati nel DB locale (concluso, nascosto, eliminato, con ruolo chiuso…) e tolti alla fine. 24 controlli OK, tra cui:
+- progetti: niente conclusi senza filtro, nascosto visibile solo ad admin e proprietario, "solo con ruoli aperti", testo trovato dalla competenza, area, paginazione;
+- ruoli: "adatti a me" diverso per Marco (NestJS) e Giulia (Vue, ma non i ruoli del suo progetto); il mio livello BASE toglie il ruolo che chiede Vue INTERMEDIO, ma con Figma scelto conta solo Figma;
+- candidatura in attesa → "inviata"; scaduta → di nuovo "Candidati"; 401 senza token, 400 su stato inesistente.
+
+### Figma collegato
+
+- L'account Figma (education) è collegato a Claude Code: legge i frame direttamente dal file dei wireframe (`docs/wireframe/README.md`), con misure, colori e icone, invece di partire dalle PNG.
+- Decisione: **l'app deve essere come il design di Figma**, con dati demo e foto. Ordine concordato: (1) RF-14 con il design, (2) tema globale + barra in basso su mobile, (3) seed demo con le foto, (4) RF-12 e RF-16 con il design, (5) le altre pagine frame per frame, (6) E2E. Chat e Reel restano fuori (extra).
+- Russo sta passando le email da Mailpit a Gmail SMTP: quando lo pubblica, rileggere i `.md` cambiati e allineare.
+
+### Giro 4 · Filtri di Progetti e Ruoli nel link
+
+Commit: `4b2006b` (test rosso), `2fc65b8` (codice).
+
+- Lo stato di Esplora ora ha `people`, `projects` e `roles`. **Si leggono solo i filtri della scheda aperta**: `livello` in Persone è il livello minimo, in Ruoli è il mio livello; leggendo tutto, cambiando scheda il filtro avrebbe cambiato significato.
+
+### Giro 5 · Client API
+
+Commit: `3e3a8f0` (test rosso), `7e826c3` (codice).
+
+- Una funzione `searchQuery` comune alle tre schede (testo, competenze ripetute, pagina dalla seconda, niente valori vuoti); `SearchPage<T>` generico.
+
+### Giro 6 · `useSearch` generico
+
+Commit: `9e5370e` (test rosso), `ddad42f` (refactor).
+
+- `usePeopleSearch` → `useSearch<T, F>` (generics di TypeScript: `T` = risultato, `F` = filtri). Stessa logica dell'ultima ricerca che vince per le tre schede. Nei test il tipo va scritto (`useSearch<PersonResult, PeopleFilters>`) perché un `vi.fn()` non ha tipo.
+
+### Giro 7 · Pagina Esplora come in Figma
+
+Commit: `22c90d0`.
+
+- Letti con il collegamento a Figma i frame 02, 03 e 04 (versione chiara). Componenti nuovi in `components/explore/`: `ExploreChip` (pillola: `toggle` con `aria-pressed`, `menu` con `aria-haspopup`), `ProjectThumbCard`, `ProjectStatusPill`, `RoleResultCard`, `PersonResultCard`. Icone scaricate da Figma in `src/assets/icons/`; colori del design come variabili `--nido-*` in `style.css`.
+- Le schede di PrimeVue restano (tastiera e ARIA già giusti) ma con lo stile "segmented control". In PrimeVue 5 il contenitore è `.p-tablist-content` con `role="tablist"`: il CSS punta al ruolo ARIA, più stabile dei nomi delle classi. Tolte le frecce di scorrimento delle schede.
+- Candidati dalla scheda Ruoli apre `ApplyDialog` di RF-10; dopo l'invio la card dice "Candidatura inviata".
+- **Prova nel browser** (Edge, Pixel 7 e desktop): 12 controlli OK (pillole e link, ricarica, filtri che non passano da una scheda all'altra, "Adatti a me" per Marco, candidatura vera dal browser e poi tolta dal DB, tastiera). Due controlli erano falliti per tempi dello script (letto prima che arrivassero i dati), non della pagina: aggiunte le attese.
+- Ancora diverso dal design, ma non per Esplora: sfondo caldo e font Inter (tema globale), barra in alto/in basso (layout), foto dei progetti (seed demo), banner della licenza PrimeVue.
 
 ---
 

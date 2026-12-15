@@ -1,21 +1,21 @@
-import { ref } from 'vue';
-import type { PeoplePage, PersonResult } from '@/api/search';
-import type { PeopleFilters } from './explore-query';
+import { ref, type Ref } from 'vue';
+import type { SearchPage } from '@/api/search';
 
 /**
- * Stato della scheda Persone di Esplora (RF-13): risultati, totale, caricamento, errore.
+ * Stato di una scheda di Esplora (Persone RF-13, Progetti e Ruoli RF-14): risultati, totale, caricamento, errore.
+ * Generico: `T` è il tipo di un risultato, `F` quello dei filtri della scheda.
  * Vale sempre l'ultima ricerca: se l'utente cambia filtro mentre una richiesta è in corso,
  * la risposta vecchia (o il suo errore) che arriva dopo si ignora.
  */
-export function usePeopleSearch(fetchPage: (q: string, filters: PeopleFilters) => Promise<PeoplePage>) {
-  const items = ref<PersonResult[]>([]);
+export function useSearch<T, F>(fetchPage: (q: string, filters: F) => Promise<SearchPage<T>>) {
+  const items = ref([]) as Ref<T[]>;
   const total = ref(0);
   const loading = ref(false);
   const failed = ref(false);
   /** Numero dell'ultima ricerca partita: una risposta con un numero diverso è vecchia. */
   let latest = 0;
 
-  async function load(q: string, filters: PeopleFilters): Promise<void> {
+  async function load(q: string, filters: F): Promise<void> {
     const mine = ++latest;
     loading.value = true;
     failed.value = false;
@@ -38,6 +38,6 @@ export function usePeopleSearch(fetchPage: (q: string, filters: PeopleFilters) =
 }
 
 /** Nuovi filtri: cambiare un filtro riporta a pagina 1, cambiare solo la pagina la tiene. */
-export function changeFilters(current: PeopleFilters, patch: Partial<PeopleFilters>): PeopleFilters {
+export function changeFilters<F extends { page: number }>(current: F, patch: Partial<F>): F {
   return { ...current, ...patch, page: patch.page ?? 1 };
 }

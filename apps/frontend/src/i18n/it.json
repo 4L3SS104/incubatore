@@ -150,7 +150,6 @@
       "roles": "Ruoli aperti",
       "people": "Persone"
     },
-    "comingSoon": "Questa ricerca arriva a breve.",
     "filters": {
       "title": "Filtri",
       "open": "Filtri",
@@ -167,7 +166,23 @@
       "onlyTeachers": "Solo docenti",
       "reset": "Azzera filtri",
       "showResults": "Mostra i risultati",
-      "catalogFailed": "Non è stato possibile caricare competenze e percorsi."
+      "catalogFailed": "Non è stato possibile caricare competenze e percorsi.",
+      "openFilters": "Tutti i filtri",
+      "withValue": "{label}: {value}",
+      "skillsCount": "Competenze ({count})",
+      "onlyOpenRoles": "Con ruoli aperti",
+      "fitsMe": "Adatti a me",
+      "fitsMeHint": "Le tue competenze soddisfano tutti i livelli minimi del ruolo.",
+      "available": "Disponibili",
+      "area": "Area",
+      "anyArea": "Tutte le aree",
+      "status": "Stato",
+      "notConcluded": "Non conclusi",
+      "myLevel": "Il mio livello",
+      "myLevelHint": "Mostra i ruoli che chiedono al massimo questo livello.",
+      "level": "Livello",
+      "anyLevel": "Qualsiasi livello",
+      "skillsSearch": "Cerca una competenza"
     },
     "people": {
       "results": "Nessuna persona trovata | 1 persona trovata | {count} persone trovate",
@@ -179,8 +194,31 @@
       "skill": "{skill} · {level}",
       "proven": "dimostrata",
       "proofs": "Prove di {name}",
-      "pages": "Pagine dei risultati"
-    }
+      "pages": "Pagine dei risultati",
+      "skills": "Competenze",
+      "proofsCount": "nessuna prova | 1 prova | {count} prove"
+    },
+    "projects": {
+      "results": "Nessun progetto | 1 progetto · più recenti | {count} progetti · più recenti",
+      "openRoles": "nessun ruolo aperto | 1 ruolo aperto | {count} ruoli aperti",
+      "empty": "Nessun progetto corrisponde a questa ricerca.",
+      "loadFailed": "Non è stato possibile cercare i progetti."
+    },
+    "roles": {
+      "results": "Nessun ruolo aperto | 1 ruolo aperto | {count} ruoli aperti",
+      "skills": "Competenze richieste",
+      "skillMin": "{skill} · min. {level}",
+      "skillAny": "{skill} · qualsiasi livello",
+      "seatsFree": "{free} di {total} posti liberi",
+      "applied": "Candidatura inviata",
+      "appliedNotice": "Candidatura inviata per {role}.",
+      "empty": "Nessun ruolo aperto corrisponde a questa ricerca.",
+      "loadFailed": "Non è stato possibile cercare i ruoli."
+    },
+    "retry": "Riprova",
+    "loading": "Ricerca in corso",
+    "pages": "Pagine dei risultati",
+    "emptyHint": "Prova a togliere qualche filtro."
   },
   "common": {
     "todo": "Pagina in costruzione: {page}",

@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { api } from './client';
-import { peopleSearchQuery, searchPeople } from './search';
-import type { PeopleFilters } from '@/pages/explore/explore-query';
+import { peopleSearchQuery, projectsSearchQuery, rolesSearchQuery, searchPeople, searchProjects, searchRoles } from './search';
+import { defaultExploreState, type PeopleFilters } from '@/pages/explore/explore-query';
 
 vi.mock('./client', () => ({ api: vi.fn() }));
 
@@ -49,5 +49,40 @@ describe('ricerca persone, client API (RF-13)', () => {
     vi.mocked(api).mockResolvedValue(page);
     await expect(searchPeople('vue', { ...noFilters, skillIds: [VUE] })).resolves.toEqual(page);
     expect(api).toHaveBeenCalledWith(`/search/people?q=vue&skillIds=${VUE}`);
+  });
+});
+
+describe('ricerca progetti e ruoli, client API (RF-14)', () => {
+  const AREA = '5ab16c98-e273-4fd0-8c16-7e9d3c4f6081';
+  const { projects, roles } = defaultExploreState();
+
+  beforeEach(() => vi.mocked(api).mockReset());
+
+  it('progetti: senza filtri nessun parametro; con tutti i filtri i nomi del backend', () => {
+    expect(projectsSearchQuery('', projects)).toBe('');
+    const query = projectsSearchQuery('aule', {
+      skillIds: [VUE, FIGMA],
+      areaId: AREA,
+      status: 'IN_LAVORAZIONE',
+      onlyOpenRoles: true,
+      page: 3,
+    });
+    expect(query).toBe(
+      `?q=aule&skillIds=${VUE}&skillIds=${FIGMA}&areaId=${AREA}&status=IN_LAVORAZIONE&onlyOpenRoles=true&page=3`,
+    );
+  });
+
+  it('ruoli: senza filtri nessun parametro; con tutti i filtri i nomi del backend', () => {
+    expect(rolesSearchQuery('  ', roles)).toBe('');
+    const query = rolesSearchQuery('vue', { skillIds: [VUE], areaId: AREA, myLevel: 'BASE', fitsMe: true, page: 2 });
+    expect(query).toBe(`?q=vue&skillIds=${VUE}&areaId=${AREA}&myLevel=BASE&fitsMe=true&page=2`);
+  });
+
+  it('searchProjects e searchRoles chiamano le rotte giuste', async () => {
+    vi.mocked(api).mockResolvedValue({ items: [], total: 0, page: 1, pageSize: 20 });
+    await searchProjects('aule', projects);
+    await searchRoles('', { ...roles, fitsMe: true });
+    expect(api).toHaveBeenNthCalledWith(1, '/search/projects?q=aule');
+    expect(api).toHaveBeenNthCalledWith(2, '/search/roles?fitsMe=true');
   });
 });
