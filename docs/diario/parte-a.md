@@ -2,18 +2,21 @@
 
 Questo file racconta passo per passo cosa facciamo nella **colonna A** del piano (`docs/rf/README.md`, "Ordine consigliato"), perché lo facciamo e cosa bisogna saper spiegare. Lo aggiorniamo a ogni passo, insieme ai commit.
 
-La parte B (Russo) ha la sua colonna: RF-01, RF-05, RF-08, RF-09, RF-12, RF-15, RF-16 e l'extra chat.
+La parte B (Russo) aveva la sua colonna: RF-01, RF-05, RF-08, RF-09, RF-12, RF-15, RF-16 e l'extra chat.
+
+**Aggiornamento 15/12:** Russo ha fatto quasi tutto il resto (RF-01, 02, 03, 05, 06–11, 15; PR #4–#12). Da qui in avanti **facciamo noi tutto quello che manca**: RF-13, RF-14, RF-12, RF-16 e i test E2E.
 
 ## Cosa fa la Parte A
 
 | Fase | Requisiti | Stato |
 |---|---|---|
-| 1 | **RF-04** login, logout, password + guard dei ruoli; layout generale (`AppLayout`) | in corso |
-| 2 | RF-02 approvazione account, RF-03 gestione utenti | da fare |
-| 3 | RF-06 profilo, RF-07 disponibilità | da fare |
-| 4 | RF-10 candidature, RF-11 inviti | da fare |
-| 5 | RF-13 ricerca persone, RF-14 ricerca progetti e ruoli | da fare |
+| 1 | **RF-04** login, logout, password + guard dei ruoli; layout generale (`AppLayout`) | fatto (PR #5) |
+| 2 | RF-02 approvazione account, RF-03 gestione utenti | fatti da Russo (PR #7, #11) |
+| 3 | RF-06 profilo, RF-07 disponibilità | fatti da Russo (PR #9) |
+| 4 | RF-10 candidature, RF-11 inviti | fatti da Russo (PR #10) |
+| 5 | RF-13 ricerca persone, RF-14 ricerca progetti e ruoli | **in corso** (RF-13) |
 | 6 | Test E2E e correzioni | da fare |
+| + | RF-12 gestione membri, RF-16 segnalazioni (erano di Russo) | da fare |
 
 Ogni RF viene fatto completo (backend + frontend) da chi lo prende: una PR contiene la funzione intera (ADR-001) e all'esposizione ognuno sa spiegare il suo RF dall'inizio alla fine.
 
@@ -501,6 +504,33 @@ Commit: `2e5d257` (test rosso), `49d17f3` (codice).
 **Prova dal vivo:** `prova123!` (senza maiuscola) → 400 `PASSWORD_TOO_WEAK`; `Èlite2026_` → 201.
 
 **Imprevisto utile da sapere:** con `curl` da Git Bash su Windows, `Èlite2026_` veniva rifiutata. Abbiamo controllato passo per passo: la regola dentro il container accetta la password; la stessa richiesta fatta con Node (`fetch`), sia diretta al backend sia attraverso nginx, risponde 201. Quindi l'app è giusta: è `curl` su Windows che rovina i caratteri accentati. **Per provare l'API con lettere accentate usare Node, Swagger (`/api/docs`) o il browser, non `curl` da Git Bash.**
+
+---
+
+## Revisione e merge di #11 (RF-03) e #12 (RF-15) · 15/12
+
+- Rivista la PR #11 (RF-03, Russo) prima del merge. Punti da saper spiegare:
+  - le regole "un admin non agisce su sé stesso" (409 `CANNOT_TARGET_SELF`) e "resta almeno un admin attivo" (409 `LAST_ADMIN`) stanno nel **backend**, non solo nei pulsanti;
+  - `SELECT … FOR UPDATE` sulle righe degli admin attivi: due admin che si declassano a vicenda nello stesso momento non possono leggere entrambi "siamo in 2" e lasciare l'app senza admin;
+  - sospensione **immediata**: refresh token revocati e la guard JWT legge lo stato dal DB a ogni richiesta, quindi anche l'access token smette di valere subito.
+- Note minori, non bloccanti: `reactivate` non ricontrolla che chi agisce sia ancora admin (le altre azioni sì); `DomainsService.list` fa una `count` per dominio. Resta un **[DA CONFERMARE]** in RF-03: chi diventa admin resta nei team?
+- Merge: #11 → `39b54ee`, #12 → `96f25ed`. L'unico file toccato da entrambe era `it.json`: Git l'ha unito da solo, controllato che sia JSON valido. CI di `develop` verde dopo i due merge.
+
+---
+
+## RF-13 · Ricerca persone
+
+Branch `feat/rf-13-ricerca` (RF-14 avrà un branch suo). File del requisito: `docs/rf/RF-13-ricerca-persone.md`.
+
+### Decisioni prese prima di partire
+
+- **Più competenze cercate = le deve avere tutte** (AND), ognuna almeno al livello minimo. Chi cerca "Vue + Figma" per un ruolo vuole persone che sanno fare entrambe le cose.
+- **Livello minimo**: Prisma non sa fare `gte` su un enum, quindi una funzione pura `levelsAtLeast('INTERMEDIO')` dà `['INTERMEDIO', 'AVANZATO']` e la query usa `level: { in: [...] }`. È l'ordine BASE=1 < INTERMEDIO=2 < AVANZATO=3 del documento, scritto in modo che Prisma lo capisca.
+- **Chi non compare**: admin, account non `ATTIVO`, profili nascosti dalla moderazione (`profileHiddenAt`); l'admin però vede anche i profili nascosti.
+- **Disponibilità**: si riusa `availableNowWhere()` di RF-07 ("fino al" scaduto = `DA_AGGIORNARE`).
+- **Testo `q`**: ogni parola deve stare nel nome, nel cognome o nel nome di una competenza ("Vue" trova chi ha Vue). Niente ricerca per email: il risultato non la mostra.
+- **Ordine**: prima chi ha più competenze *dimostrate* tra quelle cercate, poi disponibilità, poi nome. Prisma non sa ordinare per questo conteggio: si filtra nel DB, si ordina in TypeScript con una funzione pura e poi si taglia la pagina. Con gli utenti di una scuola (centinaia) va bene ed è più semplice di una query SQL scritta a mano.
+- **Card leggera** `PersonResultDto` senza email: `UserChip`, percorso, fino a 4 competenze, fino a 3 miniature delle prove (non nascoste).
 
 ---
 
