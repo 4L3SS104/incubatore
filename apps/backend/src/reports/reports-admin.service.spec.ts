@@ -238,6 +238,9 @@ describe('ReportsAdminService, azioni (RF-16)', () => {
     s = setup();
     s.prisma.report.findUnique.mockResolvedValue({ id: 'r1', targetType: 'PROGETTO', projectId: 'p1', reportedUserId: null, proofId: null, messageId: null });
     s.prisma.project.findUnique.mockResolvedValue({ id: 'p1', ownerId: 'u9', hiddenAt: null });
+    s.prisma.user.findUnique.mockResolvedValue({ id: 'p1', profileHiddenAt: null });
+    s.prisma.skillProof.findUnique.mockResolvedValue({ hiddenAt: null, userSkill: { userId: 'u9' } });
+    s.prisma.message.findUnique.mockResolvedValue({ senderId: 'u9', hiddenAt: null });
   });
 
   it('Archivia: tutte le segnalazioni aperte sul contenuto, log SEGNALAZIONE_GESTITA', async () => {
