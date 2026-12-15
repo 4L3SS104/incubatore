@@ -14,7 +14,7 @@ La parte B (Russo) aveva la sua colonna: RF-01, RF-05, RF-08, RF-09, RF-12, RF-1
 | 2 | RF-02 approvazione account, RF-03 gestione utenti | fatti da Russo (PR #7, #11) |
 | 3 | RF-06 profilo, RF-07 disponibilità | fatti da Russo (PR #9) |
 | 4 | RF-10 candidature, RF-11 inviti | fatti da Russo (PR #10) |
-| 5 | RF-13 ricerca persone, RF-14 ricerca progetti e ruoli | RF-13 fatto (PR #13), **RF-14 in corso** |
+| 5 | RF-13 ricerca persone, RF-14 ricerca progetti e ruoli | RF-13 fatto (PR #13), RF-14 fatto (PR da aprire) |
 | 6 | Test E2E e correzioni | da fare |
 | + | RF-12 gestione membri, RF-16 segnalazioni (erano di Russo) | da fare |
 
@@ -660,6 +660,40 @@ Backend ricostruito; script Node con login vero di Marco, Giulia, docente e admi
 - progetti: niente conclusi senza filtro, nascosto visibile solo ad admin e proprietario, "solo con ruoli aperti", testo trovato dalla competenza, area, paginazione;
 - ruoli: "adatti a me" diverso per Marco (NestJS) e Giulia (Vue, ma non i ruoli del suo progetto); il mio livello BASE toglie il ruolo che chiede Vue INTERMEDIO, ma con Figma scelto conta solo Figma;
 - candidatura in attesa → "inviata"; scaduta → di nuovo "Candidati"; 401 senza token, 400 su stato inesistente.
+
+### Figma collegato
+
+- L'account Figma (education) è collegato a Claude Code: legge i frame direttamente dal file dei wireframe (`docs/wireframe/README.md`), con misure, colori e icone, invece di partire dalle PNG.
+- Decisione: **l'app deve essere come il design di Figma**, con dati demo e foto. Ordine concordato: (1) RF-14 con il design, (2) tema globale + barra in basso su mobile, (3) seed demo con le foto, (4) RF-12 e RF-16 con il design, (5) le altre pagine frame per frame, (6) E2E. Chat e Reel restano fuori (extra).
+- Russo sta passando le email da Mailpit a Gmail SMTP: quando lo pubblica, rileggere i `.md` cambiati e allineare.
+
+### Giro 4 · Filtri di Progetti e Ruoli nel link
+
+Commit: `4b2006b` (test rosso), `2fc65b8` (codice).
+
+- Lo stato di Esplora ora ha `people`, `projects` e `roles`. **Si leggono solo i filtri della scheda aperta**: `livello` in Persone è il livello minimo, in Ruoli è il mio livello; leggendo tutto, cambiando scheda il filtro avrebbe cambiato significato.
+
+### Giro 5 · Client API
+
+Commit: `3e3a8f0` (test rosso), `7e826c3` (codice).
+
+- Una funzione `searchQuery` comune alle tre schede (testo, competenze ripetute, pagina dalla seconda, niente valori vuoti); `SearchPage<T>` generico.
+
+### Giro 6 · `useSearch` generico
+
+Commit: `9e5370e` (test rosso), `ddad42f` (refactor).
+
+- `usePeopleSearch` → `useSearch<T, F>` (generics di TypeScript: `T` = risultato, `F` = filtri). Stessa logica dell'ultima ricerca che vince per le tre schede. Nei test il tipo va scritto (`useSearch<PersonResult, PeopleFilters>`) perché un `vi.fn()` non ha tipo.
+
+### Giro 7 · Pagina Esplora come in Figma
+
+Commit: `22c90d0`.
+
+- Letti con il collegamento a Figma i frame 02, 03 e 04 (versione chiara). Componenti nuovi in `components/explore/`: `ExploreChip` (pillola: `toggle` con `aria-pressed`, `menu` con `aria-haspopup`), `ProjectThumbCard`, `ProjectStatusPill`, `RoleResultCard`, `PersonResultCard`. Icone scaricate da Figma in `src/assets/icons/`; colori del design come variabili `--nido-*` in `style.css`.
+- Le schede di PrimeVue restano (tastiera e ARIA già giusti) ma con lo stile "segmented control". In PrimeVue 5 il contenitore è `.p-tablist-content` con `role="tablist"`: il CSS punta al ruolo ARIA, più stabile dei nomi delle classi. Tolte le frecce di scorrimento delle schede.
+- Candidati dalla scheda Ruoli apre `ApplyDialog` di RF-10; dopo l'invio la card dice "Candidatura inviata".
+- **Prova nel browser** (Edge, Pixel 7 e desktop): 12 controlli OK (pillole e link, ricarica, filtri che non passano da una scheda all'altra, "Adatti a me" per Marco, candidatura vera dal browser e poi tolta dal DB, tastiera). Due controlli erano falliti per tempi dello script (letto prima che arrivassero i dati), non della pagina: aggiunte le attese.
+- Ancora diverso dal design, ma non per Esplora: sfondo caldo e font Inter (tema globale), barra in alto/in basso (layout), foto dei progetti (seed demo), banner della licenza PrimeVue.
 
 ---
 
