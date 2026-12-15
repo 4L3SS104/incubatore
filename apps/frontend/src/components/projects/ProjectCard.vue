@@ -1,8 +1,13 @@
 <script setup lang="ts">
-/** Post del feed (U2): proprietario, copertina, titolo, stato, inizio della descrizione, ruoli aperti. */
+/**
+ * Post del feed (U2), come il frame Figma D1/01: proprietario, copertina con lo stato sopra, titolo,
+ * inizio della descrizione, ruoli aperti come pillole viola (piena con ★ se "adatto a te"), azioni.
+ */
 import Button from 'primevue/button';
 import Tag from 'primevue/tag';
 import { computed, ref } from 'vue';
+import linkIcon from '@/assets/icons/link.svg';
+import starWhite from '@/assets/icons/star-white.svg';
 import { useI18n } from 'vue-i18n';
 import type { ProjectCard } from '@/api/projects';
 import StatusTag from '@/components/StatusTag.vue';
@@ -41,34 +46,33 @@ async function copyLink() {
 <template>
   <article class="card" :aria-labelledby="titleId">
     <header class="head">
-      <UserChip :user="project.owner" :subtitle="relativeTime(project.createdAt)" />
+      <UserChip :user="project.owner" :subtitle="relativeTime(project.createdAt)" class="owner" />
       <Tag v-if="project.hidden" :value="t('projects.hidden')" severity="danger" />
     </header>
 
-    <RouterLink v-if="project.imageUrl" :to="detail" class="cover" tabindex="-1" aria-hidden="true">
-      <img :src="project.imageUrl" alt="" loading="lazy">
-    </RouterLink>
-
-    <div class="body">
-      <div class="title-row">
-        <h2 :id="titleId">
-          <RouterLink :to="detail">{{ project.title }}</RouterLink>
-        </h2>
-        <StatusTag :status="project.status" />
-      </div>
-      <p class="description">{{ project.description }}</p>
-
-      <section v-if="project.openRoles.length" class="roles" :aria-label="t('projects.card.openRoles')">
-        <h3>{{ t('projects.card.openRoles') }}</h3>
-        <ul>
-          <li v-for="role in project.openRoles" :key="role.id" :class="{ match: role.matchesMe }">
-            <span v-if="role.matchesMe" class="match-label">{{ t('projects.matchesMe') }} ·</span>
-            {{ role.title }}
-            <span class="seats">{{ t('projects.seatsFree', { free: role.seatsFree, total: role.seats }) }}</span>
-          </li>
-        </ul>
-      </section>
+    <div class="cover" :class="{ empty: !project.imageUrl }">
+      <RouterLink v-if="project.imageUrl" :to="detail" tabindex="-1" aria-hidden="true">
+        <img :src="project.imageUrl" alt="" loading="lazy">
+      </RouterLink>
+      <StatusTag :status="project.status" class="status" />
     </div>
+
+    <h2 :id="titleId" class="title">
+      <RouterLink :to="detail">{{ project.title }}</RouterLink>
+    </h2>
+    <p class="description">{{ project.description }}</p>
+
+    <section v-if="project.openRoles.length" class="roles" :aria-label="t('projects.card.openRoles')">
+      <h3>{{ t('projects.card.openRoles') }}</h3>
+      <ul>
+        <li v-for="role in project.openRoles" :key="role.id" :class="{ match: role.matchesMe }">
+          <img v-if="role.matchesMe" :src="starWhite" alt="" width="12" height="12">
+          <span v-if="role.matchesMe" class="sr-only">{{ t('projects.matchesMe') }}:</span>
+          <strong>{{ role.title }}</strong>
+          <span>{{ t('projects.seatsFree', { free: role.seatsFree, total: role.seats }) }}</span>
+        </li>
+      </ul>
+    </section>
 
     <footer class="actions">
       <RouterLink
@@ -90,65 +94,77 @@ async function copyLink() {
           @click="navigate"
         />
       </RouterLink>
-      <Button
-        :label="copied ? t('projects.card.copied') : t('projects.card.copyLink')"
-        severity="secondary"
-        text
-        @click="copyLink"
-      />
+      <button type="button" class="copy" @click="copyLink">
+        <img :src="linkIcon" alt="" width="16" height="16">
+        {{ copied ? t('projects.card.copied') : t('projects.card.copyLink') }}
+      </button>
     </footer>
   </article>
 </template>
 
 <style scoped>
 .card {
-  border: 1px solid var(--p-content-border-color);
-  border-radius: 1rem;
-  background: var(--p-content-background);
-  overflow: hidden;
   display: flex;
   flex-direction: column;
+  gap: 14px;
+  padding: 16px;
+  border: 1px solid var(--nido-border);
+  border-radius: var(--nido-radius-card);
+  background: var(--nido-surface);
 }
 .head {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  gap: 0.5rem;
-  padding: 0.9rem 1rem;
+  gap: 8px;
+}
+.owner :deep(.p-avatar) {
+  width: 40px;
+  height: 40px;
+  background: var(--nido-success-soft);
+  font-size: 14px;
+  font-weight: 600;
+}
+.cover {
+  position: relative;
+  border-radius: 16px;
+  overflow: hidden;
 }
 .cover img {
   display: block;
   width: 100%;
-  aspect-ratio: 16 / 10;
+  aspect-ratio: 568 / 320;
   object-fit: cover;
 }
-.body {
-  padding: 0.9rem 1rem 0;
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
+.cover.empty {
+  min-height: 0;
 }
-.title-row {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 0.75rem;
+.cover .status {
+  position: absolute;
+  top: 12px;
+  left: 12px;
 }
-h2 {
+.cover.empty .status {
+  position: static;
+}
+.title {
   margin: 0;
-  font-size: 1.2rem;
+  font-size: 20px;
+  font-weight: 700;
 }
-h2 a {
-  color: inherit;
+.title a {
+  color: var(--nido-text);
   text-decoration: none;
 }
-h2 a:hover,
-h2 a:focus-visible {
+.title a:hover,
+.title a:focus-visible {
   text-decoration: underline;
 }
 .description {
   margin: 0;
-  color: var(--p-text-muted-color);
+  color: var(--nido-text-muted);
+  font-size: 14px;
+  line-height: 20px;
   display: -webkit-box;
   -webkit-line-clamp: 3;
   line-clamp: 3;
@@ -157,11 +173,10 @@ h2 a:focus-visible {
   white-space: pre-line;
 }
 .roles h3 {
-  margin: 0.25rem 0 0.4rem;
-  font-size: 0.8rem;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  color: var(--p-text-muted-color);
+  margin: 0 0 6px;
+  color: var(--nido-text-muted);
+  font-size: 12px;
+  font-weight: 600;
 }
 .roles ul {
   list-style: none;
@@ -169,28 +184,56 @@ h2 a:focus-visible {
   padding: 0;
   display: flex;
   flex-wrap: wrap;
-  gap: 0.4rem;
+  gap: 6px;
 }
 .roles li {
-  border-radius: 999px;
-  padding: 0.25rem 0.7rem;
-  font-size: 0.85rem;
-  background: var(--p-surface-100);
-  color: var(--p-surface-800);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  border-radius: var(--nido-radius-pill);
+  background: var(--nido-violet-soft);
+  color: var(--nido-violet);
+  font-size: 12px;
 }
-.roles li.match {
-  background: var(--p-primary-100);
-  color: var(--p-primary-800);
+.roles li strong {
   font-weight: 600;
 }
-.seats {
-  margin-left: 0.35rem;
-  opacity: 0.8;
+.roles li.match {
+  background: var(--nido-violet);
+  color: #fff;
 }
 .actions {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.5rem;
-  padding: 1rem;
+  gap: 8px;
+}
+.copy {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 16px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--nido-text);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.copy:hover {
+  background: var(--nido-bg);
+}
+.copy:focus-visible {
+  outline: 2px solid var(--nido-accent);
+}
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
 }
 </style>

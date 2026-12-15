@@ -150,7 +150,17 @@
     "loadFailed": "Non riesco a caricare i progetti.",
     "retry": "Riprova",
     "end": "Hai visto tutti i progetti",
-    "myStatus": "Il tuo stato"
+    "myStatus": "Il tuo stato",
+    "sidebar": {
+      "label": "Per te",
+      "updateAvailability": "Aggiorna disponibilità",
+      "peopleTitle": "Persone che potrebbero servirti",
+      "peopleHint": "Hanno le competenze richieste dai tuoi progetti aperti",
+      "profile": "Profilo",
+      "profileOf": "Profilo di {name}",
+      "skillsTitle": "Competenze più cercate",
+      "skillCount": "{skill} · {count}"
+    }
   },
   "explore": {
     "title": "Esplora",
