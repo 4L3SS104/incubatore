@@ -718,6 +718,24 @@ Branch `feat/tema-figma`.
   - Durante gli screenshot il login falliva: era il **limite di 5 tentativi al minuto** di RF-04 (troppi login di prova di fila). Funziona come deve.
 - **Licenza PrimeVue 5**: fa parte di **PrimeUI**, gratuito per studenti con la *Community License* ma serve una **chiave**; senza, il banner "Invalid PrimeUI License" copre Casella e Profilo nella barra in basso. Scelta: opzione (a), chiave gratuita. `feat` dopo: la chiave si legge da `VITE_PRIMEUI_LICENSE` nel `.env` principale (anche nella build Docker, come `ARG`); README e `.env.example` spiegano come. Vite espone al browser solo le variabili `VITE_*`.
 
+### Chiusura del tema
+
+- PR #17. Al primo giro l'**E2E su mobile era rosso** (passo 3, crea progetto): la barra in basso, fissa, copriva le azioni fisse del form ("Pubblica progetto"). Bug vero, non del test. Come nel frame Figma 09 (che non ha la barra), nel form del progetto la barra in basso non c'è: flag `hideBottomNav` sulla rotta (`9f8161f`). Al secondo giro CI verde, merge (`3094cc1`).
+
+---
+
+## Dati demo con foto (passo 3 del piano)
+
+Branch `chore/seed-demo`.
+
+- Le foto vengono dal file Figma: sono 5 (studenti al tavolo, magazzino del lab, treno, serra, wireframe su carta), usate sia per i progetti sia per le prove; nel design gli avatar sono iniziali su colore pastello, non foto. Scaricate in `apps/backend/prisma/seed-assets/` (erano JPEG con estensione .png: rinominate in .jpg).
+- `prisma/seed-demo.ts` (chiamato da `seed.ts` al posto del vecchio blocco demo): 11 persone (2 docenti) con percorso, bio, disponibilità diverse (anche "da aggiornare" e "non disponibile"), competenze e prove con foto; 7 progetti come nei wireframe (uno In lavorazione, uno Concluso) con ruoli, competenze richieste, membri entrati con il loro ruolo e storico `INGRESSO`; 3 candidature e 2 inviti in attesa con la notifica a chi li riceve (stesso payload dei service di RF-10/11).
+- Le foto si copiano negli upload **come un upload vero** (nome UUID, nel DB solo il percorso relativo). Se il percorso c'è ma il file no (volume degli upload nuovo), si ricopia.
+- **Idempotente**: tutto si crea solo se non c'è già (email, titolo, titolo della prova, coppia ruolo-persona). I dati del profilo si scrivono solo alla creazione: le modifiche fatte durante la demo restano.
+- I tre account che c'erano già (Giulia, Marco, Laura) restano uguali: li usano il README e l'E2E; ora hanno anche bio e disponibilità.
+- **Provato**: (1) sul DB locale, seed lanciato due volte: conteggi identici; (2) su un **DB nuovo** creato apposta nello stesso Postgres (migrazioni + seed, due volte), come nella CI: 12 utenti, 7 progetti, 12 ruoli (2 chiusi: quello pieno e quello del progetto concluso), 11 membri, 10 prove, 3 candidature, 2 inviti, 5 notifiche; poi DB tolto. Screenshot di Esplora, Home e Profilo: nessuna immagine rotta.
+- Pulizia del DB locale: tolte 2 notifiche rimaste dalle mie prove (candidature di prova già cancellate).
+
 ---
 
 ## Punti aperti
