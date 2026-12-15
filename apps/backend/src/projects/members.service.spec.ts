@@ -23,7 +23,7 @@ const project = (over: object = {}) => ({
 
 function setup() {
   const prisma = {
-    project: { findUnique: vi.fn().mockResolvedValue(project()) },
+    project: { findUnique: vi.fn().mockResolvedValue(project()), updateMany: vi.fn().mockResolvedValue({ count: 1 }) },
     projectMember: {
       findFirst: vi.fn().mockResolvedValue({ id: 'm2', roleId: 'r1' }),
       findMany: vi.fn().mockResolvedValue([{ userId: OWNER.id }, { userId: 'user-3' }]),
@@ -182,5 +182,62 @@ describe('MembersService.leave (RF-12)', () => {
   it('progetto eliminato: 404', async () => {
     s.prisma.project.findUnique.mockResolvedValue(project({ deletedAt: new Date() }));
     expect(await failure(s.members.leave(OTHER, 'p1', LEAVE_REASON))).toEqual({ status: 404, code: 'PROJECT_NOT_FOUND' });
+  });
+});
+
+describe('MembersService.transferOwnership (RF-12)', () => {
+  let s: ReturnType<typeof setup>;
+  beforeEach(() => {
+    s = setup();
+    s.prisma.projectMember.findMany.mockResolvedValue([{ userId: OWNER.id }, { userId: OTHER.id }, { userId: 'user-3' }]);
+  });
+  const WHY = 'Da gennaio seguo un altro progetto';
+
+  it('passa la proprietà a un membro attivo: nuovo proprietario, log, avviso a lui e agli altri membri', async () => {
+    await s.members.transferOwnership(OWNER, 'p1', OTHER.id, WHY);
+
+    expect(s.prisma.projectMember.findFirst).toHaveBeenCalledWith({
+      where: { projectId: 'p1', userId: OTHER.id, leftAt: null },
+      select: { id: true, roleId: true },
+    });
+    // Solo se il proprietario è ancora lui: due passaggi insieme non vanno a buon fine entrambi.
+    expect(s.prisma.project.updateMany).toHaveBeenCalledWith({
+      where: { id: 'p1', ownerId: OWNER.id },
+      data: { ownerId: OTHER.id },
+    });
+    expect(s.prisma.projectLog.create).toHaveBeenCalledWith({
+      data: { projectId: 'p1', action: 'PASSAGGIO_PROPRIETA', actorId: OWNER.id, targetUserId: OTHER.id, reason: WHY },
+    });
+    // Il vecchio proprietario resta nel team: nessuna uscita.
+    expect(s.prisma.projectMember.updateMany).not.toHaveBeenCalled();
+    const payload = { projectId: 'p1', projectTitle: 'App aule studio', actorId: OWNER.id, newOwnerId: OTHER.id, newOwnerName: 'Marco Rossi', reason: WHY };
+    expect(s.notifications.notify.mock.calls.map(([n]) => n)).toEqual([
+      { recipientId: OTHER.id, type: 'PROPRIETA_PASSATA', payload },
+      { recipientId: 'user-3', type: 'PROPRIETA_PASSATA', payload },
+    ]);
+  });
+
+  it('a sé stessi: 409', async () => {
+    expect(await failure(s.members.transferOwnership(OWNER, 'p1', OWNER.id, WHY))).toEqual({ status: 409, code: 'ALREADY_OWNER' });
+    expect(s.prisma.project.updateMany).not.toHaveBeenCalled();
+  });
+
+  it('a chi non è un membro attivo: 404', async () => {
+    s.prisma.projectMember.findFirst.mockResolvedValue(null);
+    expect(await failure(s.members.transferOwnership(OWNER, 'p1', 'user-9', WHY))).toEqual({ status: 404, code: 'MEMBER_NOT_FOUND' });
+    expect(s.prisma.project.updateMany).not.toHaveBeenCalled();
+  });
+
+  it('solo il proprietario (403); non a progetto concluso (409)', async () => {
+    expect(await failure(s.members.transferOwnership(OTHER, 'p1', 'user-3', WHY))).toEqual({ status: 403, code: 'FORBIDDEN' });
+    s.prisma.project.findUnique.mockResolvedValue(project({ status: 'CONCLUSO' }));
+    expect(await failure(s.members.transferOwnership(OWNER, 'p1', OTHER.id, WHY))).toEqual({ status: 409, code: 'PROJECT_CONCLUDED' });
+  });
+
+  it('la proprietà è già passata nel frattempo: 403, niente log né notifiche', async () => {
+    s.prisma.project.updateMany.mockResolvedValue({ count: 0 });
+    expect(await failure(s.members.transferOwnership(OWNER, 'p1', OTHER.id, WHY))).toEqual({ status: 403, code: 'FORBIDDEN' });
+    expect(s.prisma.projectLog.create).not.toHaveBeenCalled();
+    expect(s.notifications.notify).not.toHaveBeenCalled();
   });
 });
