@@ -864,7 +864,6 @@
       "notifications": "Notifiche",
       "invitations": "Inviti",
       "applications": "Candidature",
-      "notificationsSoon": "Qui arriveranno le notifiche.",
       "myRequestsHint": "Candidature e inviti che hai inviato · {n} in attesa",
       "noInvitations": "Nessun invito.",
       "noApplications": "Nessuna candidatura in attesa sui tuoi progetti.",
@@ -895,6 +894,55 @@
       "FORBIDDEN": "Non hai i permessi per questa azione.",
       "NETWORK_ERROR": "Connessione assente: riprova.",
       "generic": "Qualcosa non ha funzionato. Riprova."
+    }
+  },
+  "notifications": {
+    "title": "Notifiche",
+    "bell": "Notifiche",
+    "bellUnread": "Notifiche, nessuna non letta | Notifiche, 1 non letta | Notifiche, {count} non lette",
+    "arrived": "Nessuna notifica nuova | Hai 1 notifica non letta | Hai {count} notifiche non lette",
+    "unread": "Non letta",
+    "readAll": "Segna tutte come lette",
+    "allRead": "Nessuna notifica da segnare. | 1 notifica segnata come letta. | {count} notifiche segnate come lette.",
+    "seeAll": "Vedi tutte",
+    "loadMore": "Carica altre",
+    "loading": "Caricamento delle notifiche",
+    "loadFailed": "Non riesco a caricare le notifiche. Riprova tra poco.",
+    "empty": "Nessuna notifica per ora.",
+    "emptyUnread": "Nessuna notifica da leggere.",
+    "filters": {
+      "label": "Quali notifiche mostrare",
+      "all": "Tutte",
+      "unread": "Non lette"
+    },
+    "causes": {
+      "ROLE_FULL": "il ruolo è al completo",
+      "ROLE_CLOSED": "il ruolo è stato chiuso",
+      "PROJECT_CONCLUDED": "il progetto è concluso",
+      "PROJECT_DELETED": "il progetto è stato eliminato"
+    },
+    "types": {
+      "CANDIDATURA_RICEVUTA": "Nuova candidatura di {actor} come {role} in «{project}».",
+      "CANDIDATURA_ACCETTATA": "La tua candidatura come {role} in «{project}» è stata accettata: fai parte del team!",
+      "CANDIDATURA_RIFIUTATA": "La tua candidatura come {role} in «{project}» non è stata accettata.",
+      "CANDIDATURA_SCADUTA": "La tua candidatura come {role} in «{project}» è scaduta senza risposta.",
+      "CANDIDATURA_ANNULLATA": "La tua candidatura come {role} in «{project}» è stata annullata: {cause}.",
+      "INVITO_RICEVUTO": "{actor} ti ha invitato come {role} in «{project}».",
+      "INVITO_ACCETTATO": "{actor} ha accettato il tuo invito come {role} in «{project}».",
+      "INVITO_RIFIUTATO": "{actor} ha rifiutato il tuo invito come {role} in «{project}».",
+      "INVITO_SCADUTO": "L'invito come {role} in «{project}» è scaduto senza risposta.",
+      "INVITO_ANNULLATO": "L'invito come {role} in «{project}» è stato annullato: {cause}.",
+      "MEMBRO_RIMOSSO": "Non fai più parte del team di «{project}».",
+      "MEMBRO_USCITO": "{actor} ha lasciato il team di «{project}».",
+      "PROPRIETA_PASSATA": "La proprietà di «{project}» è passata a {owner}.",
+      "PROPRIETA_PASSATA_ME": "Ora la proprietà di «{project}» è tua.",
+      "STATO_PROGETTO_CAMBIATO": "Il progetto «{project}» è passato a «{status}».",
+      "PROGETTO_ELIMINATO": "Il progetto «{project}» è stato eliminato.",
+      "ACCOUNT_APPROVATO": "Il tuo account è stato approvato. Ti diamo il benvenuto su Nido!",
+      "ACCOUNT_RIFIUTATO": "La tua richiesta di registrazione non è stata accettata.",
+      "COMPETENZA_APPROVATA": "La competenza «{skill}» che hai proposto è stata approvata.",
+      "COMPETENZA_APPROVATA_RENAMED": "La competenza «{proposed}» che hai proposto è stata approvata come «{skill}».",
+      "COMPETENZA_RIFIUTATA": "La competenza «{skill}» che hai proposto non è stata approvata."
     }
   }
 }
