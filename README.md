@@ -48,6 +48,10 @@ MAIL_FROM="Nido <indirizzo@gmail.com>"      # stesso indirizzo di SMTP_USER
 
 Poi `docker compose up -d backend`. I link nelle email usano `APP_URL`: con `localhost` si aprono solo dal PC su cui gira Nido.
 
+### Online dietro un tunnel o un reverse proxy
+
+Se davanti a nginx c'è un altro proxy (es. Tailscale Funnel), in `.env` mettete `TRUST_PROXY_HOPS=2`, oltre a `APP_URL` e `CORS_ORIGIN` con l'indirizzo pubblico. Il limite ai tentativi di login conta per IP + email: con il numero sbagliato tutti avrebbero lo stesso IP (troppo basso) o chiunque potrebbe fingerne uno diverso (troppo alto).
+
 ### Licenza PrimeVue (PrimeUI)
 
 PrimeVue 5 fa parte di PrimeUI: per studenti e progetti scolastici è gratuito con la [Community License](https://primeui.dev/licenses/community), ma serve una chiave. Senza chiave l'app funziona ma mostra il banner "Invalid PrimeUI License". In `.env`:
