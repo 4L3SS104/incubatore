@@ -11,7 +11,18 @@
     "profile": "Profilo",
     "inbox": "Casella",
     "admin": "Area admin",
-    "logout": "Esci"
+    "logout": "Esci",
+    "main": "Navigazione principale",
+    "searchLabel": "Cerca in Esplora",
+    "searchPlaceholder": "Cerca progetti, ruoli, persone…",
+    "new": "Nuovo",
+    "adminShort": "Admin",
+    "myProfile": "Il mio profilo",
+    "editProfile": "Modifica profilo",
+    "myRequests": "Le mie richieste",
+    "account": "Menu dell'account di {name}",
+    "unread": "non lette",
+    "unreadCount": "{count} non lette"
   },
   "auth": {
     "login": "Accedi",
