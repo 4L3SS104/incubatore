@@ -46,6 +46,7 @@ import RespondDialog from '@/components/requests/RespondDialog.vue';
 import { useRespond } from '@/components/requests/use-respond';
 import TeamPanel from '@/components/projects/TeamPanel.vue';
 import ReasonDialog from '@/components/ReasonDialog.vue';
+import ReportButton from '@/components/ReportButton.vue';
 import StatusTag from '@/components/StatusTag.vue';
 import UserChip from '@/components/UserChip.vue';
 import { formatDate, formatDateTime, relativeTime } from '@/utils/relative-time';
@@ -335,6 +336,7 @@ watch(() => String(route.params.id), load, { immediate: true });
               </div>
               <h1>{{ p.title }}</h1>
               <UserChip :user="p.owner" :subtitle="t('projects.detail.owner')" />
+              <ReportButton v-if="can?.canReport" target-type="PROGETTO" :target-id="p.id" size="small" class="report" />
             </div>
           </header>
 

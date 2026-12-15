@@ -24,6 +24,7 @@ import { getProfile, getUserProjects, getUserProposals, type Profile, profileErr
 import { getInvitableProjects, type InvitableProject } from '@/api/requests';
 import AvailabilityDot from '@/components/AvailabilityDot.vue';
 import InviteDialog from '@/components/requests/InviteDialog.vue';
+import ReportButton from '@/components/ReportButton.vue';
 import { describeAvailability } from '@/components/profile/availability';
 import StatusTag from '@/components/StatusTag.vue';
 import { useAuthStore } from '@/stores/auth';
@@ -49,6 +50,10 @@ const canInvite = computed(
 const userId = computed(() => (route.name === 'my-profile' ? auth.user?.id : (route.params.id as string | undefined)));
 const isAdmin = computed(() => auth.user?.role === 'ADMIN');
 /** Profilo nascosto dalla moderazione, visto da un'altra persona: solo il nome. */
+/** RF-16: segnalare profilo e prove di un altro (non l'admin, non un profilo admin, non un profilo già nascosto). */
+const canReport = computed(
+  () => !!profile.value && !profile.value.isMe && !isAdmin.value && profile.value.role !== 'ADMIN' && !profile.value.hidden,
+);
 const reduced = computed(() => !!profile.value?.hidden && !profile.value.isMe && !isAdmin.value);
 
 const initials = computed(() => (profile.value ? `${profile.value.firstName[0] ?? ''}${profile.value.lastName[0] ?? ''}`.toUpperCase() : ''));
@@ -128,6 +133,7 @@ watch(userId, load, { immediate: true });
           </RouterLink>
           <Button v-if="profile.isMe && !isAdmin" :label="t('requests.mine.title')" severity="secondary" outlined @click="openMyRequests" />
           <Button v-if="canInvite && !reduced" :label="t('requests.invite.button')" @click="inviteOpen = true" />
+          <ReportButton v-if="canReport" target-type="PROFILO" :target-id="profile.id" />
         </div>
       </header>
 
@@ -199,6 +205,7 @@ watch(userId, load, { immediate: true });
                                 <a v-if="proof.url" :href="proof.url" target="_blank" rel="noopener noreferrer nofollow">
                                   {{ t('profile.openLink') }}<span class="sr-only">: {{ proof.title }}</span>
                                 </a>
+                                <ReportButton v-if="canReport && !proof.hidden" target-type="PROVA" :target-id="proof.id" size="small" />
                               </div>
                             </li>
                           </ul>
