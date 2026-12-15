@@ -1,5 +1,7 @@
 import { HttpException } from '@nestjs/common';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import type { AdminUsersService } from '../admin/users.service.js';
+import type { AuditLogService } from '../audit/audit-log.service.js';
 import type { PrismaService } from '../prisma/prisma.service.js';
 import { ReportsAdminService } from './reports-admin.service.js';
 
@@ -28,13 +30,22 @@ function row(over: Record<string, unknown> = {}) {
 
 function setup() {
   const prisma = {
-    report: { findMany: vi.fn().mockResolvedValue([]), findUnique: vi.fn() },
-    project: { findUnique: vi.fn() },
-    user: { findUnique: vi.fn() },
-    skillProof: { findUnique: vi.fn() },
-    message: { findUnique: vi.fn(), findMany: vi.fn().mockResolvedValue([]) },
+    report: { findMany: vi.fn().mockResolvedValue([]), findUnique: vi.fn(), updateMany: vi.fn().mockResolvedValue({ count: 2 }) },
+    project: { findUnique: vi.fn(), update: vi.fn() },
+    user: { findUnique: vi.fn(), update: vi.fn() },
+    skillProof: { findUnique: vi.fn(), update: vi.fn() },
+    message: { findUnique: vi.fn(), findMany: vi.fn().mockResolvedValue([]), update: vi.fn() },
+    $transaction: vi.fn(),
   };
-  return { prisma, admin: new ReportsAdminService(prisma as unknown as PrismaService) };
+  prisma.$transaction.mockImplementation((fn: (tx: typeof prisma) => unknown) => fn(prisma));
+  const audit = { record: vi.fn() };
+  const users = { suspend: vi.fn() };
+  const admin = new ReportsAdminService(
+    prisma as unknown as PrismaService,
+    audit as unknown as AuditLogService,
+    users as unknown as AdminUsersService,
+  );
+  return { prisma, audit, users, admin };
 }
 
 async function failure(promise: Promise<unknown>): Promise<{ status: number; code: string }> {
@@ -212,5 +223,94 @@ describe('ReportsAdminService.detail (RF-16)', () => {
   it('segnalazione inesistente: 404', async () => {
     s.prisma.report.findUnique.mockResolvedValue(null);
     expect(await failure(s.admin.detail('r404'))).toEqual({ status: 404, code: 'REPORT_NOT_FOUND' });
+  });
+});
+
+describe('ReportsAdminService, azioni (RF-16)', () => {
+  let s: ReturnType<typeof setup>;
+  const ADMIN = 'admin-1';
+  const handled = (status: string, note: string | null) => ({
+    where: { projectId: 'p1', status: 'APERTA' },
+    data: { status, handledById: ADMIN, handledAt: expect.any(Date), resolutionNote: note },
+  });
+
+  beforeEach(() => {
+    s = setup();
+    s.prisma.report.findUnique.mockResolvedValue({ id: 'r1', targetType: 'PROGETTO', projectId: 'p1', reportedUserId: null, proofId: null, messageId: null });
+    s.prisma.project.findUnique.mockResolvedValue({ id: 'p1', ownerId: 'u9', hiddenAt: null });
+  });
+
+  it('Archivia: tutte le segnalazioni aperte sul contenuto, log SEGNALAZIONE_GESTITA', async () => {
+    await s.admin.archive(ADMIN, 'r1', 'Non viola le regole');
+    expect(s.prisma.report.updateMany).toHaveBeenCalledWith(handled('ARCHIVIATA', 'Non viola le regole'));
+    expect(s.audit.record).toHaveBeenCalledWith(
+      {
+        adminId: ADMIN,
+        action: 'SEGNALAZIONE_GESTITA',
+        targetType: 'project',
+        targetId: 'p1',
+        reason: 'Non viola le regole',
+        details: { outcome: 'ARCHIVIATA', reports: 2 },
+      },
+      s.prisma,
+    );
+    expect(s.prisma.project.update).not.toHaveBeenCalled();
+  });
+
+  it('Archivia senza motivo: va bene (nota vuota)', async () => {
+    await s.admin.archive(ADMIN, 'r1');
+    expect(s.prisma.report.updateMany).toHaveBeenCalledWith(handled('ARCHIVIATA', null));
+  });
+
+  it('nessuna segnalazione aperta sul contenuto (già gestite): 409, niente log', async () => {
+    s.prisma.report.updateMany.mockResolvedValue({ count: 0 });
+    expect(await failure(s.admin.archive(ADMIN, 'r1'))).toEqual({ status: 409, code: 'REPORT_ALREADY_HANDLED' });
+    expect(s.audit.record).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['PROGETTO', { projectId: 'p1' }, 'project', 'hiddenAt'],
+    ['PROFILO', { reportedUserId: 'p1' }, 'user', 'profileHiddenAt'],
+    ['PROVA', { proofId: 'p1' }, 'skillProof', 'hiddenAt'],
+    ['MESSAGGIO', { messageId: 'p1' }, 'message', 'hiddenAt'],
+  ] as const)('Nascondi %s: data di moderazione, segnalazioni CONTENUTO_NASCOSTO, log con il motivo', async (type, column, model, field) => {
+    s.prisma.report.findUnique.mockResolvedValue({ id: 'r1', targetType: type, projectId: null, reportedUserId: null, proofId: null, messageId: null, ...column });
+    await s.admin.hide(ADMIN, 'r1', 'Contenuto offensivo');
+    expect(s.prisma[model].update).toHaveBeenCalledWith({ where: { id: 'p1' }, data: { [field]: expect.any(Date) } });
+    expect(s.prisma.report.updateMany).toHaveBeenCalledWith({
+      where: { ...column, status: 'APERTA' },
+      data: { status: 'CONTENUTO_NASCOSTO', handledById: ADMIN, handledAt: expect.any(Date), resolutionNote: 'Contenuto offensivo' },
+    });
+    expect(s.audit.record.mock.calls[0][0]).toMatchObject({ action: 'CONTENUTO_NASCOSTO', targetId: 'p1', reason: 'Contenuto offensivo' });
+  });
+
+  it('Sospendi autore: la sospensione di RF-03 (motivo), poi segnalazioni AUTORE_SOSPESO e log', async () => {
+    await s.admin.suspendAuthor(ADMIN, 'r1', 'Spam ripetuto');
+    expect(s.users.suspend).toHaveBeenCalledWith(ADMIN, 'u9', 'Spam ripetuto');
+    expect(s.prisma.report.updateMany).toHaveBeenCalledWith(handled('AUTORE_SOSPESO', 'Spam ripetuto'));
+    expect(s.audit.record.mock.calls[0][0]).toMatchObject({ action: 'SEGNALAZIONE_GESTITA', details: { outcome: 'AUTORE_SOSPESO', reports: 2 } });
+  });
+
+  it('Sospendi autore: se la sospensione non va (es. ultimo admin), le segnalazioni restano aperte', async () => {
+    s.users.suspend.mockRejectedValue(new HttpException({ code: 'LAST_ADMIN' }, 409));
+    await expect(s.admin.suspendAuthor(ADMIN, 'r1', 'x')).rejects.toBeInstanceOf(HttpException);
+    expect(s.prisma.report.updateMany).not.toHaveBeenCalled();
+  });
+
+  it('Ripristina: toglie la data di moderazione e scrive CONTENUTO_RIPRISTINATO; se non era nascosto, 409', async () => {
+    s.prisma.project.findUnique.mockResolvedValue({ id: 'p1', ownerId: 'u9', hiddenAt: new Date() });
+    await s.admin.restore(ADMIN, 'r1', 'Segnalazione sbagliata');
+    expect(s.prisma.project.update).toHaveBeenCalledWith({ where: { id: 'p1' }, data: { hiddenAt: null } });
+    expect(s.audit.record.mock.calls[0][0]).toMatchObject({ action: 'CONTENUTO_RIPRISTINATO', targetType: 'project', targetId: 'p1', reason: 'Segnalazione sbagliata' });
+
+    s.prisma.project.findUnique.mockResolvedValue({ id: 'p1', ownerId: 'u9', hiddenAt: null });
+    expect(await failure(s.admin.restore(ADMIN, 'r1', 'x'))).toEqual({ status: 409, code: 'NOT_HIDDEN' });
+  });
+
+  it('segnalazione inesistente: 404 per tutte le azioni', async () => {
+    s.prisma.report.findUnique.mockResolvedValue(null);
+    for (const action of [() => s.admin.archive(ADMIN, 'r9'), () => s.admin.hide(ADMIN, 'r9', 'x'), () => s.admin.suspendAuthor(ADMIN, 'r9', 'x'), () => s.admin.restore(ADMIN, 'r9', 'x')]) {
+      expect((await failure(action())).code).toBe('REPORT_NOT_FOUND');
+    }
   });
 });
