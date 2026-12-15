@@ -26,9 +26,11 @@ function setup() {
     project: { findUnique: vi.fn().mockResolvedValue(project()) },
     projectMember: {
       findFirst: vi.fn().mockResolvedValue({ id: 'm2', roleId: 'r1' }),
+      findMany: vi.fn().mockResolvedValue([{ userId: OWNER.id }, { userId: 'user-3' }]),
       updateMany: vi.fn().mockResolvedValue({ count: 1 }),
     },
     projectLog: { create: vi.fn() },
+    user: { findUniqueOrThrow: vi.fn().mockResolvedValue({ firstName: 'Marco', lastName: 'Rossi' }) },
     $transaction: vi.fn(),
   };
   prisma.$transaction.mockImplementation((fn: (tx: typeof prisma) => unknown) => fn(prisma));
@@ -121,5 +123,64 @@ describe('MembersService.remove (RF-12)', () => {
   it('progetto eliminato o inesistente: 404', async () => {
     s.prisma.project.findUnique.mockResolvedValue(project({ deletedAt: new Date() }));
     expect(await failure(s.members.remove(OWNER, 'p1', OTHER.id, REASON))).toEqual({ status: 404, code: 'PROJECT_NOT_FOUND' });
+  });
+});
+
+describe('MembersService.leave (RF-12)', () => {
+  let s: ReturnType<typeof setup>;
+  beforeEach(() => (s = setup()));
+  const LEAVE_REASON = 'Ho troppi esami questo mese';
+
+  it('un membro esce: leftAt, log USCITA con il motivo, posto liberato, avviso a tutti i membri attivi', async () => {
+    await s.members.leave(OTHER, 'p1', LEAVE_REASON);
+
+    expect(s.prisma.projectMember.updateMany).toHaveBeenCalledWith({
+      where: { id: 'm2', leftAt: null },
+      data: { leftAt: expect.any(Date) },
+    });
+    expect(s.prisma.projectLog.create).toHaveBeenCalledWith({
+      data: { projectId: 'p1', action: 'USCITA', actorId: OTHER.id, targetUserId: OTHER.id, roleId: 'r1', reason: LEAVE_REASON },
+    });
+    expect(s.seats.recalculate).toHaveBeenCalledWith(s.prisma, 'r1', { reopenIfFree: true, actorId: OTHER.id });
+    // Destinatari: i membri ancora attivi (dopo l'uscita), proprietario compreso.
+    expect(s.prisma.projectMember.findMany).toHaveBeenCalledWith({
+      where: { projectId: 'p1', leftAt: null },
+      select: { userId: true },
+    });
+    const payload = { projectId: 'p1', projectTitle: 'App aule studio', actorId: OTHER.id, actorName: 'Marco Rossi', reason: LEAVE_REASON };
+    expect(s.notifications.notify.mock.calls.map(([n]) => n)).toEqual([
+      { recipientId: OWNER.id, type: 'MEMBRO_USCITO', payload },
+      { recipientId: 'user-3', type: 'MEMBRO_USCITO', payload },
+    ]);
+  });
+
+  it('chi esce non riceve la propria notifica', async () => {
+    s.prisma.projectMember.findMany.mockResolvedValue([{ userId: OWNER.id }, { userId: OTHER.id }]);
+    await s.members.leave(OTHER, 'p1', LEAVE_REASON);
+    expect(s.notifications.notify.mock.calls.map(([n]) => n.recipientId)).toEqual([OWNER.id]);
+  });
+
+  it('il proprietario non può uscire: prima passa la proprietà (409)', async () => {
+    expect(await failure(s.members.leave(OWNER, 'p1', LEAVE_REASON))).toEqual({ status: 409, code: 'CANNOT_REMOVE_OWNER' });
+    expect(s.prisma.projectMember.updateMany).not.toHaveBeenCalled();
+  });
+
+  it('progetto concluso: 409', async () => {
+    s.prisma.project.findUnique.mockResolvedValue(project({ status: 'CONCLUSO' }));
+    expect(await failure(s.members.leave(OTHER, 'p1', LEAVE_REASON))).toEqual({ status: 409, code: 'PROJECT_CONCLUDED' });
+  });
+
+  it('non è nel team (o è già uscito): 404', async () => {
+    s.prisma.projectMember.findFirst.mockResolvedValue(null);
+    expect(await failure(s.members.leave(OTHER, 'p1', LEAVE_REASON))).toEqual({ status: 404, code: 'MEMBER_NOT_FOUND' });
+    s.prisma.projectMember.findFirst.mockResolvedValue({ id: 'm2', roleId: 'r1' });
+    s.prisma.projectMember.updateMany.mockResolvedValue({ count: 0 });
+    expect(await failure(s.members.leave(OTHER, 'p1', LEAVE_REASON))).toEqual({ status: 404, code: 'MEMBER_NOT_FOUND' });
+    expect(s.notifications.notify).not.toHaveBeenCalled();
+  });
+
+  it('progetto eliminato: 404', async () => {
+    s.prisma.project.findUnique.mockResolvedValue(project({ deletedAt: new Date() }));
+    expect(await failure(s.members.leave(OTHER, 'p1', LEAVE_REASON))).toEqual({ status: 404, code: 'PROJECT_NOT_FOUND' });
   });
 });
