@@ -1117,6 +1117,7 @@
       "TARGET_NOT_FOUND": "Questo contenuto non è più disponibile.",
       "REPORT_NOT_FOUND": "Questa segnalazione non esiste più.",
       "REPORT_ALREADY_HANDLED": "Le segnalazioni su questo contenuto sono già state gestite.",
+      "ALREADY_HIDDEN": "Il contenuto è già nascosto.",
       "NOT_HIDDEN": "Il contenuto non è nascosto.",
       "LAST_ADMIN": "Deve restare almeno un amministratore attivo.",
       "USER_NOT_ACTIVE": "L'account dell'autore non è attivo.",

@@ -31,9 +31,9 @@ function row(over: Record<string, unknown> = {}) {
 function setup() {
   const prisma = {
     report: { findMany: vi.fn().mockResolvedValue([]), findUnique: vi.fn(), updateMany: vi.fn().mockResolvedValue({ count: 2 }) },
-    project: { findUnique: vi.fn(), update: vi.fn() },
-    user: { findUnique: vi.fn(), update: vi.fn() },
-    skillProof: { findUnique: vi.fn(), update: vi.fn() },
+    project: { findUnique: vi.fn(), update: vi.fn(), updateMany: vi.fn().mockResolvedValue({ count: 1 }) },
+    user: { findUnique: vi.fn(), update: vi.fn(), updateMany: vi.fn().mockResolvedValue({ count: 1 }) },
+    skillProof: { findUnique: vi.fn(), update: vi.fn(), updateMany: vi.fn().mockResolvedValue({ count: 1 }) },
     message: { findUnique: vi.fn(), findMany: vi.fn().mockResolvedValue([]), update: vi.fn() },
     $transaction: vi.fn(),
   };
@@ -315,5 +315,57 @@ describe('ReportsAdminService, azioni (RF-16)', () => {
     for (const action of [() => s.admin.archive(ADMIN, 'r9'), () => s.admin.hide(ADMIN, 'r9', 'x'), () => s.admin.suspendAuthor(ADMIN, 'r9', 'x'), () => s.admin.restore(ADMIN, 'r9', 'x')]) {
       expect((await failure(action())).code).toBe('REPORT_NOT_FOUND');
     }
+  });
+});
+
+describe('ReportsAdminService, moderazione diretta senza segnalazione (RF-16)', () => {
+  let s: ReturnType<typeof setup>;
+  const ADMIN = 'admin-1';
+
+  beforeEach(() => {
+    s = setup();
+    s.prisma.report.updateMany.mockResolvedValue({ count: 0 });
+    s.prisma.project.findUnique.mockResolvedValue({ ownerId: 'u9', hiddenAt: null, deletedAt: null });
+    s.prisma.user.findUnique.mockResolvedValue({ id: 'c1', profileHiddenAt: null });
+    s.prisma.skillProof.findUnique.mockResolvedValue({ hiddenAt: null, userSkill: { userId: 'u9' } });
+  });
+
+  it.each([
+    ['PROGETTO', 'project', 'hiddenAt', 'projectId', 'project'],
+    ['PROFILO', 'user', 'profileHiddenAt', 'reportedUserId', 'user'],
+    ['PROVA', 'skillProof', 'hiddenAt', 'proofId', 'proof'],
+  ] as const)('Nascondi %s: funziona senza segnalazioni e va nel log con il motivo', async (type, model, field, column, auditType) => {
+    await s.admin.hideContent(ADMIN, type, 'c1', 'Contenuto offensivo');
+    expect(s.prisma[model].updateMany).toHaveBeenCalledWith({ where: { id: 'c1', [field]: null }, data: { [field]: expect.any(Date) } });
+    // Se c'erano segnalazioni aperte sullo stesso contenuto, sono gestite anche loro.
+    expect(s.prisma.report.updateMany).toHaveBeenCalledWith({
+      where: { [column]: 'c1', status: 'APERTA' },
+      data: { status: 'CONTENUTO_NASCOSTO', handledById: ADMIN, handledAt: expect.any(Date), resolutionNote: 'Contenuto offensivo' },
+    });
+    expect(s.audit.record).toHaveBeenCalledWith(
+      { adminId: ADMIN, action: 'CONTENUTO_NASCOSTO', targetType: auditType, targetId: 'c1', reason: 'Contenuto offensivo', details: { reports: 0 } },
+      s.prisma,
+    );
+  });
+
+  it('Ripristina: toglie la data e scrive CONTENUTO_RIPRISTINATO', async () => {
+    await s.admin.restoreContent(ADMIN, 'PROGETTO', 'c1', 'Errore');
+    expect(s.prisma.project.updateMany).toHaveBeenCalledWith({ where: { id: 'c1', hiddenAt: { not: null } }, data: { hiddenAt: null } });
+    expect(s.prisma.report.updateMany).not.toHaveBeenCalled();
+    expect(s.audit.record.mock.calls[0][0]).toMatchObject({ action: 'CONTENUTO_RIPRISTINATO', targetId: 'c1', reason: 'Errore' });
+  });
+
+  it('già nascosto o non nascosto (anche con due admin insieme): 409, niente log', async () => {
+    s.prisma.project.updateMany.mockResolvedValue({ count: 0 });
+    expect(await failure(s.admin.hideContent(ADMIN, 'PROGETTO', 'c1', 'x'))).toEqual({ status: 409, code: 'ALREADY_HIDDEN' });
+    expect(await failure(s.admin.restoreContent(ADMIN, 'PROGETTO', 'c1', 'x'))).toEqual({ status: 409, code: 'NOT_HIDDEN' });
+    expect(s.audit.record).not.toHaveBeenCalled();
+  });
+
+  it('contenuto inesistente o progetto eliminato: 404', async () => {
+    s.prisma.project.findUnique.mockResolvedValue({ ownerId: 'u9', hiddenAt: null, deletedAt: new Date() });
+    s.prisma.skillProof.findUnique.mockResolvedValue(null);
+    expect(await failure(s.admin.hideContent(ADMIN, 'PROGETTO', 'c1', 'x'))).toEqual({ status: 404, code: 'TARGET_NOT_FOUND' });
+    expect(await failure(s.admin.hideContent(ADMIN, 'PROVA', 'c1', 'x'))).toEqual({ status: 404, code: 'TARGET_NOT_FOUND' });
   });
 });

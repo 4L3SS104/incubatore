@@ -17,6 +17,7 @@ import { ApiErrorDto } from '../common/api-error.js';
 import { RequiredReasonDto } from '../common/reason.dto.js';
 import {
   CreateReportDto,
+  ModerateContentDto,
   OptionalReasonDto,
   QueueItemDto,
   ReportCreatedDto,
@@ -117,5 +118,40 @@ export class AdminReportsController {
   @ApiConflictResponse({ type: ApiErrorDto, description: 'NOT_HIDDEN' })
   restore(@CurrentUser() admin: AuthUser, @Param('id', uuid) id: string, @Body() dto: RequiredReasonDto): Promise<void> {
     return this.admin.restore(admin.id, id, dto.reason);
+  }
+}
+
+/** RF-16: l'admin nasconde o ripristina un contenuto dal suo dettaglio, anche se nessuno l'ha segnalato. */
+@ApiTags('admin')
+@ApiBearerAuth()
+@Roles('ADMIN')
+@ApiForbiddenResponse({ type: ApiErrorDto, description: 'FORBIDDEN: solo admin' })
+@Controller('admin/moderation')
+export class AdminModerationController {
+  constructor(private readonly admin: ReportsAdminService) {}
+
+  @Post('hide')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @ApiOperation({
+    summary: 'Nasconde un progetto, un profilo o una prova senza segnalazione (RF-16)',
+    description: 'Motivo obbligatorio, scritto nel log admin. Se ci sono segnalazioni aperte sul contenuto, le chiude.',
+  })
+  @ApiNoContentResponse()
+  @ApiBadRequestResponse({ type: ApiErrorDto, description: 'REASON_REQUIRED, TARGET_INVALID' })
+  @ApiNotFoundResponse({ type: ApiErrorDto, description: 'TARGET_NOT_FOUND' })
+  @ApiConflictResponse({ type: ApiErrorDto, description: 'ALREADY_HIDDEN' })
+  hide(@CurrentUser() admin: AuthUser, @Body() dto: ModerateContentDto): Promise<void> {
+    return this.admin.hideContent(admin.id, dto.targetType, dto.targetId, dto.reason);
+  }
+
+  @Post('restore')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @ApiOperation({ summary: 'Ripristina un progetto, un profilo o una prova nascosti (RF-16)' })
+  @ApiNoContentResponse()
+  @ApiBadRequestResponse({ type: ApiErrorDto, description: 'REASON_REQUIRED, TARGET_INVALID' })
+  @ApiNotFoundResponse({ type: ApiErrorDto, description: 'TARGET_NOT_FOUND' })
+  @ApiConflictResponse({ type: ApiErrorDto, description: 'NOT_HIDDEN' })
+  restore(@CurrentUser() admin: AuthUser, @Body() dto: ModerateContentDto): Promise<void> {
+    return this.admin.restoreContent(admin.id, dto.targetType, dto.targetId, dto.reason);
   }
 }
