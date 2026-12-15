@@ -793,6 +793,63 @@ Commit: `9cfb31b`.
 - Il messaggio "Ora il proprietario è …" compare dopo aver ricaricato i permessi, così non si vede per un attimo il bottone sbagliato.
 - **Prova nel browser** (desktop e Pixel 7, 9 controlli OK, poi DB rimesso com'era): motivo obbligatorio, rimozione con "Ex membri", passaggio di proprietà con la scelta del membro, uscita da mobile. Due controlli erano falliti per tempi dello script (controllo fatto prima del ricaricamento): aggiunte le attese.
 
+- PR #19 (CI verde) unita in `develop` (`9a690db`).
+
+---
+
+## RF-16 · Segnalazioni e moderazione
+
+Branch `feat/rf-16-segnalazioni`. File del requisito: `docs/rf/RF-16-segnalazioni-e-moderazione.md`.
+
+**Già pronto prima di partire**: modello `Report` con il CHECK "un solo contenuto", `hiddenAt`/`profileHiddenAt` già rispettati da feed, ricerca, dettaglio e profilo, azioni del log admin, permessi `canReport`/`canModerate`, banner "Nascosto dalla moderazione" e "Profilo non disponibile".
+
+**Decisione**: la chat è un extra non ancora fatto. Il backend supporta anche i **messaggi** (segnalazione, anteprima con il messaggio e i 5 precedenti, nascondi e ripristina, con i test), ma il bottone "Segnala" sui messaggi arriverà con la chat.
+
+### Giro 1 · Migrazione e segnalazione (`reports/reports.service.ts`)
+
+Commit: `2623e91` (migrazione), `77088fe` (test rosso), `1c55d5a` (codice).
+
+- **Migrazione** `segnalazioni_dettagli`: colonna `details` (lo schema aveva solo `reason`, che ora è il codice del motivo dalla lista) e **4 indici unici parziali** `WHERE status = 'APERTA'`: una sola segnalazione aperta per contenuto e persona anche se arrivano due richieste insieme (`P2002` → 409). Dopo l'archiviazione si può segnalare di nuovo.
+- Regole: l'admin non segnala (403); il proprio contenuto no (409 `CANNOT_REPORT_OWN`); il contenuto deve esistere ed essere visibile a chi segnala (404 `TARGET_NOT_FOUND`, che non rivela se esiste). Per i progetti riusa `ProjectAccess.canSee`.
+
+### Giro 2 · Coda e dettaglio per l'admin (`reports/reports-admin.service.ts`)
+
+Commit: `3b21fc5` (test rosso), `d70beaf` (codice).
+
+- Coda: una riga per contenuto con il numero di segnalazioni, motivo e data della più recente, etichetta (titolo, nome, inizio del messaggio), se è già nascosto. Di default le aperte; filtri per stato e tipo.
+- Dettaglio: tutte le segnalazioni sul contenuto, autore (con lo stato dell'account), anteprima. **Messaggio: solo lui e i 5 precedenti** (`take: 5`, `createdAt < segnalato`), gli allegati solo del segnalato.
+
+### Giro 3 · Azioni dell'admin
+
+Commit: `c4b2d41` (test rosso), `15a8294` (correzione del test: mancavano i dati finti di profilo, prova e messaggio), `02324a4` (codice).
+
+- Archivia (motivo facoltativo), Nascondi (`hiddenAt` o `profileHiddenAt`), Sospendi autore (**riusa la sospensione di RF-03**), Ripristina. Ognuna chiude **tutte** le segnalazioni aperte sullo stesso contenuto e scrive nel log admin con il motivo; se non ce n'è nessuna aperta (già gestite) → 409.
+- La sospensione di RF-03 apre la sua transazione e Prisma non annida le transazioni: prima si sospende, poi si chiudono le segnalazioni. Se la sospensione fallisce (es. ultimo admin), le segnalazioni restano aperte.
+
+### Giro 4 · Rotte
+
+Commit: `56df3b6` (test rosso), `2789ac7` (firma dell'`it.each` per il typecheck), `fe1380b` (codice).
+
+- `POST /api/reports` (`@Roles` Studente/Docente; motivo dalla lista `REPORT_REASONS`, dettagli max 500); `/api/admin/reports` (`@Roles('ADMIN')`): coda, dettaglio, `archive`, `hide`, `suspend-author`, `restore` (motivo obbligatorio tranne archivia).
+- `AdminModule` ora esporta `AdminUsersService`; `ReportsModule` registrato.
+- `prisma migrate dev` aveva cambiato solo il fine riga di `migration_lock.toml`: rimesso com'era.
+- **Prova dal vivo** (29 controlli OK, poi DB rimesso com'era): Marco e Giulia segnalano "Bot orari treni" (una riga con 2 segnalazioni); nascosto sparisce dal feed, da Esplora e dal dettaglio per gli altri ma il proprietario lo vede; log con il motivo; ripristinato torna. Profilo di Luca nascosto (solo il nome, fuori da Esplora) e ripristinato; prova "Clone meteo" nascosta e ripristinata; Davide sospeso dalla segnalazione (non entra più) e riattivato con RF-03; archiviata una segnalazione, poi si può segnalare di nuovo.
+
+### Giro 5 · Client API e azioni da mostrare
+
+Commit: `3baf07c` (test rossi), `1b26a01` (codice).
+
+- `api/reports.ts` (i motivi sono gli stessi del backend, dettagli solo se scritti, `reportErrorKey`); `pages/admin/report-format.ts`: `targetLink` (la prova porta al profilo del suo autore, il messaggio a nessuna pagina) e `availableActions` (con segnalazioni aperte Archivia, Nascondi se non nascosto, Sospendi se l'autore è attivo; Ripristina se nascosto).
+
+### Giro 6 · Segnala e pagina Segnalazioni
+
+Commit: `879cd68`.
+
+- `components/ReportButton.vue` (bottone + finestra: motivo con i radio in un `fieldset`, dettagli con il contatore) nel dettaglio progetto, nel profilo e su ogni prova; `pages/admin/ReportsPage.vue` (prima era un segnaposto) nello stile delle card del frame D3.
+- **Bug trovato con la prova nel browser**: la coda restava in caricamento. Il `watch` con `immediate: true` partiva subito e usava due `const` dichiarate più in basso (*temporal dead zone*): errore nel setup, nessuna chiamata all'API. Spostato dopo le dichiarazioni.
+- I messaggi "fatto" compaiono dopo aver ricaricato coda e dettaglio, come in RF-12.
+- **Prova nel browser** (12 controlli OK, poi DB rimesso com'era): motivo obbligatorio, segnalazione del progetto e messaggio "già segnalato", segnalazione di una prova da mobile, niente "Segnala" sul proprio profilo; l'admin vede la coda, nasconde (Marco non vede più il progetto), ripristina, archivia senza motivo; nel log admin le tre azioni. In console solo il 409 e il 404 attesi dai passi di prova. Errori dello script corretti strada facendo: il limite dei login di RF-04 dopo troppe prove di fila, e `getByRole` che confronta anche parti del nome ("Archivia" trovava "Archiviate": serve `exact: true`).
+
 ---
 
 ## Punti aperti

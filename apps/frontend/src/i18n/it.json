@@ -1070,5 +1070,124 @@
       "REASON_TOO_LONG": "La motivazione è troppo lunga (al massimo 500 caratteri).",
       "generic": "Non è stato possibile completare l'operazione. Riprova."
     }
+  },
+  "reports": {
+    "button": "Segnala",
+    "title": "Segnala {target}",
+    "targets": {
+      "PROGETTO": "progetto",
+      "PROFILO": "profilo",
+      "PROVA": "prova",
+      "MESSAGGIO": "messaggio"
+    },
+    "intro": "La segnalazione arriva all'amministrazione, che la esamina. Chi hai segnalato non vede chi l'ha fatto.",
+    "reasonLabel": "Motivo",
+    "reasons": {
+      "SPAM": "Spam o pubblicità",
+      "LINGUAGGIO_OFFENSIVO": "Linguaggio offensivo",
+      "CONTENUTO_INAPPROPRIATO": "Contenuto inappropriato",
+      "FALSO_O_INGANNEVOLE": "Falso o ingannevole",
+      "ALTRO": "Altro"
+    },
+    "reasonRequired": "Scegli un motivo.",
+    "detailsLabel": "Dettagli (facoltativi)",
+    "send": "Invia segnalazione",
+    "sent": "Segnalazione inviata",
+    "errors": {
+      "CANNOT_REPORT_OWN": "Non puoi segnalare un tuo contenuto.",
+      "ALREADY_REPORTED": "Hai già segnalato questo contenuto: la segnalazione è in esame.",
+      "TARGET_NOT_FOUND": "Questo contenuto non è più disponibile.",
+      "REPORT_NOT_FOUND": "Questa segnalazione non esiste più.",
+      "REPORT_ALREADY_HANDLED": "Le segnalazioni su questo contenuto sono già state gestite.",
+      "NOT_HIDDEN": "Il contenuto non è nascosto.",
+      "LAST_ADMIN": "Deve restare almeno un amministratore attivo.",
+      "USER_NOT_ACTIVE": "L'account dell'autore non è attivo.",
+      "CANNOT_TARGET_SELF": "Non puoi sospendere il tuo account.",
+      "FORBIDDEN": "Non hai i permessi per questa azione.",
+      "REASON_REQUIRED": "Scrivi la motivazione per continuare.",
+      "REASON_INVALID": "Scegli un motivo dalla lista.",
+      "DETAILS_TOO_LONG": "I dettagli sono troppo lunghi (al massimo 500 caratteri).",
+      "generic": "Non è stato possibile completare l'operazione. Riprova."
+    },
+    "admin": {
+      "title": "Segnalazioni",
+      "statusLabel": "Stato delle segnalazioni",
+      "typeLabel": "Tipo di contenuto",
+      "statuses": {
+        "APERTA": "Aperte",
+        "ARCHIVIATA": "Archiviate",
+        "CONTENUTO_NASCOSTO": "Contenuto nascosto",
+        "AUTORE_SOSPESO": "Autore sospeso"
+      },
+      "statusOne": {
+        "APERTA": "Aperta",
+        "ARCHIVIATA": "Archiviata",
+        "CONTENUTO_NASCOSTO": "Contenuto nascosto",
+        "AUTORE_SOSPESO": "Autore sospeso"
+      },
+      "allTypes": "Tutti i tipi",
+      "types": {
+        "PROGETTO": "Progetto",
+        "PROFILO": "Profilo",
+        "PROVA": "Prova",
+        "MESSAGGIO": "Messaggio"
+      },
+      "queueLabel": "Contenuti segnalati",
+      "detailLabel": "Dettaglio della segnalazione",
+      "empty": "Nessuna segnalazione.",
+      "count": "1 segnalazione | 1 segnalazione | {count} segnalazioni",
+      "hidden": "Nascosto",
+      "select": "Scegli un contenuto dalla lista per vedere le segnalazioni.",
+      "author": "Autore",
+      "authorStatus": "account {status}",
+      "accountStatus": {
+        "SOSPESO": "sospeso",
+        "IN_ATTESA": "in attesa",
+        "RIFIUTATO": "rifiutato",
+        "ATTIVO": "attivo"
+      },
+      "open": "Apri il contenuto",
+      "messagesNote": "Il messaggio segnalato e i 5 precedenti della stessa chat (mai la chat intera).",
+      "deletedMessage": "Messaggio eliminato dall'autore",
+      "reportedMessage": "Segnalato",
+      "attachments": "Allegati: {names}",
+      "reportsTitle": "Nessuna segnalazione ricevuta | 1 segnalazione ricevuta | {count} segnalazioni ricevute",
+      "reportedBy": "da {name} · {date}",
+      "actions": {
+        "archive": "Archivia",
+        "hide": "Nascondi contenuto",
+        "hideProfile": "Nascondi profilo",
+        "suspend": "Sospendi autore",
+        "restore": "Ripristina"
+      },
+      "dialogs": {
+        "archive": {
+          "title": "Archivia le segnalazioni",
+          "description": "Il contenuto resta visibile. Tutte le segnalazioni aperte su questo contenuto vengono chiuse.",
+          "confirm": "Archivia"
+        },
+        "hide": {
+          "title": "Nascondi {target}",
+          "description": "Il contenuto non sarà più visibile agli altri (per un profilo: solo il nome e \"Profilo non disponibile\"). Il motivo va nel log admin.",
+          "confirm": "Nascondi"
+        },
+        "suspend": {
+          "title": "Sospendi l'autore",
+          "description": "{name} non potrà più entrare e le sue sessioni si chiudono subito. Il motivo va nel log admin.",
+          "confirm": "Sospendi"
+        },
+        "restore": {
+          "title": "Ripristina {target}",
+          "description": "Il contenuto torna visibile a tutti. Il motivo va nel log admin.",
+          "confirm": "Ripristina"
+        }
+      },
+      "done": {
+        "archive": "Segnalazioni archiviate.",
+        "hide": "Contenuto nascosto.",
+        "suspend": "Autore sospeso.",
+        "restore": "Contenuto ripristinato."
+      }
+    }
   }
 }

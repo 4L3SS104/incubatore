@@ -545,7 +545,8 @@ model Report {
   reportedUserId String?      @db.Uuid
   proofId        String?      @db.Uuid
   messageId      String?      @db.Uuid
-  reason         String
+  reason         String // codice del motivo scelto dalla lista (RF-16)
+  details        String? // dettagli facoltativi, max 500 caratteri
   status         ReportStatus @default(APERTA)
   handledById    String?      @db.Uuid
   handledAt      DateTime?    @db.Timestamptz(3)
