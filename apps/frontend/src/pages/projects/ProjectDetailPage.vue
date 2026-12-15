@@ -6,17 +6,22 @@ import Dialog from 'primevue/dialog';
 import Menu from 'primevue/menu';
 import Select from 'primevue/select';
 import Message from 'primevue/message';
-import ProgressBar from 'primevue/progressbar';
 import ProgressSpinner from 'primevue/progressspinner';
 import Tab from 'primevue/tab';
 import TabList from 'primevue/tablist';
 import TabPanel from 'primevue/tabpanel';
 import TabPanels from 'primevue/tabpanels';
 import Tabs from 'primevue/tabs';
-import Tag from 'primevue/tag';
 import { computed, nextTick, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRoute, useRouter } from 'vue-router';
+import arrowIcon from '@/assets/icons/arrow-right.svg';
+import clockIcon from '@/assets/icons/clock.svg';
+import editIcon from '@/assets/icons/edit.svg';
+import starWhite from '@/assets/icons/star-white.svg';
+import swapIcon from '@/assets/icons/swap.svg';
+import trashIcon from '@/assets/icons/trash.svg';
+import usersIcon from '@/assets/icons/users-dark.svg';
 import { ApiError } from '@/api/client';
 import {
   changeProjectStatus,
@@ -53,6 +58,7 @@ import { formatDate, formatDateTime, relativeTime } from '@/utils/relative-time'
 import { memberErrorKey, transferOwnership } from '@/api/members';
 import { transferCandidates } from './team-actions';
 import { logEntryText } from './log-format';
+import { seatsPercent, teamPreview } from './project-detail-format';
 
 const { t } = useI18n();
 const route = useRoute();
@@ -221,7 +227,16 @@ function onRoleUpdated(updated: ProjectDetail) {
   log.value = null;
 }
 
-const seatsPercent = (taken: number, total: number) => (total > 0 ? Math.round((taken / total) * 100) : 0);
+// ─── Colonna laterale (D2): ruoli e posti, team ───
+const team = computed(() => teamPreview(p.value.members));
+const memberSubtitle = (m: { isOwner: boolean; roleTitle: string | null }) =>
+  m.isOwner ? t('projects.detail.owner') : (m.roleTitle ?? '');
+/** "Gestisci ruoli e posti": apre la Panoramica e porta il focus sull'elenco dei ruoli (ognuno ha il suo "Gestisci"). */
+async function goToRoles() {
+  tab.value = 'overview';
+  await nextTick();
+  document.getElementById('roles-title')?.focus();
+}
 
 // ─── Candidature (RF-10) ───
 const applyRoleId = ref<string | null>(null);
@@ -326,17 +341,20 @@ watch(() => String(route.params.id), load, { immediate: true });
 
       <div class="layout">
         <div class="main">
-          <!-- Intestazione -->
+          <!-- Intestazione: su mobile copertina larga (05), su desktop immagine a sinistra e testi a destra (D2) -->
           <header class="head">
-            <img v-if="p.imageUrl" :src="p.imageUrl" alt="" class="cover">
+            <div v-if="p.imageUrl" class="cover"><img :src="p.imageUrl" alt=""></div>
             <div class="head-text">
               <div class="meta">
                 <StatusTag :status="p.status" />
                 <span>{{ t('projects.detail.createdOn', { date: formatDate(p.createdAt) }) }}</span>
               </div>
               <h1>{{ p.title }}</h1>
-              <UserChip :user="p.owner" :subtitle="t('projects.detail.owner')" />
-              <ReportButton v-if="can?.canReport" target-type="PROGETTO" :target-id="p.id" size="small" class="report" />
+              <p class="description desktop-only">{{ p.description }}</p>
+              <div class="owner-row">
+                <UserChip :user="p.owner" :subtitle="t('projects.detail.owner')" class="owner" />
+                <ReportButton v-if="can?.canReport" target-type="PROGETTO" :target-id="p.id" size="small" />
+              </div>
             </div>
           </header>
 
@@ -345,20 +363,24 @@ watch(() => String(route.params.id), load, { immediate: true });
             <Message v-else-if="actionDone" severity="success" :closable="false">{{ actionDone }}</Message>
           </div>
 
-          <Tabs v-model:value="tab">
+          <Tabs v-model:value="tab" class="nido-tabs">
             <TabList>
               <Tab value="overview">{{ t('projects.detail.tabs.overview') }}</Tab>
-              <Tab value="team">{{ t('projects.detail.tabs.team') }} ({{ p.members.length }})</Tab>
+              <Tab value="team">
+                {{ t('projects.detail.tabs.team') }}
+                <span class="count">{{ p.members.length }}</span>
+              </Tab>
               <Tab v-if="can?.canViewApplications" value="requests">
-                {{ t('requests.received.tab') }}<template v-if="p.pendingApplications"> ({{ p.pendingApplications }})</template>
+                {{ t('requests.received.tab') }}
+                <span v-if="p.pendingApplications" class="count accent">{{ p.pendingApplications }}</span>
               </Tab>
               <Tab v-if="can?.canViewLog" value="log">{{ t('projects.detail.tabs.log') }}</Tab>
             </TabList>
             <TabPanels>
               <!-- Panoramica -->
               <TabPanel value="overview">
-                <p class="description">{{ p.description }}</p>
-                <h2>{{ t('projects.detail.rolesTitle') }}</h2>
+                <p class="description mobile-only">{{ p.description }}</p>
+                <h2 id="roles-title" tabindex="-1">{{ t('projects.detail.rolesTitle') }}</h2>
                 <p v-if="!p.roles.length" class="muted">{{ t('projects.detail.noRoles') }}</p>
                 <ul class="roles">
                   <li
@@ -371,44 +393,46 @@ watch(() => String(route.params.id), load, { immediate: true });
                     :aria-labelledby="`role-${role.id}-title`"
                   >
                     <div class="role-head">
-                      <h3 :id="`role-${role.id}-title`">{{ role.title }}</h3>
-                      <StatusTag :status="role.status" kind="role" />
-                      <Tag v-if="role.matchesMe" :value="t('projects.matchesMe')" severity="info" />
+                      <div class="role-text">
+                        <h3 :id="`role-${role.id}-title`">{{ role.title }}</h3>
+                        <p v-if="role.description" class="muted small">{{ role.description }}</p>
+                      </div>
+                      <span class="occupied">{{ t('projects.detail.occupied', { taken: role.seatsTaken, total: role.seats }) }}</span>
                     </div>
-                    <p v-if="role.description" class="muted">{{ role.description }}</p>
+                    <div class="bar" aria-hidden="true">
+                      <span :style="{ width: `${seatsPercent(role.seatsTaken, role.seats)}%` }" />
+                    </div>
+                    <div v-if="role.matchesMe || role.status !== 'APERTO'" class="role-tags">
+                      <span v-if="role.matchesMe" class="match-pill">
+                        <img :src="starWhite" alt="" width="12" height="12">{{ t('projects.matchesMe') }}
+                      </span>
+                      <StatusTag v-if="role.status !== 'APERTO'" :status="role.status" kind="role" />
+                    </div>
                     <ul v-if="role.skills.length" class="skills">
                       <li v-for="skill in role.skills" :key="skill.skillId">
                         {{ skill.name }} ·
-                        {{ skill.minLevel ? t(`skillLevel.${skill.minLevel}`) : t('projects.detail.anyLevel') }}
+                        {{ skill.minLevel ? t('projects.detail.minLevel', { level: t(`skillLevel.${skill.minLevel}`) }) : t('projects.detail.anyLevel') }}
                       </li>
                     </ul>
-                    <p v-else class="muted">{{ t('projects.detail.noSkillsRequired') }}</p>
-                    <div class="seats">
-                      <ProgressBar
-                        :value="seatsPercent(role.seatsTaken, role.seats)"
-                        :show-value="false"
-                        :aria-label="t('projects.detail.seatsTaken', { taken: role.seatsTaken, total: role.seats })"
-                      />
-                      <span>{{ t('projects.detail.seatsTaken', { taken: role.seatsTaken, total: role.seats }) }}</span>
-                    </div>
+                    <p v-else class="muted small">{{ t('projects.detail.noSkillsRequired') }}</p>
                     <div v-if="myApplication(role.id)" class="applied">
-                      <span>{{ t('requests.apply.alreadySent') }}</span>
-                      <Button
-                        :label="t('requests.withdraw')"
+                      <img :src="clockIcon" alt="" width="16" height="16">
+                      <span>{{ t('projects.detail.applicationPending') }}</span>
+                      <button
+                        type="button"
+                        class="withdraw"
                         :aria-label="t('requests.apply.withdrawFor', { role: role.title })"
-                        severity="danger"
-                        text
-                        size="small"
-                        :loading="busy"
+                        :disabled="busy"
                         @click="withdrawMine(myApplication(role.id)!.id)"
-                      />
+                      >
+                        {{ t('requests.withdraw') }}
+                      </button>
                     </div>
                     <Button
                       v-else-if="canApplyTo(role)"
-                      :label="t('requests.apply.button')"
+                      :label="t('projects.detail.applyForRole')"
                       :aria-label="t('requests.apply.buttonFor', { role: role.title })"
-                      size="small"
-                      class="self-start"
+                      class="apply"
                       @click="applyRoleId = role.id"
                     />
                     <Button
@@ -448,7 +472,8 @@ watch(() => String(route.params.id), load, { immediate: true });
                   <p v-if="!requests.invitations.length" class="muted">{{ t('requests.received.noInvitations') }}</p>
                   <ul v-else class="request-list">
                     <li v-for="i in requests.invitations" :key="i.id" class="invitation">
-                      <span>
+                      <img :src="arrowIcon" alt="" width="16" height="16">
+                      <span class="invitation-text">
                         {{ t('requests.received.invitationLine', { name: `${i.invitee.firstName} ${i.invitee.lastName}`, role: i.role.title, date: formatDate(i.expiresAt) }) }}
                         <small class="muted">· {{ relativeTime(i.createdAt) }}</small>
                       </span>
@@ -482,43 +507,95 @@ watch(() => String(route.params.id), load, { immediate: true });
           </Tabs>
         </div>
 
-        <!-- Azioni del proprietario -->
-        <aside v-if="showManage" class="side" :aria-label="t('projects.detail.manage.title')">
-          <h2>{{ t('projects.detail.manage.title') }}</h2>
-          <RouterLink
-            v-if="can?.canEdit"
-            v-slot="{ navigate, href }"
-            :to="{ name: 'project-edit', params: { id: p.id } }"
-            custom
-          >
-            <Button as="a" :href="href" :label="t('projects.detail.manage.edit')" severity="secondary" outlined @click="navigate" />
-          </RouterLink>
-          <template v-if="can?.canChangeStatus">
+        <!-- Colonna laterale (D2): azioni del proprietario, ruoli e posti, team -->
+        <aside class="side" :aria-label="t('projects.detail.sideLabel')">
+          <section v-if="showManage" class="box manage" aria-labelledby="manage-title">
+            <h2 id="manage-title">{{ t('projects.detail.manage.title') }}</h2>
+            <RouterLink
+              v-if="can?.canEdit"
+              v-slot="{ navigate, href }"
+              :to="{ name: 'project-edit', params: { id: p.id } }"
+              custom
+            >
+              <Button as="a" :href="href" :label="t('projects.detail.manage.edit')" severity="secondary" outlined class="side-btn" @click="navigate">
+                <template #icon><img :src="editIcon" alt="" width="16" height="16"></template>
+              </Button>
+            </RouterLink>
+            <template v-if="can?.canChangeStatus">
+              <Button
+                :label="t('projects.detail.manage.changeStatus')"
+                severity="secondary"
+                outlined
+                class="side-btn"
+                aria-haspopup="true"
+                aria-controls="status-menu"
+                :loading="busy && !confirmConclude"
+                @click="(e) => statusMenu?.toggle(e)"
+              >
+                <template #icon><img :src="swapIcon" alt="" width="16" height="16"></template>
+              </Button>
+              <Menu id="status-menu" ref="statusMenu" :model="statusItems" popup />
+            </template>
             <Button
-              :label="t('projects.detail.manage.changeStatus')"
+              v-if="can?.canManageRoles && p.roles.length"
+              :label="t('projects.detail.manage.roles')"
               severity="secondary"
               outlined
-              aria-haspopup="true"
-              aria-controls="status-menu"
-              :loading="busy && !confirmConclude"
-              @click="(e) => statusMenu?.toggle(e)"
-            />
-            <Menu id="status-menu" ref="statusMenu" :model="statusItems" popup />
-          </template>
-          <Button
-            v-if="candidates.length"
-            :label="t('members.transfer')"
-            severity="secondary"
-            outlined
-            @click="openTransfer"
-          />
-          <Button
-            v-if="can?.canDelete"
-            :label="t('projects.detail.manage.delete')"
-            severity="danger"
-            outlined
-            @click="deleting = true"
-          />
+              class="side-btn"
+              @click="goToRoles"
+            >
+              <template #icon><img :src="usersIcon" alt="" width="16" height="16"></template>
+            </Button>
+            <Button
+              v-if="candidates.length"
+              :label="t('members.transfer')"
+              severity="secondary"
+              outlined
+              class="side-btn"
+              @click="openTransfer"
+            >
+              <template #icon><img :src="arrowIcon" alt="" width="16" height="16"></template>
+            </Button>
+            <Button
+              v-if="can?.canDelete"
+              :label="t('projects.detail.manage.delete')"
+              severity="danger"
+              outlined
+              class="side-btn danger"
+              @click="deleting = true"
+            >
+              <template #icon><img :src="trashIcon" alt="" width="16" height="16"></template>
+            </Button>
+          </section>
+
+          <section v-if="p.roles.length" class="box extra" aria-labelledby="seats-title">
+            <h2 id="seats-title">{{ t('projects.detail.seatsTitle') }}</h2>
+            <ul class="seat-list">
+              <li v-for="role in p.roles" :key="role.id">
+                <span class="seat-row">
+                  <span>{{ role.title }}</span>
+                  <span class="seat-count" :aria-label="t('projects.detail.seatsTaken', { taken: role.seatsTaken, total: role.seats })">
+                    {{ role.seatsTaken }}/{{ role.seats }}
+                  </span>
+                </span>
+                <span class="bar" aria-hidden="true">
+                  <span :style="{ width: `${seatsPercent(role.seatsTaken, role.seats)}%` }" />
+                </span>
+              </li>
+            </ul>
+          </section>
+
+          <section class="box extra" aria-labelledby="side-team-title">
+            <h2 id="side-team-title">{{ t('projects.detail.tabs.team') }}</h2>
+            <ul class="team-list">
+              <li v-for="m in team.shown" :key="m.user.id">
+                <UserChip :user="m.user" :subtitle="memberSubtitle(m)" class="member" />
+              </li>
+            </ul>
+            <button v-if="team.more" type="button" class="more" @click="tab = 'team'">
+              {{ t('projects.detail.teamMore', { n: team.more }) }}
+            </button>
+          </section>
         </aside>
       </div>
 
@@ -587,12 +664,12 @@ watch(() => String(route.params.id), load, { immediate: true });
 
 <style scoped>
 .detail {
-  max-width: 72rem;
+  max-width: 76rem;
   margin: 0 auto;
-  padding: 1rem;
+  padding: 16px;
   display: flex;
   flex-direction: column;
-  gap: 1rem;
+  gap: 16px;
 }
 .center {
   display: flex;
@@ -604,60 +681,115 @@ watch(() => String(route.params.id), load, { immediate: true });
 .layout {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 1.5rem;
+  gap: 16px;
 }
-@media (min-width: 960px) {
-  .layout {
-    grid-template-columns: minmax(0, 1fr) 18rem;
-    align-items: start;
-  }
+.main {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  min-width: 0;
 }
+.side {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.muted {
+  color: var(--nido-text-muted);
+  margin: 0;
+}
+.small {
+  font-size: 12px;
+}
+h2 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+}
+h2:focus-visible {
+  outline: 2px solid var(--nido-accent);
+  outline-offset: 2px;
+}
+
+/* ─── Intestazione ─── */
 .head {
   display: flex;
-  flex-wrap: wrap;
-  gap: 1.25rem;
-  margin-bottom: 1rem;
+  flex-direction: column;
+  gap: 14px;
 }
 .cover {
-  width: min(100%, 16rem);
-  aspect-ratio: 16 / 10;
+  margin: -16px -16px 0;
+  height: 200px;
+  overflow: hidden;
+}
+.cover img {
+  display: block;
+  width: 100%;
+  height: 100%;
   object-fit: cover;
-  border-radius: 1rem;
 }
 .head-text {
   display: flex;
   flex-direction: column;
-  gap: 0.6rem;
+  gap: 8px;
   min-width: 0;
-  flex: 1;
 }
 .meta {
   display: flex;
   align-items: center;
-  gap: 0.6rem;
-  color: var(--p-text-muted-color);
-  font-size: 0.9rem;
+  gap: 8px;
+  color: var(--nido-text-muted);
+  font-size: 12px;
 }
 h1 {
   margin: 0;
-  font-size: 1.7rem;
-}
-h2 {
-  font-size: 1.1rem;
-  margin: 1rem 0 0.75rem;
+  color: var(--nido-text);
+  font-size: 22px;
+  line-height: 28px;
+  font-weight: 700;
 }
 .description {
-  white-space: pre-line;
-  margin-top: 0;
-}
-.muted {
-  color: var(--p-text-muted-color);
   margin: 0;
+  color: var(--nido-text-muted);
+  font-size: 14px;
+  line-height: 20px;
+  white-space: pre-line;
+}
+.owner-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.owner :deep(.name),
+.member :deep(.name) {
+  font-size: 13px;
+}
+.owner :deep(.subtitle),
+.member :deep(.subtitle) {
+  font-size: 12px;
+}
+.owner :deep(.p-avatar) {
+  width: 28px;
+  height: 28px;
+  font-size: 10px;
+}
+
+/* ─── Panoramica: card dei ruoli ─── */
+:deep(.p-tabpanels) {
+  padding: 14px 0 0;
+  background: transparent;
+}
+:deep(.p-tabpanel) {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
 }
 .roles,
-.members,
 .skills,
-.log {
+.log,
+.seat-list,
+.team-list {
   list-style: none;
   margin: 0;
   padding: 0;
@@ -665,65 +797,161 @@ h2 {
 .roles {
   display: flex;
   flex-direction: column;
-  gap: 0.9rem;
+  gap: 10px;
 }
 .role {
-  border: 1px solid var(--p-content-border-color);
-  border-radius: 0.9rem;
-  padding: 1rem;
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
-  gap: 0.6rem;
+  gap: 8px;
+  padding: 14px;
+  border: 1px solid var(--nido-border);
+  border-radius: var(--nido-radius-card);
+  background: var(--nido-surface);
 }
 .role.match {
-  border-color: var(--p-primary-color);
+  border-color: var(--nido-violet);
 }
 .role:focus-visible {
-  outline: 2px solid var(--p-primary-color);
+  outline: 2px solid var(--nido-accent);
   outline-offset: 2px;
 }
 .role-head {
   display: flex;
   align-items: center;
-  flex-wrap: wrap;
-  gap: 0.5rem;
+  gap: 8px;
 }
-.role-head h3 {
+.role-text {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.role-text h3 {
   margin: 0;
-  font-size: 1.05rem;
+  color: var(--nido-text);
+  font-size: 15px;
+  font-weight: 700;
+}
+.occupied,
+.seat-count {
+  flex: none;
+  color: var(--nido-violet);
+  font-size: 12px;
+  font-weight: 600;
+}
+.bar {
+  display: block;
+  position: relative;
+  height: 6px;
+  border-radius: 3px;
+  background: #eceaf5;
+  overflow: hidden;
+}
+.bar > span {
+  display: block;
+  height: 100%;
+  min-width: 6px;
+  border-radius: 3px;
+  background: var(--nido-violet);
+}
+.role-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.match-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 10px;
+  border-radius: var(--nido-radius-pill);
+  background: var(--nido-violet);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 600;
 }
 .skills {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.4rem;
+  gap: 6px;
 }
 .skills li {
-  border-radius: 999px;
-  padding: 0.2rem 0.65rem;
-  font-size: 0.85rem;
-  background: var(--p-surface-100);
+  padding: 4px 10px;
+  border-radius: var(--nido-radius-pill);
+  background: var(--nido-chip-bg);
+  color: var(--nido-text);
+  font-size: 12px;
+  font-weight: 500;
 }
-.seats {
-  display: flex;
-  flex-direction: column;
-  gap: 0.3rem;
+.apply {
   width: 100%;
-  font-size: 0.9rem;
 }
-.seats :deep(.p-progressbar) {
-  height: 0.5rem;
+.role > .p-button-outlined {
+  align-self: flex-start;
 }
-.members {
+.applied {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 8px 8px 12px;
+  border-radius: 12px;
+  background: var(--nido-warn-soft);
+  color: var(--nido-warn);
+  font-size: 13px;
+  font-weight: 600;
+}
+.applied span {
+  flex: 1;
+}
+.withdraw {
+  padding: 4px 8px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--nido-text);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.withdraw:hover {
+  background: rgb(0 0 0 / 0.05);
+}
+.withdraw:focus-visible,
+.more:focus-visible {
+  outline: 2px solid var(--nido-accent);
+}
+
+/* ─── Candidature e inviti ─── */
+.request-list {
+  list-style: none;
+  margin: 0 0 8px;
+  padding: 0;
   display: flex;
   flex-direction: column;
-  gap: 0.9rem;
+  gap: 10px;
 }
+.invitation {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 16px;
+  border: 1px solid var(--nido-border);
+  border-radius: var(--nido-radius-card);
+  background: var(--nido-surface);
+  font-size: 13px;
+}
+.invitation-text {
+  flex: 1;
+}
+
+/* ─── Storico ─── */
 .log {
   display: flex;
   flex-direction: column;
   gap: 0.9rem;
-  border-left: 2px solid var(--p-content-border-color);
+  border-left: 2px solid var(--nido-border);
   padding-left: 1rem;
 }
 .log li {
@@ -733,19 +961,79 @@ h2 {
 }
 .log time {
   font-size: 0.8rem;
-  color: var(--p-text-muted-color);
+  color: var(--nido-text-muted);
 }
-.side {
-  border: 1px solid var(--p-content-border-color);
-  border-radius: 1rem;
-  padding: 1rem;
+
+/* ─── Colonna laterale ─── */
+.box {
   display: flex;
   flex-direction: column;
-  gap: 0.6rem;
+  gap: 10px;
+  padding: 16px;
+  border: 1px solid var(--nido-border);
+  border-radius: var(--nido-radius-card);
+  background: var(--nido-surface);
 }
-.side h2 {
-  margin: 0 0 0.25rem;
+.box h2 {
+  font-size: 14px;
 }
+.manage {
+  gap: 8px;
+}
+.side-btn {
+  justify-content: flex-start;
+  width: 100%;
+  border-color: var(--nido-border);
+  color: var(--nido-text);
+  font-weight: 600;
+}
+.side-btn.danger {
+  border-color: #f5c2c3;
+  color: #e5484d;
+}
+.seat-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.seat-list li {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.seat-row {
+  display: flex;
+  gap: 8px;
+  color: var(--nido-text);
+  font-size: 13px;
+  font-weight: 600;
+}
+.seat-row > span:first-child {
+  flex: 1;
+}
+.team-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.member :deep(.p-avatar) {
+  width: 32px;
+  height: 32px;
+  font-size: 12px;
+}
+.more {
+  align-self: flex-start;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--nido-accent);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+/* ─── Dialoghi ─── */
 .transfer-field {
   display: flex;
   flex-direction: column;
@@ -762,27 +1050,48 @@ h2 {
   justify-content: flex-end;
   gap: 0.5rem;
 }
-.applied {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  color: var(--p-text-muted-color);
+
+/* Mobile (05): copertina larga, descrizione nella Panoramica; la colonna ha solo le azioni del proprietario. */
+.desktop-only,
+.extra {
+  display: none;
 }
-.self-start {
-  align-self: flex-start;
-}
-.request-list {
-  list-style: none;
-  margin: 0 0 1.25rem;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 0.75rem;
-}
-.invitation {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.75rem;
+
+/* Desktop (D2): immagine a sinistra, colonna laterale da 320px. */
+@media (min-width: 960px) {
+  .detail {
+    padding: 28px 32px;
+  }
+  .layout {
+    grid-template-columns: minmax(0, 800px) 320px;
+    justify-content: center;
+    align-items: start;
+    gap: 32px;
+  }
+  .head {
+    flex-direction: row;
+    align-items: center;
+    gap: 20px;
+  }
+  .cover {
+    flex: none;
+    width: 220px;
+    height: 150px;
+    margin: 0;
+    border-radius: 16px;
+  }
+  h1 {
+    font-size: 28px;
+    line-height: 34px;
+  }
+  .desktop-only {
+    display: block;
+  }
+  .mobile-only {
+    display: none;
+  }
+  .extra {
+    display: flex;
+  }
 }
 </style>

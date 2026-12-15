@@ -864,6 +864,22 @@ Branch `feat/design-home`. Frame 01 (mobile) e D1 (desktop).
 - Il "⋯" in alto a destra del post nel design non ha un'azione nei requisiti: non c'è.
 - Imprevisti: una classe `.status` già usata nella Home per lo spinner (la card "Il tuo stato" era centrata) → rinominata; nello script degli screenshot `viewport: undefined` cancellava il viewport del Pixel 7; il limite dei login (5 al minuto **per IP**) scattava con le prove: lo script ora aspetta e riprova.
 
+- PR #22 (CI verde) unita in `develop` (`1035357`).
+
+## Passo 5 · Pagine come in Figma: Dettaglio progetto
+
+Branch `feat/design-dettaglio`. Frame 05 (mobile, vista di chi si candida) e D2 (desktop, vista del proprietario).
+
+- TDD: `2597454` (test rosso), `4dabd87` (`pages/projects/project-detail-format.ts`: `seatsPercent` tra 0 e 100, `teamPreview` con il proprietario prima e al massimo 4 persone più "e altri N").
+- `74f4738`:
+  - **intestazione**: su mobile copertina larga in alto, poi stato, titolo, proprietario; su desktop immagine 220×150 a sinistra con titolo e descrizione a destra;
+  - **schede** a "segmented control" con il numero accanto (Team grigio, Candidature arancio). Lo stile era solo in Esplora: spostato in `style.css` come classe `nido-tabs` (`nido-tabs--fill` per le schede larghe come in Esplora), così è uno solo;
+  - **card dei ruoli** (05): titolo e descrizione, "1/2 occupati" viola, barra dei posti, "★ Adatto a te", competenze "Vue · min. Intermedio", bottone arancio "Candidati per questo ruolo" a tutta larghezza, oppure il riquadro giallo "Candidatura inviata · in attesa" con l'orologio e "Ritira";
+  - **colonna laterale** (D2): "Gestisci il progetto" con le icone di Figma (Modifica, Cambia stato, Gestisci ruoli e posti, Passa proprietà, Elimina in rosso), "Ruoli e posti" con le barre, "Team". Su mobile resta solo la card delle azioni. "Gestisci ruoli e posti" apre la Panoramica e porta il focus sull'elenco dei ruoli, dove ogni ruolo ha il suo "Gestisci" (RF-09).
+- `5b64bbb`: l'E2E cercava il testo esatto "Candidatura inviata", ora "Candidatura inviata · in attesa" come nel design.
+- Non fatto: la tabella delle candidature di D2 (resta la card `ApplicationCard` di Russo, con le stesse azioni) e i bottoni "indietro" e "⋯" sopra la copertina del frame 05 (il "Segnala" è accanto al proprietario).
+- Imprevisto: in PrimeVue 5 l'elemento con `role="tablist"` è `.p-tablist-content`, che ha `flex: 1 1 auto`: per avere le schede larghe quanto il testo serve `flex: 0 1 auto`.
+
 ---
 
 ## Punti aperti

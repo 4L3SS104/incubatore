@@ -76,7 +76,7 @@ test('4. lo studente approvato si candida al ruolo', async ({ page }) => {
   await page.getByRole('button', { name: 'Candidati' }).click();
   await page.getByLabel('Messaggio').fill('Mi piacerebbe partecipare!');
   await page.getByRole('button', { name: 'Invia candidatura' }).click();
-  await expect(page.getByText('Candidatura inviata', { exact: true })).toBeVisible();
+  await expect(page.getByText('Candidatura inviata · in attesa', { exact: true })).toBeVisible();
 });
 
 test('5. il proprietario accetta e lo studente entra nel team', async ({ page }) => {
