@@ -835,6 +835,21 @@ Commit: `56df3b6` (test rosso), `2789ac7` (firma dell'`it.each` per il typecheck
 - `prisma migrate dev` aveva cambiato solo il fine riga di `migration_lock.toml`: rimesso com'era.
 - **Prova dal vivo** (29 controlli OK, poi DB rimesso com'era): Marco e Giulia segnalano "Bot orari treni" (una riga con 2 segnalazioni); nascosto sparisce dal feed, da Esplora e dal dettaglio per gli altri ma il proprietario lo vede; log con il motivo; ripristinato torna. Profilo di Luca nascosto (solo il nome, fuori da Esplora) e ripristinato; prova "Clone meteo" nascosta e ripristinata; Davide sospeso dalla segnalazione (non entra più) e riattivato con RF-03; archiviata una segnalazione, poi si può segnalare di nuovo.
 
+### Giro 5 · Client API e azioni da mostrare
+
+Commit: `3baf07c` (test rossi), `1b26a01` (codice).
+
+- `api/reports.ts` (i motivi sono gli stessi del backend, dettagli solo se scritti, `reportErrorKey`); `pages/admin/report-format.ts`: `targetLink` (la prova porta al profilo del suo autore, il messaggio a nessuna pagina) e `availableActions` (con segnalazioni aperte Archivia, Nascondi se non nascosto, Sospendi se l'autore è attivo; Ripristina se nascosto).
+
+### Giro 6 · Segnala e pagina Segnalazioni
+
+Commit: `879cd68`.
+
+- `components/ReportButton.vue` (bottone + finestra: motivo con i radio in un `fieldset`, dettagli con il contatore) nel dettaglio progetto, nel profilo e su ogni prova; `pages/admin/ReportsPage.vue` (prima era un segnaposto) nello stile delle card del frame D3.
+- **Bug trovato con la prova nel browser**: la coda restava in caricamento. Il `watch` con `immediate: true` partiva subito e usava due `const` dichiarate più in basso (*temporal dead zone*): errore nel setup, nessuna chiamata all'API. Spostato dopo le dichiarazioni.
+- I messaggi "fatto" compaiono dopo aver ricaricato coda e dettaglio, come in RF-12.
+- **Prova nel browser** (12 controlli OK, poi DB rimesso com'era): motivo obbligatorio, segnalazione del progetto e messaggio "già segnalato", segnalazione di una prova da mobile, niente "Segnala" sul proprio profilo; l'admin vede la coda, nasconde (Marco non vede più il progetto), ripristina, archivia senza motivo; nel log admin le tre azioni. In console solo il 409 e il 404 attesi dai passi di prova. Errori dello script corretti strada facendo: il limite dei login di RF-04 dopo troppe prove di fila, e `getByRole` che confronta anche parti del nome ("Archivia" trovava "Archiviate": serve `exact: true`).
+
 ---
 
 ## Punti aperti

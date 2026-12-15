@@ -33,6 +33,15 @@ Gli utenti segnalano contenuti inappropriati; l'admin li gestisce.
 - Unitario: non si segnala il proprio contenuto; doppia segnalazione → 409; contenuto nascosto non compare nel feed e nella ricerca; l'admin vede solo 5 messaggi prima.
 
 ## Fatto quando
-- [ ] Tutti e 4 i tipi segnalabili
-- [ ] Nascondere e ripristinare funziona ovunque il contenuto compare
-- [ ] Ogni azione dell'admin è nel log con il motivo
+- [x] Tutti e 4 i tipi segnalabili (il messaggio dal backend: il bottone arriva con la chat, che è un extra)
+- [x] Nascondere e ripristinare funziona ovunque il contenuto compare
+- [x] Ogni azione dell'admin è nel log con il motivo
+
+## Scelte fatte nell'implementazione
+- **Migrazione** `segnalazioni_dettagli`: colonna `details` (`reason` è il codice del motivo dalla lista `SPAM`, `LINGUAGGIO_OFFENSIVO`, `CONTENUTO_INAPPROPRIATO`, `FALSO_O_INGANNEVOLE`, `ALTRO`) e 4 **indici unici parziali** `WHERE status = 'APERTA'`: una sola segnalazione aperta per contenuto e persona anche con due richieste insieme; dopo l'archiviazione si può segnalare di nuovo.
+- **Rotte**: `POST /api/reports` (Studenti e Docenti); `GET /api/admin/reports?status=&targetType=` (una riga per contenuto con il numero di segnalazioni), `GET /api/admin/reports/:id`, `POST /api/admin/reports/:id/archive` (motivo facoltativo), `…/hide`, `…/suspend-author`, `…/restore` (motivo obbligatorio).
+- **Regole**: l'admin non segnala (403); il proprio contenuto no (409 `CANNOT_REPORT_OWN`); solo un contenuto visibile a chi segnala (404 `TARGET_NOT_FOUND`, che non rivela se esiste; per i messaggi: solo di una propria chat).
+- **Azioni**: ognuna chiude **tutte** le segnalazioni aperte sullo stesso contenuto (`ARCHIVIATA`, `CONTENUTO_NASCOSTO`, `AUTORE_SOSPESO`) e scrive nel log admin con il motivo (`SEGNALAZIONE_GESTITA`, `CONTENUTO_NASCOSTO`, `CONTENUTO_RIPRISTINATO`); se sono già state gestite → 409. Nascondi usa `hiddenAt` (progetto, prova, messaggio) o `profileHiddenAt` (profilo); i filtri c'erano già in feed, ricerca, dettaglio e profilo. **Sospendi autore riusa la sospensione di RF-03** (sessioni chiuse, richieste annullate, mai l'ultimo admin); se fallisce, le segnalazioni restano aperte.
+- **Messaggi della chat**: l'admin vede solo il messaggio segnalato e i 5 precedenti della stessa chat, e gli allegati solo del segnalato (nomi). La chat è un extra non ancora fatto: la segnalazione dei messaggi è pronta nel backend (con i test), il bottone arriva con la chat.
+- **Interfaccia**: bottone "Segnala" (`ReportButton`, finestra con il motivo e i dettagli) nel dettaglio progetto (`canReport`), sul profilo di un'altra persona e su ogni prova; mai per l'admin né sul proprio. Pagina **Segnalazioni** (AD6) nello stile delle card della dashboard (frame Figma D3): coda con filtri per stato e tipo, dettaglio con anteprima, autore, segnalazioni ricevute, link al contenuto e azioni con `ReasonDialog`. Le azioni da mostrare le decide `report-format.ts` (funzioni pure, testate).
+- Nessuna notifica per segnalazioni e moderazione (§6 non le prevede).
