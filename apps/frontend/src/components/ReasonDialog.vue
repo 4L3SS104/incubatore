@@ -70,6 +70,8 @@ function confirm() {
   >
     <form class="reason-form" novalidate @submit.prevent="confirm">
       <p v-if="description" class="description">{{ description }}</p>
+      <!-- Campi in più prima del motivo (es. a chi passare la proprietà, RF-12). -->
+      <slot />
       <div class="field">
         <label :for="`${id}-reason`">
           {{ required ? t('reasonDialog.labelRequired') : t('reasonDialog.labelOptional') }}

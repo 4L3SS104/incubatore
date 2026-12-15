@@ -553,9 +553,10 @@ function onApplied() {
         <Message v-if="catalogFailed" severity="warn" :closable="false">{{ t('explore.filters.catalogFailed') }}</Message>
 
         <div class="field">
-          <label for="filter-skills">{{ t('explore.filters.skills') }}</label>
+          <label id="filter-skills-label" for="filter-skills">{{ t('explore.filters.skills') }}</label>
           <MultiSelect
             input-id="filter-skills"
+            aria-labelledby="filter-skills-label"
             :model-value="current.skillIds"
             :options="skills"
             option-label="name"
