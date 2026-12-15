@@ -22,6 +22,11 @@ export function levelsAtLeast(min: SkillLevel): SkillLevel[] {
   return LEVELS.slice(LEVELS.indexOf(min));
 }
 
+/** Parole del testo cercato, al massimo 5 (una ricerca lunghissima non diventa una query enorme). */
+export function searchWords(q: string | undefined): string[] {
+  return (q ?? '').split(/\s+/).filter(Boolean).slice(0, 5);
+}
+
 /**
  * Filtro Prisma della ricerca persone (RF-13).
  * - Sempre esclusi: admin e account non ATTIVI; i profili nascosti dalla moderazione li vede solo l'admin.
@@ -34,7 +39,7 @@ export function peopleWhere(
   now: Date = new Date(),
 ): Prisma.UserWhereInput {
   const levels = levelsAtLeast(filters.minLevel ?? 'BASE');
-  const words = (filters.q ?? '').split(/\s+/).filter(Boolean).slice(0, 5);
+  const words = searchWords(filters.q);
 
   const and: Prisma.UserWhereInput[] = [
     ...(filters.skillIds ?? []).map((skillId) => ({ skills: { some: { skillId, level: { in: levels } } } })),
