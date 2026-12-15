@@ -46,6 +46,16 @@ MAIL_FROM="Nido <indirizzo@gmail.com>"      # stesso indirizzo di SMTP_USER
 
 Poi `docker compose up -d backend`. I link nelle email usano `APP_URL`: con `localhost` si aprono solo dal PC su cui gira Nido.
 
+### Licenza PrimeVue (PrimeUI)
+
+PrimeVue 5 fa parte di PrimeUI: per studenti e progetti scolastici è gratuito con la [Community License](https://primeui.dev/licenses/community), ma serve una chiave. Senza chiave l'app funziona ma mostra il banner "Invalid PrimeUI License". In `.env`:
+
+```bash
+VITE_PRIMEUI_LICENSE=la-chiave-della-community-license
+```
+
+Poi `docker compose up -d --build frontend` (la chiave entra nella build). La chiave finisce nel JavaScript del browser: è previsto da PrimeUI (verifica offline), ma resta fuori da git.
+
 ## Sviluppo in locale
 
 Requisiti: Node 22 (`.nvmrc`), pnpm 10 (`corepack enable`), PostgreSQL 16 (anche solo il servizio `db` di Docker).
