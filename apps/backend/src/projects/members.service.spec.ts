@@ -241,3 +241,61 @@ describe('MembersService.transferOwnership (RF-12)', () => {
     expect(s.notifications.notify).not.toHaveBeenCalled();
   });
 });
+
+describe('MembersService.list (RF-12)', () => {
+  let s: ReturnType<typeof setup>;
+  beforeEach(() => (s = setup()));
+
+  const chip = (id: string, firstName: string) => ({
+    id,
+    firstName,
+    lastName: 'Rossi',
+    role: 'STUDENTE',
+    availability: 'DISPONIBILE',
+    availableUntil: null,
+    avatarPath: null,
+    profileHiddenAt: null,
+  });
+  const row = (userId: string, firstName: string, over: object = {}) => ({
+    userId,
+    roleId: 'r1',
+    joinedAt: new Date('2026-12-01T10:00:00Z'),
+    leftAt: null,
+    user: chip(userId, firstName),
+    role: { title: 'Sviluppatore backend' },
+    ...over,
+  });
+
+  it('membri attivi ed ex membri con il ruolo avuto e le date; il proprietario segnato', async () => {
+    s.prisma.projectMember.findMany.mockResolvedValue([
+      row(OWNER.id, 'Giulia', { roleId: null, role: null }),
+      row(OTHER.id, 'Marco'),
+      row('user-3', 'Elena', { leftAt: new Date('2026-12-10T09:00:00Z') }),
+    ]);
+
+    const res = await s.members.list(OTHER, 'p1');
+
+    expect(s.prisma.projectMember.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({ where: { projectId: 'p1' }, orderBy: [{ joinedAt: 'asc' }, { id: 'asc' }] }),
+    );
+    expect(res.active.map((m) => [m.user.firstName, m.roleTitle, m.isOwner, m.leftAt])).toEqual([
+      ['Giulia', null, true, null],
+      ['Marco', 'Sviluppatore backend', false, null],
+    ]);
+    expect(res.past).toEqual([
+      {
+        user: expect.objectContaining({ id: 'user-3', firstName: 'Elena' }),
+        roleId: 'r1',
+        roleTitle: 'Sviluppatore backend',
+        isOwner: false,
+        joinedAt: '2026-12-01T10:00:00.000Z',
+        leftAt: '2026-12-10T09:00:00.000Z',
+      },
+    ]);
+  });
+
+  it('progetto che chi guarda non può vedere (eliminato o nascosto): 404', async () => {
+    s.prisma.project.findUnique.mockResolvedValue(project({ hiddenAt: new Date() }));
+    expect(await failure(s.members.list(OTHER, 'p1'))).toEqual({ status: 404, code: 'PROJECT_NOT_FOUND' });
+  });
+});
