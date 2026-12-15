@@ -776,6 +776,23 @@ Commit: `13c0ef6` (test rossi), `4c9f2bd` (codice).
 - `DELETE /api/projects/:id/members/:userId`, `POST /api/projects/:id/leave`, `POST /api/projects/:id/transfer-ownership`: 204; motivazione con `RequiredReasonDto` (400 `REASON_REQUIRED` anche con soli spazi), `TransferOwnershipDto` con `userId` UUID.
 - **Prova dal vivo** sui dati demo (21 controlli OK, poi DB rimesso com'era): Marco esce da "Magazzino lab" (Sara riceve la notifica, Marco finisce tra gli ex membri e non vede più lo storico); Davide rimuove Sofia da "Sito fiera ITS" (il ruolo Copywriter, che era pieno, torna `APERTO`); Davide passa la proprietà a Luca, resta nel team, non può più rimuovere nessuno e poi può uscire.
 
+### Giro 5 · Client API e azioni da mostrare
+
+Commit: `90c880a` (test rossi), `2e1b269` (codice).
+
+- `api/members.ts`: `getTeam`, `removeMember`, `leaveProject`, `transferOwnership`, `memberErrorKey` (codice del backend → testo in `it.json`).
+- `pages/projects/team-actions.ts`, funzioni pure: `canRemove` (proprietario su un membro attivo non proprietario), `canLeave` (permesso `canLeave` del backend), `transferCandidates` (membri attivi diversi dal proprietario). Su un progetto concluso nessuna azione.
+
+### Giro 6 · Scheda Team e finestre
+
+Commit: `9cfb31b`.
+
+- Letti da Figma i frame 05 (mobile) e D2 (desktop, vista proprietario): "Passa proprietà" sta nella colonna "Gestisci il progetto"; la scheda Team non è disegnata, quindi ha lo stile del riquadro "Team" di D2.
+- `components/projects/TeamPanel.vue` (membri attivi con menu ⋯ "Rimuovi dal team", "Esci dal progetto", "Ex membri"); in `ProjectDetailPage.vue` di Russo cambiano solo la scheda Team, il bottone e la finestra "Passa proprietà". `ReasonDialog` ha uno **slot** per la scelta del membro: la logica del motivo obbligatorio resta una sola.
+- **Bug di accessibilità trovato con la prova nel browser**: la `Select` di PrimeVue senza scelta mette il segnaposto come `aria-label`, che prevale su `<label for>` (il lettore di schermo diceva "Scegli un membro del team" invece di "Nuovo proprietario"). Corretto con `aria-labelledby`, anche nella `MultiSelect` delle competenze di Esplora.
+- Il messaggio "Ora il proprietario è …" compare dopo aver ricaricato i permessi, così non si vede per un attimo il bottone sbagliato.
+- **Prova nel browser** (desktop e Pixel 7, 9 controlli OK, poi DB rimesso com'era): motivo obbligatorio, rimozione con "Ex membri", passaggio di proprietà con la scelta del membro, uscita da mobile. Due controlli erano falliti per tempi dello script (controllo fatto prima del ricaricamento): aggiunte le attese.
+
 ---
 
 ## Punti aperti
