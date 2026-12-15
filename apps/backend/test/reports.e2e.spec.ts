@@ -57,7 +57,7 @@ describe('API segnalazioni e moderazione (RF-16)', () => {
     [{ targetType: 'PROGETTO', targetId: id, reason: 'NON_MI_PIACE' }, 'motivo fuori lista'],
     [{ targetType: 'PROGETTO', targetId: id }, 'motivo mancante'],
     [{ targetType: 'PROGETTO', targetId: id, reason: 'ALTRO', details: 'x'.repeat(501) }, 'dettagli oltre 500'],
-  ])('POST /reports: 400 con %o (%s)', async (body) => {
+  ])('POST /reports: 400 con %o (%s)', async (body, _why) => {
     await http().post('/api/reports').send(body).expect(400);
     expect(reports.create).not.toHaveBeenCalled();
   });
