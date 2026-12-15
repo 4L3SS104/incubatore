@@ -8,17 +8,14 @@ import {
   resetPasswordTemplate,
   verifyEmailTemplate,
 } from './templates.js';
+import { smtpOptions } from './transport.js';
 
-/** Invio delle email via SMTP (in sviluppo e in demo: Mailpit, http://localhost:8025). */
+/** Invio delle email via SMTP: Mailpit in sviluppo e in demo, provider reale con `SMTP_USER` e `SMTP_PASSWORD`. */
 @Injectable()
 export class MailService {
   private readonly logger = new Logger(MailService.name);
   private readonly config = loadConfig();
-  private readonly transporter: Transporter = createTransport({
-    host: this.config.smtpHost,
-    port: this.config.smtpPort,
-    secure: false,
-  });
+  private readonly transporter: Transporter = createTransport(smtpOptions(this.config));
 
   /** Link assoluto verso una pagina del frontend. */
   link(path: string, query: Record<string, string> = {}): string {

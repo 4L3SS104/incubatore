@@ -32,6 +32,20 @@ All'avvio il backend applica le migrazioni e lancia il seed (idempotente: si pu√
 
 Le password si cambiano in `.env` (`SEED_ADMIN_PASSWORD`, `SEED_DEMO_PASSWORD`). In produzione mettete `SEED_DEMO=false`: il seed crea solo admin, domini ammessi e cataloghi.
 
+### Email vere con Gmail (facoltativo)
+
+Di base le email restano in Mailpit. Per inviarle davvero serve un account Gmail con la verifica in due passaggi e una [password per le app](https://myaccount.google.com/apppasswords). In `.env`:
+
+```bash
+SMTP_HOST=smtp.gmail.com
+SMTP_PORT=587
+SMTP_USER=indirizzo@gmail.com
+SMTP_PASSWORD=passwordperleapp              # 16 caratteri, senza spazi
+MAIL_FROM="Nido <indirizzo@gmail.com>"      # stesso indirizzo di SMTP_USER
+```
+
+Poi `docker compose up -d backend`. I link nelle email usano `APP_URL`: con `localhost` si aprono solo dal PC su cui gira Nido.
+
 ## Sviluppo in locale
 
 Requisiti: Node 22 (`.nvmrc`), pnpm 10 (`corepack enable`), PostgreSQL 16 (anche solo il servizio `db` di Docker).
