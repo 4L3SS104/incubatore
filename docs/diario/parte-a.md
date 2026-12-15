@@ -736,6 +736,46 @@ Branch `chore/seed-demo`.
 - **Provato**: (1) sul DB locale, seed lanciato due volte: conteggi identici; (2) su un **DB nuovo** creato apposta nello stesso Postgres (migrazioni + seed, due volte), come nella CI: 12 utenti, 7 progetti, 12 ruoli (2 chiusi: quello pieno e quello del progetto concluso), 11 membri, 10 prove, 3 candidature, 2 inviti, 5 notifiche; poi DB tolto. Screenshot di Esplora, Home e Profilo: nessuna immagine rotta.
 - Pulizia del DB locale: tolte 2 notifiche rimaste dalle mie prove (candidature di prova già cancellate).
 
+- PR #18 (CI verde) unita in `develop` (`29a3d33`). La creazione della PR con `gh pr create` falliva per un errore temporaneo di GitHub (GraphQL): creata con l'API REST (`gh api …/pulls -X POST`).
+
+---
+
+## RF-12 · Gestione dei membri
+
+Branch `feat/rf-12-membri`. File del requisito: `docs/rf/RF-12-gestione-membri.md`. Prima di partire: app locale ricostruita da `develop` e aperta nel browser per vedere il design.
+
+**Decisione**: dopo il passaggio di proprietà il vecchio proprietario **resta nel team** (senza ruolo) e può uscire quando vuole, con il suo motivo.
+
+### Giro 1 · Rimuovere un membro (`projects/members.service.ts`)
+
+Commit: `751ac51` (test rosso), `8c962a4` (codice).
+
+- Tutto in una transazione: `leftAt` (la riga non si cancella: resta negli "Ex membri"), log `RIMOZIONE` con il motivo, `RoleSeatsService.recalculate` di RF-09 con `reopenIfFree` (il ruolo pieno torna `APERTO`), notifica `MEMBRO_RIMOSSO`.
+- Riusa `ProjectAccess.ownerEditable` (proprietario e progetto non concluso). Errori: 403 non proprietario, 409 `PROJECT_CONCLUDED`, 409 `CANNOT_REMOVE_OWNER` su sé stesso, 404 `MEMBER_NOT_FOUND`.
+- **Concorrenza**: `updateMany` con `leftAt: null` nel `where`: se è già uscito nessuna riga cambia → 404, niente log né notifiche.
+- **Test instabile trovato** (non di RF-12): ogni tanto, solo sul mio PC Windows, il processo che esegue `auth.controller.spec.ts` si chiude con il codice `3221226505` (`0xC0000409`, crash del codice nativo, probabilmente `argon2`): Vitest conta "43 file su 44" ma nessun test fallisce. Nella CI (Linux) non succede.
+
+### Giro 2 · Uscire dal progetto
+
+Commit: `d552554` (test rosso), `c91fcc8` (codice).
+
+- Il proprietario non può uscire (409, prima passa la proprietà). Log `USCITA`, posto liberato, `MEMBRO_USCITO` a tutti i membri ancora attivi (proprietario compreso), non a chi esce.
+- Refactor: `endMembership()` comune a rimozione e uscita.
+
+### Giro 3 · Passare la proprietà
+
+Commit: `8c37b07` (test rosso), `5f7a5f7` (codice).
+
+- Solo a un membro attivo diverso da sé (409 `ALREADY_OWNER`, 404 se non è membro). `updateMany` con `ownerId: io` nel `where`: se nel frattempo la proprietà è già passata → 403, niente log né notifiche. Log `PASSAGGIO_PROPRIETA`; `PROPRIETA_PASSATA` al nuovo proprietario e agli altri, con `newOwnerId`/`newOwnerName` (le chiavi che il frontend di Russo usa già per "ora è tua").
+
+### Giro 4 · Lista e rotte
+
+Commit: `13c0ef6` (test rossi), `4c9f2bd` (codice).
+
+- `GET /api/projects/:id/members` → `{ active, past }` (ex membri dal più recente, con il ruolo avuto e `leftAt`), per chi può vedere il progetto.
+- `DELETE /api/projects/:id/members/:userId`, `POST /api/projects/:id/leave`, `POST /api/projects/:id/transfer-ownership`: 204; motivazione con `RequiredReasonDto` (400 `REASON_REQUIRED` anche con soli spazi), `TransferOwnershipDto` con `userId` UUID.
+- **Prova dal vivo** sui dati demo (21 controlli OK, poi DB rimesso com'era): Marco esce da "Magazzino lab" (Sara riceve la notifica, Marco finisce tra gli ex membri e non vede più lo storico); Davide rimuove Sofia da "Sito fiera ITS" (il ruolo Copywriter, che era pieno, torna `APERTO`); Davide passa la proprietà a Luca, resta nel team, non può più rimuovere nessuno e poi può uscire.
+
 ---
 
 ## Punti aperti
