@@ -850,6 +850,20 @@ Commit: `879cd68`.
 - I messaggi "fatto" compaiono dopo aver ricaricato coda e dettaglio, come in RF-12.
 - **Prova nel browser** (12 controlli OK, poi DB rimesso com'era): motivo obbligatorio, segnalazione del progetto e messaggio "già segnalato", segnalazione di una prova da mobile, niente "Segnala" sul proprio profilo; l'admin vede la coda, nasconde (Marco non vede più il progetto), ripristina, archivia senza motivo; nel log admin le tre azioni. In console solo il 409 e il 404 attesi dai passi di prova. Errori dello script corretti strada facendo: il limite dei login di RF-04 dopo troppe prove di fila, e `getByRole` che confronta anche parti del nome ("Archivia" trovava "Archiviate": serve `exact: true`).
 
+- PR #21 (CI verde) unita in `develop` (`b4041c4`). Il primo push era fallito per una risposta vuota di GitHub (rete): ripetuto. Con questa PR **tutti i requisiti RF-01…RF-16 sono fatti**. Resta aperta la PR #20 di Russo (`fix/trust-proxy-hops`).
+
+---
+
+## Passo 5 · Pagine come in Figma: Home
+
+Branch `feat/design-home`. Frame 01 (mobile) e D1 (desktop).
+
+- **Colonna laterale** (D1): "Il tuo stato" con "Aggiorna disponibilità", "Persone che potrebbero servirti" (mappa pagine: profili con le competenze richieste dai miei progetti aperti), "Competenze più cercate" (link a Esplora › Ruoli già filtrata). L'API delle proposte non ha le competenze dei ruoli, quindi tutto si calcola **dai progetti già caricati nel feed** (che hanno i ruoli aperti con le competenze) più una sola ricerca persone di RF-13. Nessun backend nuovo.
+  - TDD: `45a209f` (test rosso), `59e7e55` (`pages/home/home-sidebar.ts`: `topSkills`, `wantedSkills`, `suggestedPeople`).
+- `8139ffc`: card del feed (`ProjectCard` di Russo, logica invariata) con avatar più grande, foto con lo stato sopra, titolo grande, ruoli come pillole viola (piena con ★ se "adatto a te"), Copia link con l'icona di Figma; tag "Docente" viola in `UserChip` (vale ovunque). Su mobile (frame 01) sopra il feed solo "Il tuo stato" con "Cambia"; su desktop due colonne (feed 600px, colonna 320px).
+- Il "⋯" in alto a destra del post nel design non ha un'azione nei requisiti: non c'è.
+- Imprevisti: una classe `.status` già usata nella Home per lo spinner (la card "Il tuo stato" era centrata) → rinominata; nello script degli screenshot `viewport: undefined` cancellava il viewport del Pixel 7; il limite dei login (5 al minuto **per IP**) scattava con le prove: lo script ora aspetta e riprova.
+
 ---
 
 ## Punti aperti

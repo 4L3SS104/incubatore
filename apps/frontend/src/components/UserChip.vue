@@ -1,7 +1,6 @@
 <script setup lang="ts">
 /** Persona in breve: avatar con iniziali e pallino di disponibilità, nome, tag Docente, riga facoltativa sotto. */
 import Avatar from 'primevue/avatar';
-import Tag from 'primevue/tag';
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import type { UserChipData } from '@/api/projects';
@@ -24,7 +23,7 @@ const initials = computed(() => `${props.user.firstName[0] ?? ''}${props.user.la
     <span class="text">
       <span class="name">
         <RouterLink :to="{ name: 'user-profile', params: { id: user.id } }">{{ name }}</RouterLink>
-        <Tag v-if="user.role === 'DOCENTE'" :value="t('userChip.teacher')" severity="info" class="teacher" />
+        <span v-if="user.role === 'DOCENTE'" class="teacher">{{ t('userChip.teacher') }}</span>
       </span>
       <span v-if="subtitle" class="subtitle">{{ subtitle }}</span>
     </span>
@@ -66,9 +65,14 @@ const initials = computed(() => `${props.user.firstName[0] ?? ''}${props.user.la
 .name a:focus-visible {
   text-decoration: underline;
 }
+/* Tag "Docente" come nel design Figma: pillola viola. */
 .teacher {
-  font-size: 0.7rem;
-  padding: 0.05rem 0.4rem;
+  padding: 1px 6px;
+  border-radius: var(--nido-radius-pill);
+  background: var(--nido-violet-soft);
+  color: var(--nido-violet);
+  font-size: 10px;
+  font-weight: 600;
 }
 .subtitle {
   font-size: 0.85rem;
