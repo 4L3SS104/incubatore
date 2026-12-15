@@ -17,7 +17,8 @@ import { decodeCursor, encodeCursor, matchesRole, projectImageUrl } from './proj
 type Viewer = Pick<AuthUser, 'id' | 'role'>;
 type Db = Prisma.TransactionClient;
 
-const roleSelect = {
+/** Campi di un ruolo per `toRole` (usati anche dalla ricerca ruoli di RF-14). */
+export const roleSelect = {
   id: true,
   title: true,
   description: true,
@@ -53,7 +54,7 @@ const detailSelect = {
   },
 } satisfies Prisma.ProjectSelect;
 
-type RoleRow = Prisma.ProjectRoleGetPayload<{ select: typeof roleSelect }>;
+export type RoleRow = Prisma.ProjectRoleGetPayload<{ select: typeof roleSelect }>;
 
 /**
  * Letture di RF-08/09: feed, dettaglio, storico.
@@ -198,7 +199,7 @@ export class ProjectViewService {
 
 const EMPTY: ReadonlyMap<string, SkillLevel> = new Map();
 
-function toRole(r: RoleRow, mine: ReadonlyMap<string, SkillLevel>): ProjectRoleDto {
+export function toRole(r: RoleRow, mine: ReadonlyMap<string, SkillLevel>): ProjectRoleDto {
   const seatsTaken = r._count.members;
   const skills = r.skills.map((s) => ({ skillId: s.skillId, name: s.skill.name, minLevel: s.minLevel }));
   return {
