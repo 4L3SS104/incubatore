@@ -2,7 +2,7 @@
 
 **Nido** (progetto Incubatore ITS) · Bozza v4 (chiuse le domande aperte) · 11 dicembre 2026
 Base: `idee-progetto.md` (idee 1–6) e `modello-dati-e-permessi.md` (modello e permessi confermati).
-Serve come base per il wireframe. Stack: Vue 3 + Vue Router + Pinia + vue-i18n + **PrimeVue 5** (ultima versione su npm: 5.0.6).
+Serve come base per il wireframe. Stack: Vue 3 + Vue Router + Pinia + vue-i18n + **PrimeVue 4** (4.5.5, licenza MIT: la 5 richiede una chiave, vedi ADR-002).
 
 > v4 (11/12): limiti allegati confermati (immagini 5 MB, file 10 MB, max 5); contatore Chat separato dalla campanella; approvazione solo con email verificata; Segnalazioni: profilo nascondibile o account sospeso; notifiche anche per richieste scadute o annullate.
 >

@@ -56,8 +56,12 @@ a.p-button {
   background: transparent;
 }
 .nido-tabs .p-tablist-nav-button,
-.nido-tabs .p-tablist-active-bar {
+.nido-tabs [role='tablist'] > .p-tablist-active-bar {
   display: none;
+}
+/* Su mobile le schede scorrono dentro questo contenitore: angoli tondi anche a metà scorrimento. */
+.nido-tabs .p-tablist-content {
+  border-radius: var(--nido-radius-field);
 }
 .nido-tabs [role='tablist'] {
   display: flex;
@@ -68,7 +72,7 @@ a.p-button {
   background: var(--nido-muted-bg);
 }
 .nido-tabs:not(.nido-tabs--fill) [role='tablist'] {
-  flex: 0 1 auto;
+  width: max-content;
 }
 .nido-tabs [role='tablist'] > * {
   display: flex;

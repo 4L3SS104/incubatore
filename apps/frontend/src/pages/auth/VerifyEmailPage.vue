@@ -72,7 +72,7 @@ async function resend() {
 
     <div aria-live="polite">
       <div v-if="state === 'loading'" class="loading">
-        <ProgressSpinner style="width: 2rem; height: 2rem" :stroke-width="6" aria-hidden="true" />
+        <ProgressSpinner style="width: 2rem; height: 2rem" stroke-width="6" aria-hidden="true" />
         <span>{{ t('auth.verify.loading') }}</span>
       </div>
 

@@ -884,7 +884,7 @@ Branch `feat/design-dettaglio`. Frame 05 (mobile, vista di chi si candida) e D2 
 
 ## Punti aperti
 
-- [ ] **Licenza PrimeVue 5**: registrarsi alla Community License gratuita di PrimeUI (https://primeui.dev/licenses/community) e mettere la chiave in `.env` come `VITE_PRIMEUI_LICENSE`, poi `docker compose up -d --build frontend`. Il codice è già pronto.
+- [x] **Licenza PrimeVue 5**: risolto passando a **PrimeVue 4** (MIT, nessuna chiave), PR #24. `VITE_PRIMEUI_LICENSE` non serve più.
 
 - [x] Correggere l'ADR-005: path del cookie `/api/auth` (non `/api/auth/refresh`). Fatto (commit `7c273b3`).
 - [x] **Giro 8** (password dimenticata e reset): fatto da Russo il 14/12 sul branch `feat/rf-04-login` (commit `79f21a9`), insieme allo store della sessione, alla guard del router e alle pagine Accedi, Password dimenticata, Reimposta password e cambio password (`1d8fb92`, `6de1377`). Da provare dal vivo con Mailpit.
