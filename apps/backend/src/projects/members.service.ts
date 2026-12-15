@@ -5,13 +5,15 @@ import { apiError } from '../common/api-error.js';
 import { NotificationsService } from '../notifications/notifications.service.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { ProjectAccess } from './project-access.js';
-import { projectConcluded, projectNotFound } from './project-rules.js';
+import { notOwner, projectConcluded, projectNotFound } from './project-rules.js';
 import { RoleSeatsService } from './role-seats.service.js';
 
 type Db = Prisma.TransactionClient;
 
 export const memberNotFound = () =>
   apiError(HttpStatus.NOT_FOUND, 'MEMBER_NOT_FOUND', 'Questa persona non è nel team del progetto');
+export const alreadyOwner = () =>
+  apiError(HttpStatus.CONFLICT, 'ALREADY_OWNER', 'Sei già il proprietario: scegli un altro membro del team');
 export const cannotRemoveOwner = () =>
   apiError(HttpStatus.CONFLICT, 'CANNOT_REMOVE_OWNER', 'Il proprietario non può uscire né essere rimosso: prima passa la proprietà');
 
@@ -80,6 +82,48 @@ export class MembersService {
       for (const { userId } of team) {
         if (userId !== user.id) {
           await this.notifications.notify({ recipientId: userId, type: 'MEMBRO_USCITO', payload }, tx);
+        }
+      }
+    });
+  }
+
+  /**
+   * Il proprietario passa la proprietà a un membro attivo. Il vecchio proprietario resta nel team (senza
+   * uscire): uscire è un'azione a parte, con il suo motivo. Avvisati il nuovo proprietario e gli altri membri.
+   */
+  async transferOwnership(owner: AuthUser, projectId: string, newOwnerId: string, reason: string): Promise<void> {
+    await this.prisma.$transaction(async (tx) => {
+      const project = await this.access.ownerEditable(tx, projectId, owner.id);
+      if (newOwnerId === owner.id) throw alreadyOwner();
+      const member = await tx.projectMember.findFirst({
+        where: { projectId, userId: newOwnerId, leftAt: null },
+        select: { id: true, roleId: true },
+      });
+      if (!member) throw memberNotFound();
+
+      // Solo se il proprietario è ancora lui: due passaggi insieme non vanno a buon fine entrambi.
+      const { count } = await tx.project.updateMany({
+        where: { id: projectId, ownerId: owner.id },
+        data: { ownerId: newOwnerId },
+      });
+      if (count === 0) throw notOwner();
+      await tx.projectLog.create({
+        data: { projectId, action: 'PASSAGGIO_PROPRIETA', actorId: owner.id, targetUserId: newOwnerId, reason },
+      });
+
+      const next = await tx.user.findUniqueOrThrow({ where: { id: newOwnerId }, select: { firstName: true, lastName: true } });
+      const payload = {
+        projectId,
+        projectTitle: project.title,
+        actorId: owner.id,
+        newOwnerId,
+        newOwnerName: `${next.firstName} ${next.lastName}`,
+        reason,
+      };
+      const team = await tx.projectMember.findMany({ where: { projectId, leftAt: null }, select: { userId: true } });
+      for (const { userId } of team) {
+        if (userId !== owner.id) {
+          await this.notifications.notify({ recipientId: userId, type: 'PROPRIETA_PASSATA', payload }, tx);
         }
       }
     });
