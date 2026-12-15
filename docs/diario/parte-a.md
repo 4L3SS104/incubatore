@@ -695,11 +695,34 @@ Commit: `22c90d0`.
 - **Prova nel browser** (Edge, Pixel 7 e desktop): 12 controlli OK (pillole e link, ricarica, filtri che non passano da una scheda all'altra, "Adatti a me" per Marco, candidatura vera dal browser e poi tolta dal DB, tastiera). Due controlli erano falliti per tempi dello script (letto prima che arrivassero i dati), non della pagina: aggiunte le attese.
 - Ancora diverso dal design, ma non per Esplora: sfondo caldo e font Inter (tema globale), barra in alto/in basso (layout), foto dei progetti (seed demo), banner della licenza PrimeVue.
 
+### Chiusura di RF-14
+
+- PR #16 con CI verde (lint, test, build, E2E), merge in `develop` (`c9b017c`).
+- Russo ha unito le email con Gmail (PR #14: `SMTP_USER`/`SMTP_PASSWORD` facoltativi, sezione nel README) e un fix della cache di nginx (PR #15). Riletti: nessun conflitto, il `.env` locale resta su Mailpit.
+
+---
+
+## Tema e layout come in Figma (passo 2 del piano)
+
+Branch `feat/tema-figma`.
+
+- **Decisione**: nella barra in basso il design ha Chat, ma la chat è un extra non fatto: al suo posto c'è la **Casella** (con il contatore). Si rimette Chat quando ci sarà.
+- `chore` `e87caa1`: font **Inter** ospitato nell'app (`@fontsource-variable/inter`), niente chiamate a Google Fonts.
+- `19c5d4d`:
+  - `src/theme.ts`: **preset PrimeVue** (`definePreset(Aura, …)`) con primary arancio `#ff5a36`, superfici calde, angoli 12–20px. Cambia l'aspetto di **tutte** le pagine senza toccarne il codice. Sfondo della pagina `#faf8f5`.
+  - **Barra in alto** (frame D1): logo a uovo di Figma, ricerca rapida che apre Esplora, Home · Esplora · Casella · Area admin, Nuovo progetto, campanella, avatar con il menu dell'account (Il mio profilo, Modifica profilo, Le mie richieste, Esci). Prima mancava anche il link a Esplora.
+  - **Barra in basso su mobile**: Home · Esplora · Nuovo · Casella · Profilo (admin: Home · Esplora · Admin · Casella). Il contenuto ha il margine in basso per non finirci sotto.
+  - `StatusTag` (stati in tutta l'app) ora è la pillola con pallino del design.
+  - Icone a tratto singolo come **maschera CSS** (`MaskIcon`): il disegno è il file di Figma, il colore segue il testo (grigio o arancio se la voce è attiva).
+  - Problemi trovati con gli screenshot e corretti: icone piene (Vite incorpora gli SVG piccoli come `data:` URL: dentro `url()` servono le virgolette); bottoni-link sottolineati.
+  - Durante gli screenshot il login falliva: era il **limite di 5 tentativi al minuto** di RF-04 (troppi login di prova di fila). Funziona come deve.
+- **Licenza PrimeVue 5**: fa parte di **PrimeUI**, gratuito per studenti con la *Community License* ma serve una **chiave**; senza, il banner "Invalid PrimeUI License" copre Casella e Profilo nella barra in basso. Scelta: opzione (a), chiave gratuita. `feat` dopo: la chiave si legge da `VITE_PRIMEUI_LICENSE` nel `.env` principale (anche nella build Docker, come `ARG`); README e `.env.example` spiegano come. Vite espone al browser solo le variabili `VITE_*`.
+
 ---
 
 ## Punti aperti
 
-- [ ] **Licenza PrimeVue 5**: in tutta l'app compare in basso a destra il banner rosso "Invalid PrimeUI License" (in console `[PrimeUI] PrimeUI license is not configured.`). PrimeVue 5.0.6 verifica una licenza all'avvio. Su mobile copre i bottoni in basso a destra e alla demo si vede. Da decidere con Russo: tornare a PrimeVue 4 (MIT) o capire se c'è una licenza gratuita/didattica. Non va nascosto a mano.
+- [ ] **Licenza PrimeVue 5**: registrarsi alla Community License gratuita di PrimeUI (https://primeui.dev/licenses/community) e mettere la chiave in `.env` come `VITE_PRIMEUI_LICENSE`, poi `docker compose up -d --build frontend`. Il codice è già pronto.
 
 - [x] Correggere l'ADR-005: path del cookie `/api/auth` (non `/api/auth/refresh`). Fatto (commit `7c273b3`).
 - [x] **Giro 8** (password dimenticata e reset): fatto da Russo il 14/12 sul branch `feat/rf-04-login` (commit `79f21a9`), insieme allo store della sessione, alla guard del router e alle pagine Accedi, Password dimenticata, Reimposta password e cambio password (`1d8fb92`, `6de1377`). Da provare dal vivo con Mailpit.
