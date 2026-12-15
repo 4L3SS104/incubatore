@@ -5,7 +5,7 @@ import request from 'supertest';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { IS_PUBLIC_KEY } from '../src/auth/decorators/public.decorator.js';
 import { ROLES_KEY } from '../src/auth/decorators/roles.decorator.js';
-import { AdminReportsController, ReportsController } from '../src/reports/reports.controller.js';
+import { AdminModerationController, AdminReportsController, ReportsController } from '../src/reports/reports.controller.js';
 import { ReportsAdminService } from '../src/reports/reports-admin.service.js';
 import { ReportsService } from '../src/reports/reports.service.js';
 import { setupApp } from '../src/setup.js';
@@ -16,11 +16,11 @@ describe('API segnalazioni e moderazione (RF-16)', () => {
   const user = { id: '0b6c1f43-9d2e-4a8b-b6c1-2f4e8d9a1b3c', email: 'admin@itsincom.it', role: 'ADMIN' };
   const id = '1c7d2e54-ae3f-4b9c-87d2-3a5f9e0b2c4d';
   const reports = { create: vi.fn() };
-  const admin = { list: vi.fn(), detail: vi.fn(), archive: vi.fn(), hide: vi.fn(), suspendAuthor: vi.fn(), restore: vi.fn() };
+  const admin = { list: vi.fn(), detail: vi.fn(), archive: vi.fn(), hide: vi.fn(), suspendAuthor: vi.fn(), restore: vi.fn(), hideContent: vi.fn(), restoreContent: vi.fn() };
 
   beforeAll(async () => {
     const moduleRef = await Test.createTestingModule({
-      controllers: [ReportsController, AdminReportsController],
+      controllers: [ReportsController, AdminReportsController, AdminModerationController],
       providers: [
         { provide: ReportsService, useValue: reports },
         { provide: ReportsAdminService, useValue: admin },
@@ -95,8 +95,31 @@ describe('API segnalazioni e moderazione (RF-16)', () => {
     expect(JSON.stringify(res.body.message)).toContain('REASON_REQUIRED');
   });
 
+  it('moderazione diretta: nascondi e ripristina un contenuto senza segnalazione (204)', async () => {
+    await http().post('/api/admin/moderation/hide').send({ targetType: 'PROVA', targetId: id, reason: ' Offensivo ' }).expect(204);
+    expect(admin.hideContent).toHaveBeenCalledWith(user.id, 'PROVA', id, 'Offensivo');
+    await http().post('/api/admin/moderation/restore').send({ targetType: 'PROFILO', targetId: id, reason: 'Errore' }).expect(204);
+    expect(admin.restoreContent).toHaveBeenCalledWith(user.id, 'PROFILO', id, 'Errore');
+  });
+
+  it.each([
+    [{ targetType: 'PROGETTO', targetId: id, reason: '  ' }, 'REASON_REQUIRED'],
+    [{ targetType: 'PROGETTO', targetId: 'abc', reason: 'x' }, 'TARGET_INVALID'],
+    // I messaggi della chat solo da una segnalazione: l'admin non legge le chat.
+    [{ targetType: 'MESSAGGIO', targetId: id, reason: 'x' }, 'TARGET_INVALID'],
+  ])('moderazione diretta: 400 con %o (%s)', async (body, code) => {
+    for (const action of ['hide', 'restore']) {
+      const res = await http().post(`/api/admin/moderation/${action}`).send(body);
+      expect(res.status).toBe(400);
+      expect(JSON.stringify(res.body.message)).toContain(code);
+    }
+    expect(admin.hideContent).not.toHaveBeenCalled();
+    expect(admin.restoreContent).not.toHaveBeenCalled();
+  });
+
   it('le rotte admin sono solo per l’admin; nessuna rotta pubblica', () => {
     expect(Reflect.getMetadata(ROLES_KEY, AdminReportsController)).toEqual(['ADMIN']);
+    expect(Reflect.getMetadata(ROLES_KEY, AdminModerationController)).toEqual(['ADMIN']);
     for (const handler of [ReportsController.prototype.create, AdminReportsController.prototype.list]) {
       expect(Reflect.getMetadata(IS_PUBLIC_KEY, handler)).toBeUndefined();
     }

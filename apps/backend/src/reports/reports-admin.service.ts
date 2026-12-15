@@ -7,10 +7,13 @@ import { PrismaService } from '../prisma/prisma.service.js';
 import { proofImageUrl } from '../profile/profile.service.js';
 import { avatarUrl } from '../profile/user-chip.js';
 import { projectImageUrl } from '../projects/project-rules.js';
+import type { DirectTarget } from './dto/reports.dto.js';
+import { targetNotFound } from './reports.service.js';
 
 export const reportNotFound = () => apiError(HttpStatus.NOT_FOUND, 'REPORT_NOT_FOUND', 'Segnalazione non trovata');
 export const alreadyHandled = () =>
   apiError(HttpStatus.CONFLICT, 'REPORT_ALREADY_HANDLED', 'Le segnalazioni su questo contenuto sono già state gestite');
+export const alreadyHidden = () => apiError(HttpStatus.CONFLICT, 'ALREADY_HIDDEN', 'Il contenuto è già nascosto');
 export const notHidden = () => apiError(HttpStatus.CONFLICT, 'NOT_HIDDEN', 'Il contenuto non è nascosto');
 
 type Tx = Prisma.TransactionClient;
@@ -145,6 +148,53 @@ export class ReportsAdminService {
     });
   }
 
+  // ─── Moderazione diretta (modello dati §5: "da segnalazione o direttamente") ───
+
+  /** Nascondi dal dettaglio del contenuto. Chiude anche le eventuali segnalazioni aperte. */
+  async hideContent(adminId: string, type: DirectTarget, id: string, reason: string): Promise<void> {
+    const target = await this.directTarget(type, id);
+    await this.prisma.$transaction(async (tx) => {
+      if (!(await this.switchHidden(tx, type, id, new Date()))) throw alreadyHidden();
+      const reports = await this.closeOpen(tx, target, 'CONTENUTO_NASCOSTO', adminId, reason);
+      await this.log(tx, adminId, 'CONTENUTO_NASCOSTO', target, reason, { reports });
+    });
+  }
+
+  /** Ripristina dal dettaglio del contenuto. */
+  async restoreContent(adminId: string, type: DirectTarget, id: string, reason: string): Promise<void> {
+    const target = await this.directTarget(type, id);
+    await this.prisma.$transaction(async (tx) => {
+      if (!(await this.switchHidden(tx, type, id, null))) throw notHidden();
+      await this.log(tx, adminId, 'CONTENUTO_RIPRISTINATO', target, reason, {});
+    });
+  }
+
+  private async directTarget(type: DirectTarget, id: string): Promise<Pick<Target, 'type' | 'column' | 'id'>> {
+    if (type === 'PROGETTO') {
+      const p = await this.prisma.project.findUnique({ where: { id }, select: { deletedAt: true } });
+      if (!p || p.deletedAt) throw targetNotFound();
+      return { type, column: 'projectId', id };
+    }
+    if (type === 'PROFILO') {
+      if (!(await this.prisma.user.findUnique({ where: { id }, select: { id: true } }))) throw targetNotFound();
+      return { type, column: 'reportedUserId', id };
+    }
+    if (!(await this.prisma.skillProof.findUnique({ where: { id }, select: { id: true } }))) throw targetNotFound();
+    return { type, column: 'proofId', id };
+  }
+
+  /** Cambia solo se lo stato è ancora l'altro: con due admin insieme agisce uno solo. `false` = niente da cambiare. */
+  private async switchHidden(tx: Tx, type: DirectTarget, id: string, at: Date | null): Promise<boolean> {
+    const from = at ? null : { not: null };
+    const { count } =
+      type === 'PROGETTO'
+        ? await tx.project.updateMany({ where: { id, hiddenAt: from }, data: { hiddenAt: at } })
+        : type === 'PROFILO'
+          ? await tx.user.updateMany({ where: { id, profileHiddenAt: from }, data: { profileHiddenAt: at } })
+          : await tx.skillProof.updateMany({ where: { id, hiddenAt: from }, data: { hiddenAt: at } });
+    return count > 0;
+  }
+
   /** Contenuto della segnalazione con il suo autore e se è già nascosto. */
   private async target(reportId: string): Promise<Target> {
     const report = await this.prisma.report.findUnique({
@@ -191,15 +241,26 @@ export class ReportsAdminService {
 
   /** Tutte le segnalazioni aperte sul contenuto → `status`. Nessuna aperta: 409 (già gestite da un altro admin). */
   private async close(tx: Tx, t: Target, status: ReportStatus, adminId: string, note: string | null): Promise<number> {
-    const { count } = await tx.report.updateMany({
-      where: { [t.column]: t.id, status: 'APERTA' },
-      data: { status, handledById: adminId, handledAt: new Date(), resolutionNote: note },
-    });
+    const count = await this.closeOpen(tx, t, status, adminId, note);
     if (count === 0) throw alreadyHandled();
     return count;
   }
 
-  private log(tx: Tx, adminId: string, action: AdminAction, t: Target, reason: string | null, details: Prisma.InputJsonObject) {
+  private async closeOpen(
+    tx: Tx,
+    t: Pick<Target, 'column' | 'id'>,
+    status: ReportStatus,
+    adminId: string,
+    note: string | null,
+  ): Promise<number> {
+    const { count } = await tx.report.updateMany({
+      where: { [t.column]: t.id, status: 'APERTA' },
+      data: { status, handledById: adminId, handledAt: new Date(), resolutionNote: note },
+    });
+    return count;
+  }
+
+  private log(tx: Tx, adminId: string, action: AdminAction, t: Pick<Target, 'type' | 'id'>, reason: string | null, details: Prisma.InputJsonObject) {
     return this.audit.record({ adminId, action, targetType: AUDIT_TARGET[t.type], targetId: t.id, reason, details }, tx);
   }
 

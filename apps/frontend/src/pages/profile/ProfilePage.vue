@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // U6/U7 · Profilo (RF-06, RF-07): intestazione con avatar, disponibilità per esteso, contatori e 3 schede.
 // /profilo = il mio, /utenti/:id = di un'altra persona. "Invita nel progetto" (RF-11) solo a chi ha progetti con ruoli aperti.
-// Messaggio e Segnala arrivano con la chat e RF-16.
+// Segnala (RF-16) per gli altri, Nascondi / Ripristina per l'admin. Messaggio arriva con la chat.
 import Accordion from 'primevue/accordion';
 import AccordionContent from 'primevue/accordioncontent';
 import AccordionHeader from 'primevue/accordionheader';
@@ -24,6 +24,7 @@ import { getProfile, getUserProjects, getUserProposals, type Profile, profileErr
 import { getInvitableProjects, type InvitableProject } from '@/api/requests';
 import AvailabilityDot from '@/components/AvailabilityDot.vue';
 import InviteDialog from '@/components/requests/InviteDialog.vue';
+import ModerateButton from '@/components/ModerateButton.vue';
 import ReportButton from '@/components/ReportButton.vue';
 import { describeAvailability } from '@/components/profile/availability';
 import StatusTag from '@/components/StatusTag.vue';
@@ -53,6 +54,10 @@ const isAdmin = computed(() => auth.user?.role === 'ADMIN');
 /** RF-16: segnalare profilo e prove di un altro (non l'admin, non un profilo admin, non un profilo già nascosto). */
 const canReport = computed(
   () => !!profile.value && !profile.value.isMe && !isAdmin.value && profile.value.role !== 'ADMIN' && !profile.value.hidden,
+);
+/** RF-16: l'admin nasconde il profilo di un altro (non di un admin; se è già nascosto lo può sempre ripristinare). */
+const canModerate = computed(
+  () => !!profile.value && isAdmin.value && !profile.value.isMe && (profile.value.role !== 'ADMIN' || profile.value.hidden),
 );
 const reduced = computed(() => !!profile.value?.hidden && !profile.value.isMe && !isAdmin.value);
 
@@ -90,6 +95,11 @@ async function load(id: string | undefined) {
   } finally {
     loading.value = false;
   }
+}
+
+/** Dopo Nascondi / Ripristina: stessi dati, senza tornare alla prima scheda. */
+async function reloadProfile() {
+  if (profile.value) profile.value = await getProfile(profile.value.id);
 }
 
 async function refreshInvitable() {
@@ -134,6 +144,14 @@ watch(userId, load, { immediate: true });
           <Button v-if="profile.isMe && !isAdmin" :label="t('requests.mine.title')" severity="secondary" outlined @click="openMyRequests" />
           <Button v-if="canInvite && !reduced" :label="t('requests.invite.button')" @click="inviteOpen = true" />
           <ReportButton v-if="canReport" target-type="PROFILO" :target-id="profile.id" />
+          <ModerateButton
+            v-if="canModerate"
+            target-type="PROFILO"
+            :target-id="profile.id"
+            :hidden="profile.hidden"
+            :name="`${profile.firstName} ${profile.lastName}`"
+            @done="reloadProfile"
+          />
         </div>
       </header>
 
@@ -202,10 +220,21 @@ watch(userId, load, { immediate: true });
                                   {{ proof.title }}
                                   <Tag v-if="proof.hidden" :value="t('profile.hiddenProof')" severity="warn" />
                                 </p>
-                                <a v-if="proof.url" :href="proof.url" target="_blank" rel="noopener noreferrer nofollow">
-                                  {{ t('profile.openLink') }}<span class="sr-only">: {{ proof.title }}</span>
-                                </a>
-                                <ReportButton v-if="canReport && !proof.hidden" target-type="PROVA" :target-id="proof.id" size="small" />
+                                <div class="proof-actions">
+                                  <a v-if="proof.url" :href="proof.url" target="_blank" rel="noopener noreferrer nofollow">
+                                    {{ t('profile.openLink') }}<span class="sr-only">: {{ proof.title }}</span>
+                                  </a>
+                                  <ReportButton v-if="canReport && !proof.hidden" target-type="PROVA" :target-id="proof.id" size="small" />
+                                  <ModerateButton
+                                    v-if="isAdmin"
+                                    target-type="PROVA"
+                                    :target-id="proof.id"
+                                    :hidden="proof.hidden"
+                                    :name="proof.title"
+                                    size="small"
+                                    @done="reloadProfile"
+                                  />
+                                </div>
                               </div>
                             </li>
                           </ul>
@@ -393,6 +422,12 @@ h1 {
   display: flex;
   gap: 0.4rem;
   align-items: center;
+}
+.proof-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem;
 }
 .projects li {
   display: flex;

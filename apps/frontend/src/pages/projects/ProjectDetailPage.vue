@@ -51,6 +51,7 @@ import RespondDialog from '@/components/requests/RespondDialog.vue';
 import { useRespond } from '@/components/requests/use-respond';
 import TeamPanel from '@/components/projects/TeamPanel.vue';
 import ReasonDialog from '@/components/ReasonDialog.vue';
+import ModerateButton from '@/components/ModerateButton.vue';
 import ReportButton from '@/components/ReportButton.vue';
 import StatusTag from '@/components/StatusTag.vue';
 import UserChip from '@/components/UserChip.vue';
@@ -170,6 +171,10 @@ async function confirmDelete(reason: string | undefined) {
 
 // ─── Team (RF-12) ───
 /** Dopo un'azione sul team: permessi, membri e storico cambiano. */
+async function reloadProject() {
+  project.value = await getProject(p.value.id);
+}
+
 async function refreshAfterTeamChange() {
   project.value = await getProject(p.value.id);
   log.value = null;
@@ -354,6 +359,15 @@ watch(() => String(route.params.id), load, { immediate: true });
               <div class="owner-row">
                 <UserChip :user="p.owner" :subtitle="t('projects.detail.owner')" class="owner" />
                 <ReportButton v-if="can?.canReport" target-type="PROGETTO" :target-id="p.id" size="small" />
+                <ModerateButton
+                  v-if="can?.canModerate"
+                  target-type="PROGETTO"
+                  :target-id="p.id"
+                  :hidden="p.hidden"
+                  :name="p.title"
+                  size="small"
+                  @done="reloadProject"
+                />
               </div>
             </div>
           </header>
