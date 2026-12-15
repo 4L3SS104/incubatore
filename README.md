@@ -30,6 +30,8 @@ All'avvio il backend applica le migrazioni e lancia il seed (idempotente: si pu√
 | Studente | `studente@studenti.itsincom.it` | `Demo123!` |
 | Studente | `studente2@studenti.itsincom.it` | `Demo123!` |
 
+Con `SEED_DEMO=true` ci sono anche altre persone (tutte con la password demo), progetti con le foto del file Figma, ruoli, team, prove e qualche candidatura e invito in attesa: ad esempio `luca.verdi@studenti.itsincom.it`, `chiara.conti@studenti.itsincom.it`, `paolo.galli@studenti.itsincom.it` e la docente `sara.neri@itsincom.it`. L'elenco completo √® in `apps/backend/prisma/seed-demo.ts`; le foto in `apps/backend/prisma/seed-assets/`.
+
 Le password si cambiano in `.env` (`SEED_ADMIN_PASSWORD`, `SEED_DEMO_PASSWORD`). In produzione mettete `SEED_DEMO=false`: il seed crea solo admin, domini ammessi e cataloghi.
 
 ### Email vere con Gmail (facoltativo)
