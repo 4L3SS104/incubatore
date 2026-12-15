@@ -48,7 +48,9 @@ MAIL_FROM="Nido <indirizzo@gmail.com>"      # stesso indirizzo di SMTP_USER
 
 Poi `docker compose up -d backend`. I link nelle email usano `APP_URL`: con `localhost` si aprono solo dal PC su cui gira Nido.
 
-### Online dietro un tunnel o un reverse proxy
+### Mettere Nido online
+
+[`docs/deploy.md`](docs/deploy.md) spiega come pubblicarlo da un mini PC di casa (Arch Linux) con HTTPS, senza aprire porte sul router. Da lì in poi ogni merge su `main` lo aggiorna da solo.
 
 Se davanti a nginx c'è un altro proxy (es. Tailscale Funnel), in `.env` mettete `TRUST_PROXY_HOPS=2`, oltre a `APP_URL` e `CORS_ORIGIN` con l'indirizzo pubblico. Il limite ai tentativi di login conta per IP + email: con il numero sbagliato tutti avrebbero lo stesso IP (troppo basso) o chiunque potrebbe fingerne uno diverso (troppo alto).
 
@@ -104,6 +106,7 @@ docs/wireframe/ schermate esportate da Figma (chiaro e notte)
 | [`docs/mappa-pagine.md`](docs/mappa-pagine.md) | pagine, rotte e componenti |
 | [`docs/modello-dati-e-permessi.md`](docs/modello-dati-e-permessi.md) | ER, stati, permessi, notifiche |
 | [`docs/idee-progetto.md`](docs/idee-progetto.md) | idee approvate e decisioni |
+| [`docs/deploy.md`](docs/deploy.md) | pubblicazione online, aggiornamenti e backup |
 | [`docs/wireframe/`](docs/wireframe/README.md) | wireframe esportati da Figma |
 | [`CONTRIBUTING.md`](CONTRIBUTING.md) · [`CLAUDE.md`](CLAUDE.md) | come lavoriamo in due, regole per Claude |
 
