@@ -14,7 +14,5 @@ createApp(App)
   .use(i18n)
   .use(PrimeVue, {
     theme: { preset: NidoPreset, options: { darkModeSelector: false } },
-    // Community License di PrimeUI (gratuita per studenti), da `.env`: vedi README, "Licenza PrimeVue".
-    license: import.meta.env.VITE_PRIMEUI_LICENSE || undefined,
   })
   .mount('#app');
