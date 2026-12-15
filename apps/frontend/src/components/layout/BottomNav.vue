@@ -6,6 +6,7 @@
  */
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
+import { useRoute } from 'vue-router';
 import bellIcon from '@/assets/icons/bell.svg';
 import eggNew from '@/assets/icons/egg-new.svg';
 import homeIcon from '@/assets/icons/home.svg';
@@ -16,13 +17,14 @@ import MaskIcon from './MaskIcon.vue';
 
 const { t } = useI18n();
 const auth = useAuthStore();
+const route = useRoute();
 const notifications = useNotificationsStore();
 const isAdmin = computed(() => auth.user?.role === 'ADMIN');
 const initials = computed(() => `${auth.user?.firstName[0] ?? ''}${auth.user?.lastName[0] ?? ''}`.toUpperCase());
 </script>
 
 <template>
-  <nav v-if="auth.user" class="bottom" :aria-label="t('nav.main')">
+  <nav v-if="auth.user && !route.meta.hideBottomNav" class="bottom" :aria-label="t('nav.main')">
     <RouterLink :to="{ name: 'home' }" class="item" exact-active-class="active">
       <MaskIcon :src="homeIcon" :size="24" />
       <span>{{ t('nav.home') }}</span>

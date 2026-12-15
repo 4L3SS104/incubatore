@@ -37,7 +37,7 @@ watch(
 
   <template v-else>
     <AppTopBar />
-    <main :class="{ 'with-bottom-nav': auth.user }">
+    <main :class="{ 'with-bottom-nav': auth.user && !route.meta.hideBottomNav }">
       <RouterView />
     </main>
     <BottomNav />
