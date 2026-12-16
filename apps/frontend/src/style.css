@@ -1,32 +1,91 @@
+/*
+ * Design system di Nido: solo modalità notte (file Figma dei wireframe, pagina "Modalità notte").
+ * I componenti usano SOLO queste variabili per colori e grandezze dei testi (lo controlla `design-system.spec.ts`).
+ */
 :root {
   font-family: 'Inter Variable', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-  color-scheme: light;
+  color-scheme: dark;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
 
-  /* Colori del design Nido (file Figma dei wireframe, pagina "Wireframe v1"). */
-  --nido-bg: #faf8f5; /* sfondo della pagina */
-  --nido-surface: #ffffff; /* card e campi */
-  --nido-border: #e7e3dd;
-  --nido-muted-bg: #f0ece6; /* sfondo delle schede (segmented control) */
-  --nido-chip-bg: #f3f1ee; /* etichette neutre (competenza · livello) */
-  --nido-text: #16161d;
-  --nido-text-muted: #6b6b76;
-  --nido-accent: #ff5a36; /* arancio: azioni principali, "Adatto a te" */
-  --nido-accent-soft: #ffe8e1;
-  --nido-violet: #5b4bff; /* posti e ruoli aperti, tag Docente */
-  --nido-violet-soft: #eceaff;
-  --nido-success: #0e7a50; /* Aperto, competenza dimostrata */
-  --nido-success-soft: #ddf3e9;
-  --nido-warn: #8a6200; /* In lavorazione */
-  --nido-warn-soft: #fff1cc;
-  --nido-neutral-soft: #ececef; /* Concluso */
+  /* Superfici, dal fondo verso l'alto. */
+  --nido-bg: #121216; /* sfondo della pagina */
+  --nido-surface: #1c1c22; /* card, barra in alto, dialog */
+  --nido-surface-raised: #26262e; /* campi, chip, elementi sopra una card */
+  --nido-surface-hover: #2e2e38; /* passaggio del mouse su righe e bottoni neutri */
+  --nido-border: #2e2e36;
+  --nido-border-strong: #3a3a44;
+  --nido-muted-bg: #24242c; /* sfondo delle schede (segmented control) */
+  --nido-chip-bg: #26262e; /* etichette neutre (competenza · livello) */
+  --nido-count-bg: #3a3a44; /* numero accanto al nome di una scheda */
+
+  /* Testo. */
+  --nido-text: #f2f0ec;
+  --nido-text-muted: #a3a3ae;
+  --nido-text-subtle: #8e8e99; /* placeholder e note minori */
+  --nido-on-accent: #ffffff; /* testo sopra il corallo e sopra i colori pieni */
+  --nido-on-light: #16161d; /* testo sopra le superfici chiare (avatar pastello, pallino giallo) */
+
+  /* Colori con un significato: pieno, testo leggibile sul fondo scuro, fondo tenue. */
+  --nido-accent: #ff5a36; /* corallo: azioni principali, link, "Adatto a te" */
+  --nido-accent-hover: #ff7352;
+  --nido-accent-text: #ff7a5c;
+  --nido-accent-soft: #3a2119;
+  --nido-violet: #7a6cff; /* posti e ruoli aperti, tag Docente */
+  --nido-violet-text: #a79fff;
+  --nido-violet-soft: #2a2550;
+  --nido-violet-track: #2a2840; /* barra dei posti vuota */
+  --nido-success: #22b37a; /* Aperto, competenza dimostrata, Disponibile */
+  --nido-success-text: #4fd39a;
+  --nido-success-soft: #16352a;
+  --nido-warn: #e5a50a; /* In lavorazione, Poco disponibile */
+  --nido-warn-text: #f2c14e;
+  --nido-warn-soft: #3a2f10;
+  --nido-danger: #e5484d; /* errori, azioni distruttive, Non disponibile */
+  --nido-danger-text: #ff7378;
+  --nido-danger-soft: #3b1c1f;
+  --nido-danger-border: #6b2a2e;
+  --nido-neutral-soft: #2e2e38; /* Concluso */
+
+  /* Avatar con le iniziali: pastello come nel design, testo scuro. */
+  --nido-avatar-1: #d9d4ff;
+  --nido-avatar-2: #cdebdd;
+  --nido-avatar-3: #fff0c7;
+  --nido-avatar-4: #ffe2da;
+
+  /* Scala dei testi: 7 grandezze, nient'altro. */
+  --nido-fs-2xs: 0.6875rem; /* 11px: contatori, badge */
+  --nido-fs-xs: 0.75rem; /* 12px: date, note, etichette piccole */
+  --nido-fs-sm: 0.875rem; /* 14px: testo secondario, chip, schede, label dei campi */
+  --nido-fs-md: 1rem; /* 16px: testo normale, campi, titoli delle card */
+  --nido-fs-lg: 1.25rem; /* 20px: titoli di sezione */
+  --nido-fs-xl: 1.5rem; /* 24px: titolo della pagina */
+  --nido-fs-2xl: 2rem; /* 32px: titolo grande (dettaglio progetto, profilo) */
+
   --nido-radius-card: 20px;
   --nido-radius-field: 14px;
   --nido-radius-pill: 999px;
+  --nido-focus-ring: 0 0 0 3px color-mix(in srgb, var(--nido-accent) 45%, transparent);
 }
 
 body {
   margin: 0;
   background: var(--nido-bg);
+  color: var(--nido-text);
+  font-size: var(--nido-fs-md);
+  line-height: 1.5;
+}
+
+h1,
+h2,
+h3,
+h4 {
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+}
+
+::selection {
+  background: var(--nido-accent-soft);
   color: var(--nido-text);
 }
 
@@ -39,13 +98,80 @@ select {
   font-family: inherit;
 }
 
-/* Bottoni PrimeVue usati come link (`<Button as="a">`): niente sottolineatura. */
-a.p-button {
+/*
+ * Link: niente blu e niente sottolineatura del browser.
+ * Corallo e semi-grassetto (si riconoscono anche senza colore); la sottolineatura compare solo al passaggio del mouse.
+ * Link che sono nomi o titoli (persone, progetti): classe `nido-name-link`, testo normale e corallo al passaggio del mouse.
+ * `:where()` = specificità zero: qualsiasi classe di un componente (voci della barra, card) vince su queste regole.
+ */
+:where(a) {
+  color: var(--nido-accent-text);
+  font-weight: 600;
+  text-decoration: none;
+  text-underline-offset: 3px;
+  transition: color 0.15s ease;
+}
+:where(a:hover) {
+  color: var(--nido-accent-hover);
+  text-decoration: underline;
+}
+.nido-name-link {
+  color: inherit;
+  font-weight: inherit;
+}
+.nido-name-link:hover {
+  color: var(--nido-accent-text);
+  text-decoration: none;
+}
+:where(a:focus-visible) {
+  outline: none;
+  border-radius: 6px;
+  box-shadow: var(--nido-focus-ring);
+}
+
+/* Bottoni PrimeVue usati come link (`<Button as="a">`): niente sottolineatura da link. */
+a.p-button,
+a.p-button:hover {
   text-decoration: none;
 }
 
 /*
- * Schede PrimeVue come il "segmented control" del design: fondo beige, scheda attiva bianca, niente barra sotto.
+ * Campi: testo e placeholder della stessa grandezza, placeholder più tenue,
+ * e se il placeholder è più lungo del campo finisce con "…" invece di essere tagliato a metà.
+ */
+.p-inputtext,
+.p-textarea,
+.p-select-label,
+.p-multiselect-label {
+  font-size: var(--nido-fs-md);
+}
+.p-inputtext-sm,
+.p-select-sm .p-select-label {
+  font-size: var(--nido-fs-sm);
+}
+input::placeholder,
+textarea::placeholder {
+  color: var(--nido-text-subtle);
+  font-size: inherit;
+  font-weight: 400;
+  opacity: 1;
+}
+input:placeholder-shown {
+  text-overflow: ellipsis;
+}
+.p-select-label.p-placeholder,
+.p-multiselect-label.p-placeholder {
+  color: var(--nido-text-subtle);
+}
+
+/* Le icone del browser nei campi data e ora: chiare sul fondo scuro. */
+input[type='date']::-webkit-calendar-picker-indicator,
+input[type='time']::-webkit-calendar-picker-indicator {
+  filter: invert(0.8);
+}
+
+/*
+ * Schede PrimeVue come il "segmented control" del design: fondo scuro, scheda attiva più chiara, niente barra sotto.
  * `nido-tabs--fill`: le schede si dividono tutta la larghezza (Esplora); senza, sono larghe quanto il testo.
  */
 .nido-tabs .p-tablist,
@@ -88,7 +214,7 @@ a.p-button {
   border-radius: 10px;
   background: transparent;
   color: var(--nido-text-muted);
-  font-size: 13px;
+  font-size: var(--nido-fs-sm);
   font-weight: 500;
   white-space: nowrap;
 }
@@ -108,12 +234,17 @@ a.p-button {
 .nido-tabs .count {
   padding: 1px 6px;
   border-radius: var(--nido-radius-pill);
-  background: #dcd6ce;
+  background: var(--nido-count-bg);
   color: var(--nido-text);
-  font-size: 10px;
+  font-size: var(--nido-fs-2xs);
   font-weight: 700;
 }
 .nido-tabs .count.accent {
   background: var(--nido-accent);
-  color: #fff;
+  color: var(--nido-on-accent);
+}
+/* Contenuto sotto le schede: senza fondo, sta direttamente sulla pagina o sulla card. */
+.nido-tabs .p-tabpanels {
+  padding: 16px 0 0;
+  background: transparent;
 }
