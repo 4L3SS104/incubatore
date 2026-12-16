@@ -4,7 +4,7 @@
  * Su schermi stretti il menu diventa una riga di link scorrevole sopra la pagina.
  */
 import Badge from 'primevue/badge';
-import { computed, watch } from 'vue';
+import { computed, nextTick, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRoute } from 'vue-router';
 import { useAdminCountsStore } from '@/stores/adminCounts';
@@ -17,6 +17,17 @@ const admin = useAdminCountsStore();
 watch(
   () => route.name,
   () => admin.refresh(),
+  { immediate: true },
+);
+
+// Su mobile il menu è una riga che scorre: la voce della pagina aperta deve restare in vista.
+const menu = ref<HTMLElement | null>(null);
+watch(
+  () => route.name,
+  async () => {
+    await nextTick();
+    menu.value?.querySelector('.menu-link.active')?.scrollIntoView?.({ block: 'nearest', inline: 'center' });
+  },
   { immediate: true },
 );
 
@@ -33,7 +44,7 @@ const items = computed(() => [
 
 <template>
   <div class="admin">
-    <nav class="admin-menu" :aria-label="t('admin.menu.label')">
+    <nav ref="menu" class="admin-menu" :aria-label="t('admin.menu.label')">
       <ul>
         <li v-for="item in items" :key="item.name">
           <RouterLink :to="{ name: item.name }" class="menu-link" exact-active-class="active">
