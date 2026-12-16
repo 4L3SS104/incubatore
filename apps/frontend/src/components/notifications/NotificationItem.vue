@@ -105,7 +105,7 @@ function open(event: MouseEvent) {
 }
 .when {
   color: var(--p-text-muted-color);
-  font-size: 0.85rem;
+  font-size: var(--nido-fs-sm);
 }
 .sr-only {
   position: absolute;

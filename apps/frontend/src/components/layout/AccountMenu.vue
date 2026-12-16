@@ -61,7 +61,7 @@ async function logout() {
   background: var(--nido-accent-soft);
   color: var(--nido-text);
   font: inherit;
-  font-size: 13px;
+  font-size: var(--nido-fs-sm);
   font-weight: 600;
   cursor: pointer;
 }

@@ -5,6 +5,7 @@
  */
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
+import MaskIcon from '@/components/layout/MaskIcon.vue';
 import starIcon from '@/assets/icons/star.svg';
 import type { RoleResult } from '@/api/search';
 
@@ -33,7 +34,7 @@ const titleId = computed(() => `role-${props.role.id}-title`);
           {{ role.project.title }}
         </RouterLink>
         <span v-if="role.matchesMe" class="fits">
-          <img :src="starIcon" alt="" width="12" height="12">
+          <MaskIcon :src="starIcon" :size="12" />
           {{ t('projects.matchesMe') }}
         </span>
       </div>
@@ -111,12 +112,12 @@ const titleId = computed(() => `role-${props.role.id}-title`);
 }
 .title {
   margin: 0;
-  font-size: 16px;
+  font-size: var(--nido-fs-md);
   font-weight: 700;
   color: var(--nido-text);
 }
 .project {
-  font-size: 12px;
+  font-size: var(--nido-fs-xs);
   color: var(--nido-text-muted);
   text-decoration: none;
 }
@@ -132,7 +133,7 @@ const titleId = computed(() => `role-${props.role.id}-title`);
   border-radius: var(--nido-radius-pill);
   background: var(--nido-accent-soft);
   color: var(--nido-accent);
-  font-size: 11px;
+  font-size: var(--nido-fs-2xs);
   font-weight: 600;
 }
 .skills {
@@ -148,7 +149,7 @@ const titleId = computed(() => `role-${props.role.id}-title`);
   border-radius: var(--nido-radius-pill);
   background: var(--nido-chip-bg);
   color: var(--nido-text);
-  font-size: 12px;
+  font-size: var(--nido-fs-xs);
   font-weight: 500;
 }
 .foot {
@@ -161,8 +162,8 @@ const titleId = computed(() => `role-${props.role.id}-title`);
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  color: var(--nido-violet);
-  font-size: 12px;
+  color: var(--nido-violet-text);
+  font-size: var(--nido-fs-xs);
   font-weight: 500;
 }
 .dots {
@@ -184,9 +185,9 @@ const titleId = computed(() => `role-${props.role.id}-title`);
   border: 0;
   border-radius: 12px;
   background: var(--nido-accent);
-  color: #fff;
+  color: var(--nido-on-accent);
   font: inherit;
-  font-size: 13px;
+  font-size: var(--nido-fs-sm);
   font-weight: 600;
   cursor: pointer;
 }
@@ -198,8 +199,8 @@ const titleId = computed(() => `role-${props.role.id}-title`);
   padding: 6px 12px;
   border-radius: var(--nido-radius-pill);
   background: var(--nido-violet-soft);
-  color: var(--nido-violet);
-  font-size: 12px;
+  color: var(--nido-violet-text);
+  font-size: var(--nido-fs-xs);
   font-weight: 600;
 }
 </style>

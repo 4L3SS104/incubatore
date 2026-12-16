@@ -190,7 +190,7 @@ async function confirmLeave(reason: string | undefined) {
 h2,
 h3 {
   margin: 0;
-  font-size: 15px;
+  font-size: var(--nido-fs-md);
   font-weight: 700;
 }
 h3 {
@@ -223,7 +223,7 @@ h3 {
   height: 32px;
   border-radius: 50%;
   background: var(--nido-accent-soft);
-  font-size: 12px;
+  font-size: var(--nido-fs-xs);
   font-weight: 600;
 }
 .avatar img {
@@ -249,7 +249,7 @@ h3 {
 }
 .name {
   color: var(--nido-text);
-  font-size: 13px;
+  font-size: var(--nido-fs-sm);
   font-weight: 600;
   text-decoration: none;
 }
@@ -259,10 +259,10 @@ h3 {
 }
 .sub {
   color: var(--nido-text-muted);
-  font-size: 12px;
+  font-size: var(--nido-fs-xs);
 }
 .more {
-  font-size: 18px;
+  font-size: var(--nido-fs-lg);
   line-height: 1;
 }
 .leave {

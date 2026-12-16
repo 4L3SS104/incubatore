@@ -121,7 +121,7 @@ label {
   color: var(--p-text-muted-color);
 }
 .error {
-  color: var(--p-red-600);
+  color: var(--nido-danger-text);
 }
 .actions {
   display: flex;

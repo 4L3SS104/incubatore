@@ -102,7 +102,7 @@ async function send() {
 .sent {
   align-self: center;
   color: var(--nido-text-muted);
-  font-size: 13px;
+  font-size: var(--nido-fs-sm);
 }
 .form {
   display: flex;
@@ -141,7 +141,7 @@ legend,
   color: var(--nido-text-muted);
 }
 .error {
-  color: var(--p-red-600);
+  color: var(--nido-danger-text);
 }
 .actions {
   display: flex;

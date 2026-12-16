@@ -450,7 +450,7 @@ h1 {
 }
 .card h2 {
   margin: 0;
-  font-size: 1.15rem;
+  font-size: var(--nido-fs-lg);
 }
 .form {
   display: flex;
@@ -567,10 +567,10 @@ h1 {
   font-weight: 400;
 }
 .ok {
-  color: var(--p-green-700);
+  color: var(--nido-success-text);
 }
 .error {
-  color: var(--p-red-600);
+  color: var(--nido-danger-text);
 }
 .sr-only {
   position: absolute;

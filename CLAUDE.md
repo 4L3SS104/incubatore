@@ -6,7 +6,7 @@
 1. Il file del requisito su cui lavori: `docs/rf/RF-XX-*.md` (indice in `docs/rf/README.md`).
 2. `docs/modello-dati-e-permessi.md`: entità, stati, **matrice dei permessi** (§5), **chi riceve quali notifiche** (§6).
 3. `docs/mappa-pagine.md`: pagine, rotte, componenti PrimeVue, comportamento di ogni schermata.
-4. Il wireframe della pagina in `docs/wireframe/chiaro/` (indice in `docs/wireframe/README.md`).
+4. Il wireframe della pagina in `docs/wireframe/notte/` (indice in `docs/wireframe/README.md`).
 5. Gli ADR in `docs/adr/` se tocchi architettura, auth o file.
 
 Se un documento e il codice non sono d'accordo, **chiedi** invece di scegliere da solo. Se una regola è segnata **[DA CONFERMARE]**, usa la proposta scritta e segnalalo nella PR.
@@ -39,6 +39,7 @@ docker compose up --build        # stack completo su :8080, API docs su /api/doc
 - Ogni azione dell'admin va in `admin_audit_logs`; ogni azione sul team in `project_logs`.
 - File e immagini nel volume Docker tramite `StorageService`; nel DB solo il percorso relativo; controllo di tipo e peso con `storage/file-type.ts`.
 - **OpenAPI**: ogni controller con `@ApiTags`, ogni rotta con `@ApiOperation` e le risposte; DTO con `class-validator`.
+- **Grafica**: solo modalità notte. Colori, grandezze dei testi e raggi solo dalle variabili `--nido-*` di `apps/frontend/src/style.css` (scala dei testi `--nido-fs-2xs`…`--nido-fs-2xl`), mai valori scritti nei componenti; icone a un colore con `MaskIcon`. Lo controlla `design-system.spec.ts`.
 - **Accessibilità**: label su ogni campo, il colore non è mai l'unica informazione (es. pallino di disponibilità con testo), uso da tastiera, `aria-live` dove il contenuto cambia da solo. **Responsive**: mobile prima (barra in basso), desktop con barra in alto.
 
 ## Struttura consigliata

@@ -41,7 +41,7 @@ const label = computed(() => t(`${PREFIX[props.kind ?? 'project']}.${props.statu
   gap: 4px;
   padding: 4px 10px;
   border-radius: var(--nido-radius-pill);
-  font-size: 11px;
+  font-size: var(--nido-fs-2xs);
   font-weight: 600;
   line-height: normal;
   white-space: nowrap;
@@ -54,18 +54,18 @@ const label = computed(() => t(`${PREFIX[props.kind ?? 'project']}.${props.statu
 }
 .success {
   background: var(--nido-success-soft);
-  color: var(--nido-success);
+  color: var(--nido-success-text);
 }
 .warn {
   background: var(--nido-warn-soft);
-  color: var(--nido-warn);
+  color: var(--nido-warn-text);
 }
 .neutral {
   background: var(--nido-neutral-soft);
   color: var(--nido-text-muted);
 }
 .danger {
-  background: #fde4e4;
-  color: #b42318;
+  background: var(--nido-danger-soft);
+  color: var(--nido-danger-text);
 }
 </style>

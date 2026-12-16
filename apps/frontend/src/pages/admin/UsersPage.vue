@@ -398,7 +398,7 @@ async function reactivate(u: AdminUser) {
 }
 h1 {
   margin: 0;
-  font-size: 1.5rem;
+  font-size: var(--nido-fs-xl);
 }
 .filters {
   display: flex;
@@ -417,7 +417,7 @@ h1 {
 }
 label {
   font-weight: 600;
-  font-size: 0.9rem;
+  font-size: var(--nido-fs-sm);
 }
 .who {
   display: flex;
@@ -435,7 +435,7 @@ label {
 .reason,
 .locked {
   color: var(--p-text-muted-color);
-  font-size: 0.85rem;
+  font-size: var(--nido-fs-sm);
   overflow-wrap: anywhere;
 }
 .status-cell {
@@ -451,7 +451,7 @@ label {
   gap: 0.4rem;
 }
 .profile-link {
-  font-size: 0.9rem;
+  font-size: var(--nido-fs-sm);
 }
 .locked {
   display: block;
@@ -492,7 +492,7 @@ label {
     flex: 0 0 6.5rem;
     font-weight: 600;
     color: var(--p-text-muted-color);
-    font-size: 0.85rem;
+    font-size: var(--nido-fs-sm);
   }
   .users-table :deep(tbody td:first-child)::before {
     display: none;

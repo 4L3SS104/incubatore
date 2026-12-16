@@ -161,7 +161,7 @@ async function seeAll() {
 }
 h2 {
   margin: 0;
-  font-size: 1.05rem;
+  font-size: var(--nido-fs-md);
 }
 .list {
   margin: 0;
