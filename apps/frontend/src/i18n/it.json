@@ -23,7 +23,9 @@
     "myRequests": "Le mie richieste",
     "account": "Menu dell'account di {name}",
     "unread": "non lette",
-    "unreadCount": "{count} non lette"
+    "unreadCount": "{count} non lette",
+    "unreadChats": "{count} chat con messaggi non letti",
+    "unreadChatsShort": "chat non lette"
   },
   "auth": {
     "login": "Accedi",
@@ -1208,6 +1210,39 @@
         "suspend": "Autore sospeso.",
         "restore": "Contenuto ripristinato."
       }
+    }
+  },
+  "chat": {
+    "title": "Chat",
+    "loading": "Caricamento della chat",
+    "search": "Cerca nelle chat",
+    "empty": "Nessuna conversazione. Scrivi a qualcuno dal suo profilo.",
+    "noResults": "Nessuna chat con questo nome.",
+    "choose": "Scegli una chat a sinistra, oppure scrivi a qualcuno dal suo profilo.",
+    "back": "Torna alle chat",
+    "you": "Tu: {text}",
+    "deleted": "Messaggio eliminato",
+    "hidden": "Messaggio nascosto dalla moderazione",
+    "unread": "non letti: {count}",
+    "today": "Oggi",
+    "yesterday": "Ieri",
+    "yesterdayShort": "ieri",
+    "older": "Messaggi precedenti",
+    "placeholder": "Scrivi un messaggio…",
+    "fieldLabel": "Messaggio per {name}",
+    "send": "Invia",
+    "hint": "Invio per inviare, Maiusc+Invio per andare a capo",
+    "cannotWrite": "Non puoi più scrivere a questa persona.",
+    "messagesLabel": "Messaggi con {name}",
+    "messageButton": "Messaggio",
+    "errors": {
+      "load": "Non è stato possibile caricare la chat. Riprova.",
+      "send": "Messaggio non inviato. Riprova.",
+      "open": "Non è stato possibile aprire la chat.",
+      "CONVERSATION_NOT_FOUND": "Chat non trovata.",
+      "CHAT_USER_NOT_ACTIVE": "Non puoi più scrivere a questa persona.",
+      "CHAT_USER_NOT_FOUND": "A questa persona non si può scrivere.",
+      "CHAT_SELF": "Non puoi scrivere a te stesso."
     }
   }
 }
