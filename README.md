@@ -78,19 +78,20 @@ pnpm dev                                     # backend :3000 + frontend :5173 (p
 
 ```
 apps/
-  backend/     NestJS + Prisma (API REST su /api, WebSocket della chat su /chat)
+  backend/     NestJS + Prisma (API REST su /api)
     prisma/    schema, migrazioni, seed
   frontend/    Vue 3 + Vite + PrimeVue + Vue Router + Pinia + vue-i18n
 e2e/           Playwright: registrazione → approvazione → progetto → candidatura → accettazione
 docs/adr/      decisioni architetturali (una per scelta)
 docs/rf/       un file per requisito RF-01…RF-16, con i passi per implementarlo
-docs/wireframe/ schermate esportate da Figma (chiaro e notte)
+docs/wireframe/ schermate esportate da Figma (modalità notte)
 ```
 
 ## Documentazione di progetto
 
 | Documento | Contenuto |
 |---|---|
+| [`docs/documento-di-progetto.md`](docs/documento-di-progetto.md) | il progetto in breve: obiettivo, requisiti, architettura, organizzazione, rischi |
 | [`docs/piano-di-lavoro.md`](docs/piano-di-lavoro.md) | i passi del Gantt fino alla consegna |
 | [`docs/rf/`](docs/rf/README.md) | un file per requisito con passi, test e "fatto quando" |
 | [`docs/mappa-pagine.md`](docs/mappa-pagine.md) | pagine, rotte e componenti |
@@ -109,22 +110,35 @@ Ogni scelta è motivata in un ADR in [`docs/adr`](docs/adr):
 |---|---|
 | Repository | monorepo pnpm (frontend + backend + e2e) |
 | Frontend | Vue 3, Vite, TypeScript, PrimeVue, vue-i18n (testi in italiano separati dal codice) |
-| Backend | NestJS, OpenAPI con `@nestjs/swagger`, WebSocket (Socket.IO) per la chat |
+| Backend | NestJS, OpenAPI con `@nestjs/swagger`; WebSocket (Socket.IO) predisposto per la chat, un extra non completato |
 | Database | PostgreSQL 16 con Prisma; ID UUID, date `timestamptz` esposte in UTC ISO 8601 |
 | Autenticazione | JWT: access token 15 min in memoria, refresh token 7 giorni in cookie httpOnly, ruotato e salvato come hash; password con argon2 |
-| File e immagini | volume Docker `uploads`; nel DB solo il percorso relativo; allegati della chat scaricabili solo dai partecipanti |
+| File e immagini | volume Docker `uploads`; nel DB solo il percorso relativo |
 | Test | Vitest (unitari) e Playwright (E2E); CI su GitHub Actions (lint, build, test, E2E) e deploy automatico da `main` |
 
 ## Uso dell'intelligenza artificiale
 
-> Dichiarazione richiesta dal regolamento del Project Work. **Da completare e tenere aggiornata.**
+> Dichiarazione richiesta dal regolamento del Project Work. Aggiornata al 16/12/2026.
 
-Nel progetto abbiamo usato strumenti di IA generativa come supporto, sempre con revisione umana:
+Abbiamo usato l'IA generativa in modo esteso, in tutte le fasi del progetto. Lo strumento principale è **Claude** di Anthropic, soprattutto con **Claude Code**, che lavora direttamente nel repository.
 
-- **Claude (Anthropic)**: discussione delle idee e dei requisiti, bozza del modello dati e della matrice dei permessi, setup iniziale del repository (struttura del monorepo, Docker Compose, CI, seed, scheletro dei test E2E).
-- _Altri strumenti usati (es. Copilot, generatori di immagini): …_
+| Fase | Cosa ha fatto l'IA | Cosa abbiamo fatto noi |
+|---|---|---|
+| Idee e requisiti | discussione delle idee, stesura dei documenti | scelta delle idee, delle regole e delle priorità |
+| Modello dati e permessi | bozza dello schema e della matrice dei permessi | decisioni sui punti aperti |
+| Codice (RF-01…RF-16) | gran parte di backend, frontend e migrazioni | richieste, scelte di comportamento, divisione del lavoro |
+| Interfaccia | pagine scritte leggendo il design dal file Figma | scelta di seguire il design e di cosa lasciare fuori |
+| Test | gran parte dei test unitari e del percorso E2E | scelta del percorso da coprire |
+| CI, Docker e deploy | configurazione, script e guide | scelta di dove e come pubblicare |
+| Documentazione | stesura di README, ADR, file dei requisiti e documento di progetto | decisioni riportate nei documenti |
 
-Tutto il codice generato è stato letto, verificato e, dove serviva, modificato da noi. Le scelte di progetto e la responsabilità del risultato sono nostre.
+- _Altri strumenti usati (es. Copilot, generatori di immagini): **[DA COMPLETARE, oppure scrivere "nessuno"]**_
+
+**Come si riconosce.** I commit fatti con l'IA hanno la riga `Co-Authored-By: Claude`: al 16/12/2026 sono tutti, esclusi i merge. Anche le descrizioni delle pull request dichiarano l'uso dell'IA.
+
+**Come controlliamo il risultato.** Ogni modifica passa da lint, controllo dei tipi, test unitari ed E2E nella CI. Le regole che l'IA deve seguire sono scritte in [`CLAUDE.md`](CLAUDE.md).
+
+Le scelte di progetto e la responsabilità del risultato sono nostre.
 
 ## Licenza
 
