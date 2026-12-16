@@ -76,11 +76,6 @@ onMounted(async () => {
 </template>
 
 <style scoped>
-.catalogs {
-  padding: 1.5rem 1rem;
-  max-width: 64rem;
-  margin: 0 auto;
-}
 h1 {
   margin: 0 0 0.5rem;
   font-size: var(--nido-fs-xl);

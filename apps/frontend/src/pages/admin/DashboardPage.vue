@@ -79,8 +79,6 @@ const cards = computed(() => [
 
 <style scoped>
 .dashboard {
-  padding: 1.5rem 1rem;
-  max-width: 64rem;
   display: flex;
   flex-direction: column;
   gap: 1rem;

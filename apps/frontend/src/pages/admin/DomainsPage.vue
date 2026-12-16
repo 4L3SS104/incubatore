@@ -149,8 +149,6 @@ async function toggle(domain: EmailDomain, active: boolean) {
 
 <style scoped>
 .domains {
-  padding: 1.5rem 1rem;
-  max-width: 56rem;
   display: flex;
   flex-direction: column;
   gap: 1rem;

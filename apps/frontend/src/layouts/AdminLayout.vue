@@ -61,53 +61,63 @@ const items = computed(() => [
 }
 .admin-menu ul {
   display: flex;
-  gap: 0.25rem;
+  gap: 4px;
   margin: 0;
-  padding: 0.5rem;
+  padding: 8px;
   list-style: none;
   overflow-x: auto;
-  border-bottom: 1px solid var(--p-content-border-color);
+  border-bottom: 1px solid var(--nido-border);
 }
 .menu-link {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 0.5rem;
-  padding: 0.5rem 0.75rem;
-  border-radius: 6px;
-  color: inherit;
+  gap: 8px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  color: var(--nido-text);
+  font-size: var(--nido-fs-sm);
+  font-weight: 500;
   text-decoration: none;
   white-space: nowrap;
 }
 .menu-link:hover,
 .menu-link:focus-visible {
-  background: var(--p-content-hover-background);
+  background: var(--nido-surface-raised);
 }
 .menu-link.active {
-  background: var(--p-highlight-background);
-  color: var(--p-highlight-color);
+  background: var(--nido-accent-soft);
+  color: var(--nido-accent);
   font-weight: 600;
 }
+/* Margini e larghezza massima uguali per tutte le pagine admin (le pagine non ne mettono di loro). */
 .admin-content {
   flex: 1;
   min-width: 0;
+  padding: 24px 16px 32px;
+}
+.admin-content > :deep(*) {
+  max-width: 72rem;
 }
 @media (min-width: 48rem) {
+  /* Il menu a sinistra con la linea a tutta altezza, anche quando la pagina è più lunga dello schermo. */
   .admin {
     flex-direction: row;
-    align-items: flex-start;
+    min-height: calc(100vh - 69px);
   }
   .admin-menu {
-    position: sticky;
-    top: 0;
     width: 15rem;
     flex-shrink: 0;
+    border-right: 1px solid var(--nido-border);
   }
   .admin-menu ul {
+    position: sticky;
+    top: 0;
     flex-direction: column;
     border-bottom: none;
-    border-right: 1px solid var(--p-content-border-color);
-    min-height: calc(100vh - 4rem);
+  }
+  .admin-content {
+    padding: 24px 32px 40px;
   }
 }
 </style>

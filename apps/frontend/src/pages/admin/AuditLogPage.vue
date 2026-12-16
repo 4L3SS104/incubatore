@@ -177,8 +177,6 @@ function onPage(event: DataTablePageEvent) {
 
 <style scoped>
 .log {
-  padding: 1.5rem 1rem;
-  max-width: 72rem;
   display: flex;
   flex-direction: column;
   gap: 1rem;
