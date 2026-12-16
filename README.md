@@ -84,7 +84,7 @@ apps/
 e2e/           Playwright: registrazione → approvazione → progetto → candidatura → accettazione
 docs/adr/      decisioni architetturali (una per scelta)
 docs/rf/       un file per requisito RF-01…RF-16, con i passi per implementarlo
-docs/wireframe/ schermate esportate da Figma (chiaro e notte)
+docs/wireframe/ schermate esportate da Figma (modalità notte, quella usata dal sito)
 ```
 
 ## Documentazione di progetto
