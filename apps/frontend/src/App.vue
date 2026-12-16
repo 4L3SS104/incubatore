@@ -4,6 +4,7 @@ import { watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRoute } from 'vue-router';
 import AppTopBar from '@/components/layout/AppTopBar.vue';
+import SkipLink from '@/components/layout/SkipLink.vue';
 import BottomNav from '@/components/layout/BottomNav.vue';
 import MyRequestsDialog from '@/components/requests/MyRequestsDialog.vue';
 import { useAuthStore } from '@/stores/auth';
@@ -36,8 +37,9 @@ watch(
   </div>
 
   <template v-else>
+    <SkipLink />
     <AppTopBar />
-    <main :class="{ 'with-bottom-nav': auth.user && !route.meta.hideBottomNav }">
+    <main id="contenuto" tabindex="-1" :class="{ 'with-bottom-nav': auth.user && !route.meta.hideBottomNav }">
       <RouterView />
     </main>
     <BottomNav />
@@ -46,6 +48,10 @@ watch(
 </template>
 
 <style scoped>
+/* Il contenuto riceve il focus solo da "Salta al contenuto": niente bordo attorno a tutta la pagina. */
+main:focus {
+  outline: none;
+}
 .restoring {
   display: grid;
   place-items: center;

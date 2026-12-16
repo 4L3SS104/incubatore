@@ -88,6 +88,7 @@ function togglePurpose(purpose: AvailabilityDraft['purposes'][number], on: boole
         :min="1"
         :max="40"
         show-buttons
+        button-layout="horizontal"
         :invalid="!!errors?.hours"
         class="hours"
         @update:model-value="(v) => set('hoursPerWeek', v ?? null)"
