@@ -14,7 +14,7 @@ App chiusa: senza login si vedono solo accesso e registrazione. Registrazione so
 
 - Il path del cookie è `/api/auth` (non solo `/api/auth/refresh`): anche il logout deve leggerlo per revocare il token nel DB. *(Corretto l'11/12 durante RF-04.)*
 - Il refresh si **ruota** a ogni uso; un refresh già usato revoca tutte le sessioni dell'utente (furto).
-- Password con **argon2**. Limite ai tentativi di login: 5 al minuto per IP + email (429 `TROPPI_TENTATIVI`).
+- Password con **argon2**. Limite ai tentativi di login: 5 al minuto per IP + email (429 `TOO_MANY_ATTEMPTS`).
 - Solo account `ATTIVO` possono entrare; la guard controlla anche lo stato, così la sospensione ha effetto subito.
 - Verifica email e reset password con token monouso a scadenza (tabella `auth_tokens`); in demo le email arrivano in Mailpit.
 
