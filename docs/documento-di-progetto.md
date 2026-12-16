@@ -5,11 +5,11 @@ Project Work di Laboratorio 5, ITS INCOM · Testi & Russo · consegna 18 dicembr
 | Cosa | Dove |
 |---|---|
 | Demo online | **[DA COMPLETARE: indirizzo pubblico]** |
-| Credenziali per ruolo | **[DA COMPLETARE: consegnate a parte, non sono quelle del README]** |
+| Credenziali per ruolo | un account per ruolo (Admin, Docente, Studente), **consegnate a parte** con la consegna: il repository è pubblico, quindi non sono scritte qui e non sono quelle demo del README |
 | Codice | https://github.com/4L3SS104/incubatore |
 | Documentazione API (OpenAPI) | `/api/docs` sull'indirizzo della demo |
 | Wireframe | [Figma](https://www.figma.com/design/kXmNIVrtKRPbGkx1sh6vTu) · [`docs/wireframe/`](wireframe/README.md) |
-| WBS, Gantt, ruoli e rischi | [FigJam](https://www.figma.com/board/Q2HbHly9Gd28x8Wu4U1eWF) · **[DA COMPLETARE: file Excel/Sheets]** |
+| WBS, Gantt, ruoli e rischi | [FigJam](https://www.figma.com/board/Q2HbHly9Gd28x8Wu4U1eWF) (piano) · [`wbs-gantt.xlsx`](wbs-gantt.xlsx) (WBS e Gantt con date previste e reali, ruoli, rischi con esito) |
 
 ---
 
@@ -114,13 +114,14 @@ Le regole che valgono ovunque:
 
 - **Mobile prima**: barra in basso sul telefono, barra in alto sul desktop. La [mappa delle pagine](mappa-pagine.md) descrive ogni schermata.
 - **Accessibilità**: etichetta su ogni campo, uso da tastiera, annunci `aria-live` per le notifiche nuove. Il colore non è mai l'unica informazione: il semaforo della disponibilità ha sempre anche il testo.
+- **Modalità notte**, come la pagina "Modalità notte" del Figma. Colori, grandezze dei testi (7 in tutto) e icone vengono solo dalle variabili del tema in `style.css`: un test (`design-system.spec.ts`) fa fallire la CI se un componente usa un colore o una grandezza scritti a mano.
 - **Testi in italiano separati dal codice**, tutti in `it.json`.
 
 ## 8. Test e qualità
 
 | Livello | Strumento | Situazione al 16/12/2026 |
 |---|---|---|
-| Unità e rotte | Vitest | 668 test: 505 backend, 163 frontend, tutti superati |
+| Unità e rotte | Vitest | 674 test: 505 backend, 169 frontend, tutti superati |
 | End-to-end | Playwright | percorso principale completo, su desktop e mobile |
 | Analisi del codice | ESLint, TypeScript | nessun avviso ammesso |
 
@@ -136,7 +137,7 @@ La demo gira su un mini PC con Docker Compose. Tailscale Funnel la pubblica in H
 
 | Persona | Parti principali |
 |---|---|
-| **Testi** | login e sessione (RF-04, con Russo), membri (RF-12), ricerca (RF-13, RF-14), segnalazioni (RF-16), tema, Home e Dettaglio progetto come in Figma, dati demo |
+| **Testi** | login e sessione (RF-04, con Russo), membri (RF-12), ricerca (RF-13, RF-14), segnalazioni (RF-16), tema e modalità notte (anche area admin), Home e Dettaglio progetto come in Figma, dati demo |
 | **Russo** | registrazione (RF-01), area admin (RF-02, RF-03), cataloghi (RF-05), profilo e disponibilità (RF-06, RF-07), progetti e ruoli (RF-08, RF-09), candidature e inviti (RF-10, RF-11), notifiche (RF-15), moderazione diretta (RF-16), email, deploy |
 
 Idee, requisiti, modello dati e wireframe: insieme. La divisione iniziale era per colonne ([`docs/rf/README.md`](rf/README.md)); l'abbiamo cambiata durante il lavoro, in base a chi era libero.
@@ -148,12 +149,12 @@ Idee, requisiti, modello dati e wireframe: insieme. La divisione iniziale era pe
 | 1 | Idee, requisiti, modello dati, mappa pagine, wireframe | entro l'11/12 |
 | 2 | Repository, Docker Compose, CI, seed | 11/12 |
 | 3–4 | Backend e frontend dei 16 requisiti | 11/12 – 15/12 |
-| 5 | Test E2E, correzioni, pagine come in Figma | 14/12 – 15/12 |
+| 5 | Test E2E, correzioni, pagine come in Figma, modalità notte | 14/12 – 16/12 |
 | 6.1 | Demo online e script di deploy | 15/12 |
 | 6.2 | Documentazione | 16/12 – 18/12 |
 | 6.3 | Consegna | 18/12 |
 
-Il piano con i 16 passi è in [`piano-di-lavoro.md`](piano-di-lavoro.md).
+Il piano con i 16 passi è in [`piano-di-lavoro.md`](piano-di-lavoro.md). Il confronto attività per attività tra piano (board FigJam) e date reali (merge delle PR) è in [`wbs-gantt.xlsx`](wbs-gantt.xlsx): quasi tutte le attività sono finite prima del previsto, perché backend e frontend di un requisito stavano nella stessa PR; la chat (3.6) è rimasta fuori.
 
 ### Metodo
 
