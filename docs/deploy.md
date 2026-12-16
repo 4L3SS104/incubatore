@@ -11,9 +11,12 @@ HTTPS è obbligatorio: il cookie del refresh token è `secure`, quindi su `http:
 ## 1. Pacchetti
 
 ```bash
-sudo pacman -Syu --needed docker docker-compose docker-buildx tailscale git github-cli openssl
+sudo pacman -Syu --needed docker docker-compose docker-buildx tailscale git openssl
 sudo systemctl enable --now docker.service tailscaled.service
+sudo usermod -aG docker "$USER"    # per lanciare scripts/deploy.sh senza sudo; vale quanto i permessi di root
 ```
+
+Il gruppo `docker` vale dal login successivo: uscite e rientrate.
 
 Se `pacman` ha aggiornato il kernel, riavviate prima di continuare: finché non lo fate Docker può non partire.
 
@@ -37,11 +40,10 @@ Con `--bg` Funnel riparte da solo dopo un riavvio. Nella [console di Tailscale](
 
 ## 3. Codice
 
-Il repository è privato, quindi prima si accede a GitHub.
+Il repository è pubblico: per scaricarlo non serve accedere a GitHub.
 
 ```bash
-gh auth login
-gh repo clone 4L3SS104/incubatore ~/incubatore -- -b main
+git clone -b main https://github.com/4L3SS104/incubatore.git ~/incubatore
 cd ~/incubatore
 ```
 
@@ -99,16 +101,7 @@ L'indirizzo è raggiungibile da chiunque, anche la documentazione API su `/api/d
 
 ## Aggiornare
 
-**Da soli, con la CD.** Ogni push su `main` (cioè ogni PR `develop` → `main` unita) fa partire la CI. Se lint, test, build ed E2E passano, il job *Deploy sul mini PC* di `.github/workflows/ci.yml`:
-
-1. porta `~/incubatore` al commit appena unito;
-2. salva il database in `~/backup/nido-auto-*.dump` (restano gli ultimi 10);
-3. costruisce le immagini con il sito ancora online: se la build fallisce resta la versione di prima;
-4. riavvia i container e aspetta che `/api/health` risponda, altrimenti il job diventa rosso e mostra i log.
-
-Le migrazioni partono da sole all'avvio del backend e non tornano indietro da sole.
-
-**A mano**, se serve:
+Si aggiorna a mano, dal mini PC, dopo ogni PR `develop` → `main` unita e con la CI di `main` verde:
 
 ```bash
 cd ~/incubatore
@@ -116,38 +109,23 @@ git fetch && git checkout --detach origin/main
 ./scripts/deploy.sh
 ```
 
+Lo script:
+
+1. salva il database in `~/backup/nido-auto-*.dump` (restano gli ultimi 10);
+2. costruisce le immagini con il sito ancora online: se la build fallisce resta la versione di prima;
+3. riavvia i container e aspetta che `/api/health` risponda, altrimenti mostra i log e termina con un errore.
+
+Le migrazioni partono da sole all'avvio del backend e non tornano indietro da sole.
+
 Non modificate i file dentro `~/incubatore` sul mini PC (a parte `.env` e `docker-compose.override.yml`, che git ignora): bloccherebbero l'aggiornamento.
 
-### Accendere la CD (una volta sola)
+### Perché non c'è il deploy automatico
 
-Serve un *runner* di GitHub Actions sul mini PC. È il runner a collegarsi a GitHub, quindi non si aprono porte. Fatelo dopo il passo 5, con Nido già avviato.
+Fino al 16/12/2026 un *runner* di GitHub Actions sul mini PC aggiornava il sito a ogni push su `main`. È stato tolto prima di rendere pubblico il repository.
 
-1. Il vostro utente deve poter usare Docker senza `sudo` (vale quanto dargli i permessi di root). Poi uscite e rientrate:
+> **Non ricollegate un runner al mini PC finché il repository è pubblico.** Chiunque potrebbe aprire una PR che esegue comandi su quel PC.
 
-   ```bash
-   sudo pacman -S --needed icu krb5
-   sudo usermod -aG docker "$USER"
-   ```
-
-2. Su GitHub aprite **Settings → Actions → Runners → New self-hosted runner**, scegliete Linux e lanciate i comandi di *Download* in `~/actions-runner`. Al posto del comando `config.sh` mostrato usate questo, con il token della pagina:
-
-   ```bash
-   cd ~/actions-runner
-   ./config.sh --url https://github.com/4L3SS104/incubatore --token TOKEN --labels nido-prod --unattended
-   ```
-
-3. Installatelo come servizio, così riparte dopo un riavvio:
-
-   ```bash
-   sudo ./svc.sh install "$USER"
-   sudo ./svc.sh start
-   ```
-
-4. In **Settings → Secrets and variables → Actions → Variables** create `DEPLOY_ENABLED` con valore `true`. Per spegnere la CD mettete `false`.
-
-Password e chiavi restano solo nel `.env` del mini PC: GitHub non le riceve.
-
-> **Prima di rendere pubblico il repository togliete il runner** (`sudo ./svc.sh uninstall`, poi *Remove* dalla pagina Runners). Con un repository pubblico chiunque potrebbe aprire una PR che esegue comandi sul mini PC.
+Il job *Deploy sul mini PC* è ancora in `.github/workflows/ci.yml`, ma viene saltato perché la variabile `DEPLOY_ENABLED` è `false`. Lasciatela così: con `true` e nessun runner, il job resterebbe in attesa.
 
 ### Tornare a una versione precedente
 
@@ -168,7 +146,7 @@ docker compose start backend
 
 ## Backup
 
-La CD salva solo il database. Per un backup completo, anche dei file caricati:
+`scripts/deploy.sh` salva solo il database. Per un backup completo, anche dei file caricati:
 
 ```bash
 mkdir -p ~/backup
@@ -186,5 +164,5 @@ Non usate `docker compose down -v`: cancella database e file caricati.
 | L'indirizzo non risponde | `sudo tailscale funnel status`, `systemctl status tailscaled` |
 | La chat non si collega | `CORS_ORIGIN` deve essere identico all'indirizzo pubblico, poi `sudo docker compose up -d backend` |
 | I link nelle email portano a `localhost` | `APP_URL`, poi `sudo docker compose up -d backend` |
-| Il job di deploy resta in attesa | il runner è spento: `cd ~/actions-runner && sudo ./svc.sh status` |
+| Il job di deploy resta in attesa | `DEPLOY_ENABLED` deve essere `false`: il runner non c'è più |
 | Togliere Nido da Internet | `sudo tailscale funnel reset` |

@@ -50,7 +50,7 @@ Poi `docker compose up -d backend`. I link nelle email usano `APP_URL`: con `loc
 
 ### Mettere Nido online
 
-[`docs/deploy.md`](docs/deploy.md) spiega come pubblicarlo da un mini PC di casa (Arch Linux) con HTTPS, senza aprire porte sul router. Da lì in poi ogni merge su `main` lo aggiorna da solo.
+[`docs/deploy.md`](docs/deploy.md) spiega come pubblicarlo da un mini PC di casa (Arch Linux) con HTTPS, senza aprire porte sul router. Si aggiorna a mano con `scripts/deploy.sh`.
 
 Se davanti a nginx c'è un altro proxy (es. Tailscale Funnel), in `.env` mettete `TRUST_PROXY_HOPS=2`, oltre a `APP_URL` e `CORS_ORIGIN` con l'indirizzo pubblico. Il limite ai tentativi di login conta per IP + email: con il numero sbagliato tutti avrebbero lo stesso IP (troppo basso) o chiunque potrebbe fingerne uno diverso (troppo alto).
 
@@ -98,7 +98,7 @@ docs/wireframe/ schermate esportate da Figma (modalità notte, quella usata dal 
 | [`docs/modello-dati-e-permessi.md`](docs/modello-dati-e-permessi.md) | ER, stati, permessi, notifiche |
 | [`docs/idee-progetto.md`](docs/idee-progetto.md) | idee approvate e decisioni |
 | [`docs/deploy.md`](docs/deploy.md) | pubblicazione online, aggiornamenti e backup |
-| [`docs/mini-pc.md`](docs/mini-pc.md) | passi da completare sul mini PC, da dare a Claude |
+| [`docs/mini-pc.md`](docs/mini-pc.md) | installazione e aggiornamenti sul mini PC, da dare a Claude |
 | [`docs/wireframe/`](docs/wireframe/README.md) | wireframe esportati da Figma |
 | [`CONTRIBUTING.md`](CONTRIBUTING.md) · [`CLAUDE.md`](CLAUDE.md) | come lavoriamo in due, regole per Claude |
 
