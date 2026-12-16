@@ -104,7 +104,7 @@ async function send() {
 label,
 .small-title {
   font-weight: 600;
-  font-size: 1rem;
+  font-size: var(--nido-fs-md);
   margin: 0 0 0.35rem;
 }
 .skills {
@@ -116,7 +116,7 @@ label,
   margin: 0;
 }
 .error {
-  color: var(--p-red-600);
+  color: var(--nido-danger-text);
 }
 .actions {
   display: flex;

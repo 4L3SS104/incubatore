@@ -42,7 +42,7 @@ function search() {
       <form class="quick-search desktop" role="search" @submit.prevent="search">
         <label class="field">
           <span class="sr-only">{{ t('nav.searchLabel') }}</span>
-          <img :src="searchIcon" alt="" width="18" height="18">
+          <MaskIcon :src="searchIcon" :size="18" />
           <input v-model="quickSearch" type="search" :placeholder="t('nav.searchPlaceholder')" maxlength="100">
         </label>
       </form>
@@ -96,7 +96,7 @@ function search() {
   align-items: center;
   gap: 6px;
   color: var(--nido-text);
-  font-size: 22px;
+  font-size: var(--nido-fs-xl);
   font-weight: 700;
   text-decoration: none;
 }
@@ -110,7 +110,8 @@ function search() {
   gap: 8px;
   padding: 0 14px;
   border-radius: 12px;
-  background: #f3f0eb;
+  background: var(--nido-surface-raised);
+  color: var(--nido-text-subtle);
 }
 .field:focus-within {
   outline: 2px solid var(--nido-accent);
@@ -124,10 +125,10 @@ function search() {
   background: transparent;
   color: var(--nido-text);
   font: inherit;
-  font-size: 14px;
+  font-size: var(--nido-fs-md);
 }
 .field input::placeholder {
-  color: #a0a0aa;
+  color: var(--nido-text-subtle);
 }
 .links {
   display: flex;
@@ -141,7 +142,7 @@ function search() {
   padding: 8px 12px;
   border-radius: 10px;
   color: var(--nido-text);
-  font-size: 14px;
+  font-size: var(--nido-fs-sm);
   font-weight: 500;
   text-decoration: none;
 }
@@ -160,8 +161,8 @@ function search() {
   padding: 1px 6px;
   border-radius: var(--nido-radius-pill);
   background: var(--nido-accent);
-  color: #fff;
-  font-size: 10px;
+  color: var(--nido-on-accent);
+  font-size: var(--nido-fs-2xs);
   font-weight: 700;
 }
 .right {
@@ -176,8 +177,8 @@ function search() {
   padding: 9px 16px;
   border-radius: 12px;
   background: var(--nido-accent);
-  color: #fff;
-  font-size: 14px;
+  color: var(--nido-on-accent);
+  font-size: var(--nido-fs-sm);
   font-weight: 600;
   text-decoration: none;
 }

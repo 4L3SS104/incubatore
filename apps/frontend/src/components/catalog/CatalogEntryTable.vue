@@ -218,7 +218,7 @@ label {
   font-weight: 600;
 }
 .error {
-  color: var(--p-red-600);
+  color: var(--nido-danger-text);
 }
 .active,
 .row-actions {

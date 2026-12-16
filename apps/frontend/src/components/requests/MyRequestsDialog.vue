@@ -116,7 +116,7 @@ onBeforeUnmount(() => media?.removeEventListener('change', syncMedia));
       <Message v-else-if="done" severity="success" :closable="false">{{ done }}</Message>
     </div>
 
-    <Tabs v-model:value="tab">
+    <Tabs v-model:value="tab" class="nido-tabs">
       <TabList>
         <Tab value="applications">{{ t('requests.mine.applications') }} ({{ applications.length }})</Tab>
         <Tab value="invitations">{{ t('requests.mine.invitations') }} ({{ invitations.length }})</Tab>

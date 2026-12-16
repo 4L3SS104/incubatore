@@ -6,6 +6,7 @@
 import Button from 'primevue/button';
 import Tag from 'primevue/tag';
 import { computed, ref } from 'vue';
+import MaskIcon from '@/components/layout/MaskIcon.vue';
 import linkIcon from '@/assets/icons/link.svg';
 import starWhite from '@/assets/icons/star-white.svg';
 import { useI18n } from 'vue-i18n';
@@ -95,7 +96,7 @@ async function copyLink() {
         />
       </RouterLink>
       <button type="button" class="copy" @click="copyLink">
-        <img :src="linkIcon" alt="" width="16" height="16">
+        <MaskIcon :src="linkIcon" :size="16" />
         {{ copied ? t('projects.card.copied') : t('projects.card.copyLink') }}
       </button>
     </footer>
@@ -122,7 +123,7 @@ async function copyLink() {
   width: 40px;
   height: 40px;
   background: var(--nido-success-soft);
-  font-size: 14px;
+  font-size: var(--nido-fs-sm);
   font-weight: 600;
 }
 .cover {
@@ -149,7 +150,7 @@ async function copyLink() {
 }
 .title {
   margin: 0;
-  font-size: 20px;
+  font-size: var(--nido-fs-lg);
   font-weight: 700;
 }
 .title a {
@@ -163,7 +164,7 @@ async function copyLink() {
 .description {
   margin: 0;
   color: var(--nido-text-muted);
-  font-size: 14px;
+  font-size: var(--nido-fs-sm);
   line-height: 20px;
   display: -webkit-box;
   -webkit-line-clamp: 3;
@@ -175,7 +176,7 @@ async function copyLink() {
 .roles h3 {
   margin: 0 0 6px;
   color: var(--nido-text-muted);
-  font-size: 12px;
+  font-size: var(--nido-fs-xs);
   font-weight: 600;
 }
 .roles ul {
@@ -193,15 +194,15 @@ async function copyLink() {
   padding: 5px 10px;
   border-radius: var(--nido-radius-pill);
   background: var(--nido-violet-soft);
-  color: var(--nido-violet);
-  font-size: 12px;
+  color: var(--nido-violet-text);
+  font-size: var(--nido-fs-xs);
 }
 .roles li strong {
   font-weight: 600;
 }
 .roles li.match {
   background: var(--nido-violet);
-  color: #fff;
+  color: var(--nido-on-accent);
 }
 .actions {
   display: flex;
@@ -218,7 +219,7 @@ async function copyLink() {
   background: transparent;
   color: var(--nido-text);
   font: inherit;
-  font-size: 14px;
+  font-size: var(--nido-fs-sm);
   font-weight: 600;
   cursor: pointer;
 }

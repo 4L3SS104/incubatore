@@ -17,6 +17,7 @@ import ToggleSwitch from 'primevue/toggleswitch';
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRoute, useRouter } from 'vue-router';
+import MaskIcon from '@/components/layout/MaskIcon.vue';
 import filterIcon from '@/assets/icons/filter.svg';
 import searchIcon from '@/assets/icons/search.svg';
 import { listSkillAreas, listSkills, listStudyPaths, type Skill, type SkillArea, type StudyPath } from '@/api/catalog';
@@ -289,7 +290,7 @@ function onApplied() {
     <div class="search-row">
       <label class="search">
         <span class="sr-only">{{ t('explore.searchLabel') }}</span>
-        <img :src="searchIcon" alt="" width="18" height="18">
+        <MaskIcon :src="searchIcon" :size="18" />
         <input v-model="text" type="search" :maxlength="MAX_QUERY_LENGTH" :placeholder="t('explore.searchPlaceholder')">
       </label>
       <button
@@ -300,7 +301,7 @@ function onApplied() {
         :aria-expanded="filtersOpen"
         @click="filtersOpen = true"
       >
-        <img :src="filterIcon" alt="" width="16" height="16">
+        <MaskIcon :src="filterIcon" :size="16" />
         <span v-if="activeCount" class="badge" aria-hidden="true">{{ activeCount }}</span>
       </button>
     </div>
@@ -730,7 +731,7 @@ function onApplied() {
 }
 .title {
   margin: 0 0 12px;
-  font-size: 22px;
+  font-size: var(--nido-fs-xl);
   font-weight: 700;
 }
 .search-row {
@@ -747,6 +748,7 @@ function onApplied() {
   border: 1px solid var(--nido-border);
   border-radius: var(--nido-radius-field);
   background: var(--nido-surface);
+  color: var(--nido-text-subtle);
 }
 .search:focus-within {
   outline: 2px solid var(--nido-accent);
@@ -761,8 +763,7 @@ function onApplied() {
   background: transparent;
   color: var(--nido-text);
   font: inherit;
-  font-size: 14px;
-  font-weight: 500;
+  font-size: var(--nido-fs-md);
 }
 .filter-button {
   position: relative;
@@ -772,6 +773,7 @@ function onApplied() {
   border: 1px solid var(--nido-border);
   border-radius: 12px;
   background: var(--nido-surface);
+  color: var(--nido-text);
   cursor: pointer;
 }
 .filter-button:focus-visible {
@@ -786,8 +788,8 @@ function onApplied() {
   padding: 1px 5px;
   border-radius: var(--nido-radius-pill);
   background: var(--nido-accent);
-  color: #fff;
-  font-size: 10px;
+  color: var(--nido-on-accent);
+  font-size: var(--nido-fs-2xs);
   font-weight: 700;
   box-sizing: border-box;
 }
@@ -810,7 +812,7 @@ function onApplied() {
 .hint,
 .count {
   color: var(--nido-text-muted);
-  font-size: 12px;
+  font-size: var(--nido-fs-xs);
 }
 .count {
   margin: 0 0 12px;
@@ -820,8 +822,8 @@ function onApplied() {
   padding: 8px 12px;
   border-radius: 12px;
   background: var(--nido-violet-soft);
-  color: var(--nido-violet);
-  font-size: 13px;
+  color: var(--nido-violet-text);
+  font-size: var(--nido-fs-sm);
 }
 .grid,
 .list {

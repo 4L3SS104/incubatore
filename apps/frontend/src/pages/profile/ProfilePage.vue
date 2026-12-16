@@ -185,7 +185,7 @@ watch(userId, load, { immediate: true });
           </div>
         </dl>
 
-        <Tabs v-model:value="tab">
+        <Tabs v-model:value="tab" class="nido-tabs">
           <TabList>
             <Tab value="skills">{{ t('profile.tabs.skills') }}</Tab>
             <Tab value="projects">{{ t('profile.tabs.projects') }}</Tab>
@@ -250,7 +250,7 @@ watch(userId, load, { immediate: true });
               <p v-if="projects.length === 0" class="empty">{{ t('profile.noProjects') }}</p>
               <ul v-else class="projects">
                 <li v-for="p in projects" :key="`${p.id}-${p.joinedAt}`">
-                  <RouterLink :to="{ name: 'project-detail', params: { id: p.id } }" class="project-title">{{ p.title }}</RouterLink>
+                  <RouterLink :to="{ name: 'project-detail', params: { id: p.id } }" class="project-title nido-name-link">{{ p.title }}</RouterLink>
                   <span class="project-meta">
                     <StatusTag :status="p.status" kind="project" />
                     <span>{{ membershipLabel(p) }}<template v-if="p.roleTitle"> · {{ p.roleTitle }}</template></span>
@@ -263,7 +263,7 @@ watch(userId, load, { immediate: true });
               <p v-if="proposals.length === 0" class="empty">{{ t('profile.noProposals') }}</p>
               <ul v-else class="projects">
                 <li v-for="p in proposals" :key="p.id">
-                  <RouterLink :to="{ name: 'project-detail', params: { id: p.id } }" class="project-title">{{ p.title }}</RouterLink>
+                  <RouterLink :to="{ name: 'project-detail', params: { id: p.id } }" class="project-title nido-name-link">{{ p.title }}</RouterLink>
                   <StatusTag :status="p.status" kind="project" />
                 </li>
               </ul>
@@ -318,7 +318,7 @@ watch(userId, load, { immediate: true });
 }
 h1 {
   margin: 0;
-  font-size: 1.5rem;
+  font-size: var(--nido-fs-xl);
   display: flex;
   align-items: center;
   flex-wrap: wrap;
@@ -343,19 +343,19 @@ h1 {
   border: 1px solid var(--p-content-border-color);
 }
 .availability.DISPONIBILE {
-  background: var(--p-green-50);
-  border-color: var(--p-green-200);
-  color: var(--p-green-800);
+  background: var(--nido-success-soft);
+  border-color: var(--nido-success);
+  color: var(--nido-success-text);
 }
 .availability.POCO_DISPONIBILE {
-  background: var(--p-amber-50);
-  border-color: var(--p-amber-200);
-  color: var(--p-amber-900);
+  background: var(--nido-warn-soft);
+  border-color: var(--nido-warn);
+  color: var(--nido-warn-text);
 }
 .availability.NON_DISPONIBILE {
-  background: var(--p-red-50);
-  border-color: var(--p-red-200);
-  color: var(--p-red-800);
+  background: var(--nido-danger-soft);
+  border-color: var(--nido-danger-border);
+  color: var(--nido-danger-text);
 }
 .no-underline {
   text-decoration: none;
@@ -371,15 +371,15 @@ h1 {
 }
 .counts dt {
   color: var(--p-text-muted-color);
-  font-size: 0.9rem;
+  font-size: var(--nido-fs-sm);
 }
 .counts dd {
   margin: 0;
-  font-size: 1.3rem;
+  font-size: var(--nido-fs-lg);
   font-weight: 700;
 }
 .area h2 {
-  font-size: 1rem;
+  font-size: var(--nido-fs-md);
   margin: 1rem 0 0.5rem;
 }
 .skills,

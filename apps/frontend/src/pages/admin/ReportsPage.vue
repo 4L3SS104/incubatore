@@ -269,7 +269,7 @@ async function confirm(reason: string | undefined) {
 }
 h1 {
   margin: 0;
-  font-size: 24px;
+  font-size: var(--nido-fs-xl);
   font-weight: 700;
 }
 .filters {
@@ -345,7 +345,7 @@ h1 {
 .item-foot,
 .muted {
   color: var(--nido-text-muted);
-  font-size: 12px;
+  font-size: var(--nido-fs-xs);
 }
 .type-tag,
 .hidden-tag,
@@ -355,12 +355,12 @@ h1 {
   display: inline-block;
   padding: 2px 8px;
   border-radius: var(--nido-radius-pill);
-  font-size: 11px;
+  font-size: var(--nido-fs-2xs);
   font-weight: 600;
 }
 .type-tag {
   background: var(--nido-violet-soft);
-  color: var(--nido-violet);
+  color: var(--nido-violet-text);
 }
 .count {
   background: var(--nido-accent-soft);
@@ -374,8 +374,8 @@ h1 {
 }
 .reported-tag {
   align-self: flex-start;
-  background: #fde4e4;
-  color: #b42318;
+  background: var(--nido-danger-soft);
+  color: var(--nido-danger-text);
 }
 .detail {
   display: flex;
@@ -389,11 +389,11 @@ h1 {
 }
 h2 {
   margin: 6px 0 2px;
-  font-size: 18px;
+  font-size: var(--nido-fs-lg);
 }
 h3 {
   margin: 0;
-  font-size: 15px;
+  font-size: var(--nido-fs-md);
 }
 .open-link {
   align-self: flex-start;
@@ -425,12 +425,12 @@ h3 {
   background: var(--nido-bg);
 }
 .messages li.reported {
-  border: 1px solid #f3b4b4;
-  background: #fff5f5;
+  border: 1px solid var(--nido-danger-border);
+  background: var(--nido-danger-soft);
 }
 .sender,
 .small {
-  font-size: 12px;
+  font-size: var(--nido-fs-xs);
   color: var(--nido-text-muted);
 }
 .actions {

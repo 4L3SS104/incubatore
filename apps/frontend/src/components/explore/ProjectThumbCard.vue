@@ -1,6 +1,7 @@
 <script setup lang="ts">
 /** Miniatura di Esplora › Progetti (design Figma "Miniatura progetto"): immagine, ruoli aperti, titolo, stato. */
 import { useI18n } from 'vue-i18n';
+import MaskIcon from '@/components/layout/MaskIcon.vue';
 import usersIcon from '@/assets/icons/users.svg';
 import type { ProjectThumb } from '@/api/search';
 import StatusTag from '@/components/StatusTag.vue';
@@ -15,7 +16,7 @@ const { t } = useI18n();
       <img v-if="project.imageUrl" :src="project.imageUrl" alt="" loading="lazy">
       <span v-else class="placeholder" aria-hidden="true">{{ project.title.charAt(0).toUpperCase() }}</span>
       <span v-if="project.openRoles > 0" class="roles">
-        <img :src="usersIcon" alt="" width="12" height="12">
+        <MaskIcon :src="usersIcon" :size="12" />
         {{ t('explore.projects.openRoles', project.openRoles) }}
       </span>
     </span>
@@ -59,7 +60,7 @@ const { t } = useI18n();
   display: grid;
   place-items: center;
   height: 100%;
-  font-size: 2rem;
+  font-size: var(--nido-fs-2xl);
   font-weight: 700;
   color: var(--nido-text-muted);
 }
@@ -73,12 +74,12 @@ const { t } = useI18n();
   padding: 4px 10px;
   border-radius: var(--nido-radius-pill);
   background: var(--nido-violet-soft);
-  color: var(--nido-violet);
-  font-size: 11px;
+  color: var(--nido-violet-text);
+  font-size: var(--nido-fs-2xs);
   font-weight: 600;
 }
 .title {
-  font-size: 13px;
+  font-size: var(--nido-fs-sm);
   font-weight: 600;
   color: var(--nido-text);
   overflow-wrap: anywhere;
@@ -93,7 +94,7 @@ const { t } = useI18n();
   border-radius: var(--nido-radius-pill);
   background: var(--nido-neutral-soft);
   color: var(--nido-text-muted);
-  font-size: 11px;
+  font-size: var(--nido-fs-2xs);
   font-weight: 600;
 }
 </style>
