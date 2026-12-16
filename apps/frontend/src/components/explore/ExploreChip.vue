@@ -39,7 +39,7 @@ defineEmits<{ click: [event: MouseEvent] }>();
   background: var(--nido-surface);
   color: var(--nido-text);
   font: inherit;
-  font-size: 12px;
+  font-size: var(--nido-fs-xs);
   font-weight: 500;
   line-height: normal;
   white-space: nowrap;
@@ -48,13 +48,13 @@ defineEmits<{ click: [event: MouseEvent] }>();
 .chip.active {
   background: var(--nido-text);
   border-color: var(--nido-text);
-  color: #fff;
+  color: var(--nido-on-accent);
 }
 .chip:focus-visible {
   outline: 2px solid var(--nido-accent);
   outline-offset: 2px;
 }
 .caret {
-  font-size: 10px;
+  font-size: var(--nido-fs-2xs);
 }
 </style>

@@ -154,7 +154,7 @@ function handleError(err: unknown) {
 }
 h1 {
   margin: 0;
-  font-size: 1.5rem;
+  font-size: var(--nido-fs-xl);
 }
 h1:focus {
   outline: none;
@@ -178,6 +178,6 @@ label {
   font-weight: 600;
 }
 .error {
-  color: var(--p-red-600);
+  color: var(--nido-danger-text);
 }
 </style>

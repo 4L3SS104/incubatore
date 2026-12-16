@@ -87,11 +87,11 @@ const cards = computed(() => [
 }
 h1 {
   margin: 0;
-  font-size: 1.5rem;
+  font-size: var(--nido-fs-xl);
 }
 h2 {
   margin: 0.5rem 0 0;
-  font-size: 1.15rem;
+  font-size: var(--nido-fs-lg);
 }
 .cards {
   display: grid;
@@ -100,11 +100,11 @@ h2 {
 }
 .card-title {
   margin: 0;
-  font-size: 1rem;
+  font-size: var(--nido-fs-md);
 }
 .count {
   margin: 0;
-  font-size: 2.25rem;
+  font-size: var(--nido-fs-2xl);
   font-weight: 700;
 }
 </style>

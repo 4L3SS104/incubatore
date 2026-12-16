@@ -83,7 +83,7 @@ const initials = computed(() => `${auth.user?.firstName[0] ?? ''}${auth.user?.la
   padding: 6px 10px;
   border-radius: 14px;
   color: var(--nido-text-muted);
-  font-size: 10px;
+  font-size: var(--nido-fs-2xs);
   font-weight: 500;
   text-decoration: none;
 }
@@ -110,8 +110,8 @@ const initials = computed(() => `${auth.user?.firstName[0] ?? ''}${auth.user?.la
   padding: 1px 5px;
   border-radius: 99px;
   background: var(--nido-accent);
-  color: #fff;
-  font-size: 10px;
+  color: var(--nido-on-accent);
+  font-size: var(--nido-fs-2xs);
   font-weight: 700;
 }
 .avatar,
@@ -121,9 +121,9 @@ const initials = computed(() => `${auth.user?.firstName[0] ?? ''}${auth.user?.la
   width: 24px;
   height: 24px;
   border-radius: 50%;
-  background: #ece7df;
+  background: var(--nido-surface-raised);
   color: var(--nido-text);
-  font-size: 9px;
+  font-size: var(--nido-fs-2xs);
   font-weight: 700;
 }
 .sr-only {

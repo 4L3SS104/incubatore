@@ -125,7 +125,7 @@ function openMyRequests() {
       <Message v-else-if="respond.done.value" severity="success" :closable="false">{{ respond.done.value }}</Message>
     </div>
 
-    <Tabs v-model:value="tab">
+    <Tabs v-model:value="tab" class="nido-tabs">
       <TabList>
         <Tab value="notifiche">
           {{ t('requests.inbox.notifications') }}<template v-if="notifications.unreadCount"> ({{ notifications.unreadCount }})</template>

@@ -39,7 +39,7 @@ onMounted(async () => {
     <h1>{{ t('admin.catalogs.title') }}</h1>
     <p class="intro">{{ t('admin.catalogs.intro') }}</p>
 
-    <Tabs v-model:value="tab">
+    <Tabs v-model:value="tab" class="nido-tabs">
       <TabList>
         <Tab value="study-paths">{{ t('admin.catalogs.tabs.studyPaths') }}</Tab>
         <Tab value="skill-areas">{{ t('admin.catalogs.tabs.areas') }}</Tab>
@@ -83,7 +83,7 @@ onMounted(async () => {
 }
 h1 {
   margin: 0 0 0.5rem;
-  font-size: 1.5rem;
+  font-size: var(--nido-fs-xl);
 }
 .intro {
   margin: 0 0 1rem;

@@ -235,11 +235,11 @@ const selectedCount = computed(() => selected.value.length);
 }
 h1 {
   margin: 0;
-  font-size: 1.5rem;
+  font-size: var(--nido-fs-xl);
 }
 h2 {
   margin: 0.5rem 0 0;
-  font-size: 1.15rem;
+  font-size: var(--nido-fs-lg);
 }
 .intro,
 .hint {

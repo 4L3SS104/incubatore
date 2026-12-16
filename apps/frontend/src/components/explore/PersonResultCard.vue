@@ -6,6 +6,7 @@
  */
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
+import MaskIcon from '@/components/layout/MaskIcon.vue';
 import checkGreen from '@/assets/icons/check-green.svg';
 import type { PersonResult } from '@/api/search';
 import AvailabilityDot from '@/components/AvailabilityDot.vue';
@@ -14,7 +15,7 @@ const props = defineProps<{ person: PersonResult }>();
 const { t } = useI18n();
 
 /** Colori pastello degli avatar senza foto (dal design), scelti in modo fisso a partire dall'id. */
-const AVATAR_COLORS = ['#e4e0ff', '#d7f0e6', '#fff0c7', '#ffe2da'];
+const AVATAR_COLORS = [1, 2, 3, 4].map((n) => `var(--nido-avatar-${n})`);
 const avatarColor = computed(
   () => AVATAR_COLORS[[...props.person.id].reduce((sum, c) => sum + c.charCodeAt(0), 0) % AVATAR_COLORS.length],
 );
@@ -45,7 +46,7 @@ const titleId = computed(() => `person-${props.person.id}-name`);
 
     <ul v-if="person.skills.length" class="skills" :aria-label="t('explore.people.skills')">
       <li v-for="skill in person.skills" :key="skill.skillId" :class="{ proven: skill.proven }">
-        <img v-if="skill.proven" :src="checkGreen" alt="" width="12" height="12">
+        <MaskIcon v-if="skill.proven" :src="checkGreen" :size="12" />
         {{ t('explore.people.skill', { skill: skill.name, level: t(`skillLevel.${skill.level}`) }) }}
         <span v-if="skill.proven" class="sr-only">({{ t('explore.people.proven') }})</span>
       </li>
@@ -85,7 +86,7 @@ const titleId = computed(() => `person-${props.person.id}-name`);
   width: 48px;
   height: 48px;
   border-radius: 50%;
-  font-size: 17px;
+  font-size: var(--nido-fs-lg);
   font-weight: 600;
   color: var(--nido-text);
 }
@@ -108,7 +109,7 @@ const titleId = computed(() => `person-${props.person.id}-name`);
   align-items: center;
   gap: 6px;
   margin: 0;
-  font-size: 15px;
+  font-size: var(--nido-fs-md);
   font-weight: 700;
 }
 .name a {
@@ -123,13 +124,13 @@ const titleId = computed(() => `person-${props.person.id}-name`);
   padding: 1px 6px;
   border-radius: var(--nido-radius-pill);
   background: var(--nido-violet-soft);
-  color: var(--nido-violet);
-  font-size: 10px;
+  color: var(--nido-violet-text);
+  font-size: var(--nido-fs-2xs);
   font-weight: 600;
 }
 .subtitle {
   margin: 2px 0 0;
-  font-size: 12px;
+  font-size: var(--nido-fs-xs);
   color: var(--nido-text-muted);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -152,12 +153,12 @@ const titleId = computed(() => `person-${props.person.id}-name`);
   border-radius: var(--nido-radius-pill);
   background: var(--nido-chip-bg);
   color: var(--nido-text);
-  font-size: 12px;
+  font-size: var(--nido-fs-xs);
   font-weight: 500;
 }
 .skills li.proven {
   background: var(--nido-success-soft);
-  color: var(--nido-success);
+  color: var(--nido-success-text);
 }
 .proofs {
   display: flex;
@@ -172,7 +173,7 @@ const titleId = computed(() => `person-${props.person.id}-name`);
   object-fit: cover;
 }
 .count {
-  font-size: 12px;
+  font-size: var(--nido-fs-xs);
   color: var(--nido-text-muted);
 }
 .sr-only {

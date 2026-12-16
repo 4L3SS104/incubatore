@@ -13,6 +13,7 @@ createApp(App)
   .use(router)
   .use(i18n)
   .use(PrimeVue, {
-    theme: { preset: NidoPreset, options: { darkModeSelector: false } },
+    // Solo modalità notte: lo schema `dark` del preset vale sotto `<html class="nido-dark">` (index.html).
+    theme: { preset: NidoPreset, options: { darkModeSelector: '.nido-dark' } },
   })
   .mount('#app');
