@@ -4,7 +4,7 @@ Project Work di Laboratorio 5, ITS INCOM · Testi & Russo · consegna 18 dicembr
 
 | Cosa | Dove |
 |---|---|
-| Demo online | **[DA COMPLETARE: indirizzo pubblico]** |
+| Demo online | https://ubox.tail300866.ts.net · può non essere sempre raggiungibile, vedi [§9](#9-messa-online) |
 | Credenziali per ruolo | un account per ruolo (Admin, Docente, Studente), **consegnate a parte** con la consegna: il repository è pubblico, quindi non sono scritte qui e non sono quelle demo del README |
 | Codice | https://github.com/4L3SS104/incubatore |
 | Documentazione API (OpenAPI) | `/api/docs` sull'indirizzo della demo |
@@ -129,7 +129,11 @@ La CI su GitHub Actions esegue lint, build, test ed E2E su ogni pull request e s
 
 ## 9. Messa online
 
-La demo gira su un mini PC con Docker Compose. Tailscale Funnel la pubblica in HTTPS senza aprire porte sul router. Si aggiorna a mano dopo ogni merge su `main` con la CI verde: `scripts/deploy.sh` fa backup del database, build, avvio e controllo dello stato. Fino al 16/12/2026 il deploy partiva da solo, con un runner di GitHub Actions sul mini PC: lo abbiamo tolto prima di rendere pubblico il repository, perché chiunque avrebbe potuto aprire una PR che esegue comandi su quel PC. Dettagli, backup e ripristino in [`deploy.md`](deploy.md).
+La demo è su **https://ubox.tail300866.ts.net**. Gira con Docker Compose su un mini PC e Tailscale Funnel la pubblica in HTTPS senza aprire porte sul router.
+
+> **La demo può non essere sempre raggiungibile.** Metterla online così è stata una nostra iniziativa. Dipende solo da un mini PC a casa, collegato alla corrente e al Wi-Fi: se va via la luce o cade la connessione, anche per un attimo, il sito non risponde finché non tornano. In quel caso Nido si può provare in locale con `docker compose up --build`, come spiegato nel [README](../README.md).
+
+Si aggiorna a mano dopo ogni merge su `main` con la CI verde: `scripts/deploy.sh` fa backup del database, build, avvio e controllo dello stato. Fino al 16/12/2026 il deploy partiva da solo, con un runner di GitHub Actions sul mini PC: lo abbiamo tolto prima di rendere pubblico il repository, perché chiunque avrebbe potuto aprire una PR che esegue comandi su quel PC. Dettagli, backup e ripristino in [`deploy.md`](deploy.md).
 
 ## 10. Organizzazione del lavoro
 
@@ -176,7 +180,7 @@ Un ramo per requisito, pull request verso `develop`, `main` solo per le versioni
 - **Chat diretta**: da completare con API dei messaggi, allegati e pagine.
 - **Notifiche**: si aggiornano ogni 45 secondi, non in tempo reale.
 - **Accessibilità e mobile**: provati sulle singole funzioni durante lo sviluppo, non con una verifica completa di tutte le pagine.
-- **Disponibilità della demo**: un solo mini PC; se si spegne, il sito non è raggiungibile.
+- **Disponibilità della demo**: un solo mini PC a casa; senza corrente o Wi-Fi il sito non è raggiungibile.
 - **Scelte minori da confermare con la scuola**: cosa può modificare l'admin nel proprio profilo, e se chi diventa admin resta nei team di cui faceva parte.
 
 ## 12. Uso dell'intelligenza artificiale
