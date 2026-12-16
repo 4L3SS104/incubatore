@@ -1,8 +1,8 @@
 <script setup lang="ts">
 /**
  * Barra in alto (frame Figma "D1 · Barra in alto").
- * Desktop: logo, ricerca rapida (porta a Esplora), Home · Esplora · Casella, Nuovo progetto, campanella, account.
- * Mobile: solo logo e account; le voci sono nella barra in basso (`BottomNav`).
+ * Desktop: logo, ricerca rapida (porta a Esplora), Home · Esplora · Chat (admin: Casella), Nuovo progetto, campanella, account.
+ * Mobile: logo, campanella (porta alla Casella) e account; le altre voci sono nella barra in basso (`BottomNav`).
  */
 import { ref } from 'vue';
 import { useI18n } from 'vue-i18n';
@@ -10,9 +10,11 @@ import { useRouter } from 'vue-router';
 import eggNewWhite from '@/assets/icons/egg-new-white.svg';
 import homeIcon from '@/assets/icons/home.svg';
 import logoEgg from '@/assets/icons/logo-egg.svg';
+import chatIcon from '@/assets/icons/chat.svg';
 import searchIcon from '@/assets/icons/search.svg';
 import NotificationBell from '@/components/notifications/NotificationBell.vue';
 import { useAuthStore } from '@/stores/auth';
+import { useChatStore } from '@/stores/chat';
 import { useNotificationsStore } from '@/stores/notifications';
 import AccountMenu from './AccountMenu.vue';
 import MaskIcon from './MaskIcon.vue';
@@ -20,6 +22,7 @@ import MaskIcon from './MaskIcon.vue';
 const { t } = useI18n();
 const auth = useAuthStore();
 const notifications = useNotificationsStore();
+const chat = useChatStore();
 const router = useRouter();
 
 const quickSearch = ref('');
@@ -56,7 +59,14 @@ function search() {
           <MaskIcon :src="searchIcon" :size="20" />
           {{ t('nav.explore') }}
         </RouterLink>
-        <RouterLink :to="{ name: 'inbox' }" class="link" active-class="active">
+        <RouterLink v-if="auth.user.role !== 'ADMIN'" :to="{ name: 'chat' }" class="link" active-class="active">
+          <MaskIcon :src="chatIcon" :size="20" />
+          {{ t('nav.chat') }}
+          <span v-if="chat.unreadCount" class="count">
+            {{ chat.unreadCount }}<span class="sr-only"> {{ t('nav.unreadChatsShort') }}</span>
+          </span>
+        </RouterLink>
+        <RouterLink v-else :to="{ name: 'inbox' }" class="link" active-class="active">
           {{ t('nav.inbox') }}
           <span v-if="notifications.unreadCount" class="count">
             {{ notifications.unreadCount }}<span class="sr-only"> {{ t('nav.unread') }}</span>
@@ -72,7 +82,7 @@ function search() {
           <img :src="eggNewWhite" alt="" width="15" height="18">
           {{ t('nav.newProject') }}
         </RouterLink>
-        <NotificationBell class="desktop" />
+        <NotificationBell :class="{ desktop: auth.user.role === 'ADMIN' }" />
         <AccountMenu />
       </div>
     </template>
