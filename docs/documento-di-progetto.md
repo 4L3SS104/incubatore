@@ -131,7 +131,7 @@ La CI su GitHub Actions esegue lint, build, test ed E2E su ogni pull request e s
 
 La demo è su **https://ubox.tail300866.ts.net**. Gira con Docker Compose su un mini PC e Tailscale Funnel la pubblica in HTTPS senza aprire porte sul router.
 
-> **La demo può non essere sempre raggiungibile.** Metterla online così è stata una nostra iniziativa. Dipende solo da un mini PC a casa, collegato alla corrente e al Wi-Fi: se va via la luce o cade la connessione, anche per un attimo, il sito non risponde finché non tornano. In quel caso Nido si può provare in locale con `docker compose up --build`, come spiegato nel [README](../README.md).
+> **La demo può non essere sempre raggiungibile.** Ospitarla su un computer a casa è stata una nostra iniziativa. Dipende quindi solo da quel mini PC, collegato alla corrente e al Wi-Fi: se va via la luce o cade la connessione, anche per un attimo, il sito non risponde finché non tornano. In quel caso Nido si può provare in locale con `docker compose up --build`, come spiegato nel [README](../README.md).
 
 Si aggiorna a mano dopo ogni merge su `main` con la CI verde: `scripts/deploy.sh` fa backup del database, build, avvio e controllo dello stato. Fino al 16/12/2026 il deploy partiva da solo, con un runner di GitHub Actions sul mini PC: lo abbiamo tolto prima di rendere pubblico il repository, perché chiunque avrebbe potuto aprire una PR che esegue comandi su quel PC. Dettagli, backup e ripristino in [`deploy.md`](deploy.md).
 
