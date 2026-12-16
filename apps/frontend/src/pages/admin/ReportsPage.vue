@@ -149,6 +149,7 @@ async function confirm(reason: string | undefined) {
         option-label="label"
         option-value="value"
         :aria-label="t('reports.admin.typeLabel')"
+        :placeholder="t('reports.admin.allTypes')"
         class="type"
       />
     </div>
@@ -281,6 +282,15 @@ h1 {
 .type {
   min-width: 12rem;
 }
+/* Su mobile i quattro stati non stanno in una riga: scorrono, come il menu admin. */
+.filters :deep(.p-selectbutton) {
+  max-width: 100%;
+  overflow-x: auto;
+}
+.filters :deep(.p-togglebutton) {
+  flex: none;
+  white-space: nowrap;
+}
 .layout {
   display: grid;
   grid-template-columns: minmax(16rem, 22rem) 1fr;
@@ -345,7 +355,7 @@ h1 {
 .item-foot,
 .muted {
   color: var(--nido-text-muted);
-  font-size: var(--nido-fs-xs);
+  font-size: var(--nido-fs-sm);
 }
 .type-tag,
 .hidden-tag,
