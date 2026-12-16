@@ -114,7 +114,7 @@ Ogni scelta è motivata in un ADR in [`docs/adr`](docs/adr):
 | Database | PostgreSQL 16 con Prisma; ID UUID, date `timestamptz` esposte in UTC ISO 8601 |
 | Autenticazione | JWT: access token 15 min in memoria, refresh token 7 giorni in cookie httpOnly, ruotato e salvato come hash; password con argon2 |
 | File e immagini | volume Docker `uploads`; nel DB solo il percorso relativo |
-| Test | Vitest (unitari) e Playwright (E2E); CI su GitHub Actions (lint, build, test, E2E) e deploy automatico da `main` |
+| Test | Vitest (unitari) e Playwright (E2E); CI su GitHub Actions (lint, build, test, E2E); deploy a mano da `main` con `scripts/deploy.sh` |
 
 ## Uso dell'intelligenza artificiale
 

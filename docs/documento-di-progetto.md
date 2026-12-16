@@ -128,7 +128,7 @@ La CI su GitHub Actions esegue lint, build, test ed E2E su ogni pull request e s
 
 ## 9. Messa online
 
-La demo gira su un mini PC con Docker Compose. Tailscale Funnel la pubblica in HTTPS senza aprire porte sul router. Ogni merge su `main`, con la CI verde, fa partire il deploy: backup del database, build, avvio e controllo dello stato. La prima esecuzione automatica è del 15/12/2026. Dettagli, backup e ripristino in [`deploy.md`](deploy.md).
+La demo gira su un mini PC con Docker Compose. Tailscale Funnel la pubblica in HTTPS senza aprire porte sul router. Si aggiorna a mano dopo ogni merge su `main` con la CI verde: `scripts/deploy.sh` fa backup del database, build, avvio e controllo dello stato. Fino al 16/12/2026 il deploy partiva da solo, con un runner di GitHub Actions sul mini PC: lo abbiamo tolto prima di rendere pubblico il repository, perché chiunque avrebbe potuto aprire una PR che esegue comandi su quel PC. Dettagli, backup e ripristino in [`deploy.md`](deploy.md).
 
 ## 10. Organizzazione del lavoro
 
@@ -149,7 +149,7 @@ Idee, requisiti, modello dati e wireframe: insieme. La divisione iniziale era pe
 | 2 | Repository, Docker Compose, CI, seed | 11/12 |
 | 3–4 | Backend e frontend dei 16 requisiti | 11/12 – 15/12 |
 | 5 | Test E2E, correzioni, pagine come in Figma | 14/12 – 15/12 |
-| 6.1 | Demo online e deploy automatico | 15/12 |
+| 6.1 | Demo online e script di deploy | 15/12 |
 | 6.2 | Documentazione | 16/12 – 18/12 |
 | 6.3 | Consegna | 18/12 |
 
