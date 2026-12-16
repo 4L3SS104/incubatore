@@ -132,7 +132,7 @@ Abbiamo usato l'IA generativa in modo esteso, in tutte le fasi del progetto. Lo 
 | CI, Docker e deploy | configurazione, script e guide | scelta di dove e come pubblicare |
 | Documentazione | stesura di README, ADR, file dei requisiti e documento di progetto | decisioni riportate nei documenti |
 
-- _Altri strumenti usati (es. Copilot, generatori di immagini): **[DA COMPLETARE, oppure scrivere "nessuno"]**_
+- Altri strumenti di IA usati (es. Copilot, generatori di immagini): nessuno.
 
 **Come si riconosce.** I commit fatti con l'IA hanno la riga `Co-Authored-By: Claude`: al 16/12/2026 sono tutti, esclusi i merge. Anche le descrizioni delle pull request dichiarano l'uso dell'IA.
 
