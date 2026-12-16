@@ -283,7 +283,7 @@ async function reactivate(u: AdminUser) {
       </Column>
       <Column :header="t('admin.users.columns.role')" :pt="{ bodyCell: { 'data-label': t('admin.users.columns.role') } }">
         <template #body="{ data: u }">
-          <Tag :value="t(`admin.users.roles.${u.role}`)" :severity="u.role === 'ADMIN' ? 'contrast' : u.role === 'DOCENTE' ? 'info' : 'secondary'" />
+          <Tag :value="t(`admin.users.roles.${u.role}`)" severity="secondary" :class="`role-tag role-${u.role.toLowerCase()}`" />
         </template>
       </Column>
       <Column :header="t('admin.users.columns.status')" :pt="{ bodyCell: { 'data-label': t('admin.users.columns.status') } }">
@@ -390,8 +390,6 @@ async function reactivate(u: AdminUser) {
 
 <style scoped>
 .users {
-  padding: 1.5rem 1rem;
-  max-width: 72rem;
   display: flex;
   flex-direction: column;
   gap: 1rem;
@@ -505,5 +503,14 @@ label {
   overflow: hidden;
   clip: rect(0 0 0 0);
   white-space: nowrap;
+}
+/* Ruoli con i colori del design: Docente viola (come il tag Docente), Admin corallo, Studente neutro. */
+.role-tag.role-docente {
+  background: var(--nido-violet-soft);
+  color: var(--nido-violet-text);
+}
+.role-tag.role-admin {
+  background: var(--nido-accent-soft);
+  color: var(--nido-accent-text);
 }
 </style>

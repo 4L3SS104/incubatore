@@ -227,8 +227,6 @@ const selectedCount = computed(() => selected.value.length);
 
 <style scoped>
 .approvals {
-  padding: 1.5rem 1rem;
-  max-width: 72rem;
   display: flex;
   flex-direction: column;
   gap: 1rem;
