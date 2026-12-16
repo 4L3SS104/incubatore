@@ -12,7 +12,12 @@
 - Modifica ed eliminazione dei propri messaggi ("Messaggio eliminato"); segnalazione dei messaggi altrui (RF-16). Persona sospesa → banner "Non puoi più scrivere a questa persona".
 - Ultimi 30 messaggi, i precedenti con lo scroll in alto (cursore). `aria-live="polite"` sui nuovi.
 
+## Versione base (16/12)
+Fatta solo la parte di testo: `POST /api/conversations` (apre la chat, una per coppia), `GET /api/conversations` (lista con non letti), `GET/POST /api/conversations/:id/messages` (ultimi 30 con cursore, invio 1–2000 caratteri), `POST /api/conversations/:id/read`, `GET /api/conversations/unread-count`. Pagine U10–U11 in `ChatPage.vue`, bottone «Messaggio» sul profilo, Chat nella barra in basso al posto di Casella (che si apre dalla campanella). Persona sospesa: banner e 409 `CHAT_USER_NOT_ACTIVE`.
+
+Non fatti: allegati, modifica ed eliminazione, segnalazione dalla chat, silenzia/archivia, scheda «Riguardo a», bottone «Scrivi» su candidature e progetti.
+
 ## Fatto quando
-- [ ] Messaggi in tempo reale tra due browser
+- [x] Messaggi in tempo reale tra due browser
 - [ ] Limiti di tipo e peso controllati dal backend (`src/storage/file-type.ts`)
 - [ ] Un terzo utente non può scaricare gli allegati

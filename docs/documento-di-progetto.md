@@ -62,7 +62,7 @@ I requisiti RF-01…RF-16 sono tutti realizzati. Ogni file in [`docs/rf/`](rf/RE
 | [15](rf/RF-15-notifiche.md) | Notifiche | campanella con contatore e Casella | #12 |
 | [16](rf/RF-16-segnalazioni-e-moderazione.md) | Segnalazioni e moderazione | coda per l'admin, contenuti nascosti e ripristinati | #21, #26 |
 
-**Extra non completati.** La [chat diretta](rf/EXTRA-chat-diretta.md) e il Reel non fanno parte dei 16 requisiti. Della chat esistono le tabelle, la connessione WebSocket e la moderazione dei messaggi lato API; mancano le API dei messaggi e le pagine. Abbiamo scelto di chiudere bene i requisiti obbligatori.
+**Extra.** La [chat diretta](rf/EXTRA-chat-diretta.md) e il Reel non fanno parte dei 16 requisiti. Chiusi i requisiti, il 16/12 abbiamo fatto la **chat in versione base**: messaggi di testo tra due persone, in tempo reale con il WebSocket, aperta dal bottone «Messaggio» sul profilo, con il contatore delle chat non lette nella barra. Restano fuori allegati, modifica ed eliminazione dei messaggi, silenzia/archivia e la scheda «Riguardo a». Il Reel non è stato fatto.
 
 ## 4. Architettura
 
@@ -121,7 +121,7 @@ Le regole che valgono ovunque:
 
 | Livello | Strumento | Situazione al 16/12/2026 |
 |---|---|---|
-| Unità e rotte | Vitest | 674 test: 505 backend, 169 frontend, tutti superati |
+| Unità e rotte | Vitest | 717 test: 529 backend, 188 frontend, tutti superati |
 | End-to-end | Playwright | percorso principale completo, su desktop e mobile |
 | Analisi del codice | ESLint, TypeScript | nessun avviso ammesso |
 
@@ -168,8 +168,8 @@ Un ramo per requisito, pull request verso `develop`, `main` solo per le versioni
 
 | Rischio | Come lo abbiamo gestito | Esito |
 |---|---|---|
-| Poco tempo, 3–4 giorni effettivi | prima i 16 requisiti, extra solo dopo | requisiti chiusi il 15/12, chat e Reel rimandati |
-| Chat più lunga del previsto | tenuta fuori dai requisiti obbligatori | non completata, nessun requisito bloccato |
+| Poco tempo, 3–4 giorni effettivi | prima i 16 requisiti, extra solo dopo | requisiti chiusi il 15/12, chat base il 16/12, Reel rimandato |
+| Chat più lunga del previsto | tenuta fuori dai requisiti obbligatori, poi ridotta al solo testo | chat base fatta, nessun requisito bloccato |
 | Frontend e backend che non combaciano | funzione intera in una sola PR, contratto OpenAPI | coperto anche dall'E2E |
 | Documentazione all'ultimo | un file per requisito e un ADR per scelta, aggiornati durante il lavoro | a fine progetto restava da scrivere questo documento |
 | Assenza di uno dei due | codice su GitHub, requisiti scritti | i requisiti sono passati da una persona all'altra senza blocchi |
@@ -177,11 +177,11 @@ Un ramo per requisito, pull request verso `develop`, `main` solo per le versioni
 
 ## 11. Limiti e prossimi passi
 
-- **Chat diretta**: da completare con API dei messaggi, allegati e pagine.
+- **Chat diretta**: c'è la versione base, solo testo. Mancano allegati, modifica ed eliminazione dei messaggi, segnalazione di un messaggio dalla chat, silenzia e archivia.
 - **Notifiche**: si aggiornano ogni 45 secondi, non in tempo reale.
-- **Accessibilità e mobile**: provati sulle singole funzioni durante lo sviluppo, non con una verifica completa di tutte le pagine.
+- **Accessibilità e mobile**: prova da tastiera e su mobile di 13 pagine il 16/12; non è stata fatta una verifica con un lettore di schermo vero.
 - **Disponibilità della demo**: un solo mini PC a casa; senza corrente o Wi-Fi il sito non è raggiungibile.
-- **Scelte minori da confermare con la scuola**: cosa può modificare l'admin nel proprio profilo, e se chi diventa admin resta nei team di cui faceva parte.
+- **Scelte minori da confermare con la scuola**: cosa può modificare l'admin nel proprio profilo.
 
 ## 12. Uso dell'intelligenza artificiale
 

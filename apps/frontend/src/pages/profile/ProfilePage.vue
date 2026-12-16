@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // U6/U7 · Profilo (RF-06, RF-07): intestazione con avatar, disponibilità per esteso, contatori e 3 schede.
 // /profilo = il mio, /utenti/:id = di un'altra persona. "Invita nel progetto" (RF-11) solo a chi ha progetti con ruoli aperti.
-// Segnala (RF-16) per gli altri, Nascondi / Ripristina per l'admin. Messaggio arriva con la chat.
+// Segnala (RF-16) per gli altri, Nascondi / Ripristina per l'admin. Messaggio apre la chat con la persona.
 import Accordion from 'primevue/accordion';
 import AccordionContent from 'primevue/accordioncontent';
 import AccordionHeader from 'primevue/accordionheader';
@@ -23,6 +23,7 @@ import { ApiError } from '@/api/client';
 import { getProfile, getUserProjects, getUserProposals, type Profile, profileErrorKey, type ProfileProject, type ProfileSkill } from '@/api/profile';
 import { getInvitableProjects, type InvitableProject } from '@/api/requests';
 import AvailabilityDot from '@/components/AvailabilityDot.vue';
+import MessageButton from '@/components/chat/MessageButton.vue';
 import InviteDialog from '@/components/requests/InviteDialog.vue';
 import ModerateButton from '@/components/ModerateButton.vue';
 import ReportButton from '@/components/ReportButton.vue';
@@ -50,6 +51,8 @@ const canInvite = computed(
 
 const userId = computed(() => (route.name === 'my-profile' ? auth.user?.id : (route.params.id as string | undefined)));
 const isAdmin = computed(() => auth.user?.role === 'ADMIN');
+/** Chat: con un'altra persona (non admin), se non sono admin; non a un profilo nascosto dalla moderazione. */
+const canMessage = computed(() => !!profile.value && !profile.value.isMe && !isAdmin.value && profile.value.role !== 'ADMIN' && !reduced.value);
 /** Profilo nascosto dalla moderazione, visto da un'altra persona: solo il nome. */
 /** RF-16: segnalare profilo e prove di un altro (non l'admin, non un profilo admin, non un profilo già nascosto). */
 const canReport = computed(
@@ -143,6 +146,7 @@ watch(userId, load, { immediate: true });
           </RouterLink>
           <Button v-if="profile.isMe && !isAdmin" :label="t('requests.mine.title')" severity="secondary" outlined @click="openMyRequests" />
           <Button v-if="canInvite && !reduced" :label="t('requests.invite.button')" @click="inviteOpen = true" />
+          <MessageButton v-if="canMessage" :user-id="profile.id" />
           <ReportButton v-if="canReport" target-type="PROFILO" :target-id="profile.id" />
           <ModerateButton
             v-if="canModerate"

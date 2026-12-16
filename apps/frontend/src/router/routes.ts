@@ -38,7 +38,7 @@ export const routes: RouteRecordRaw[] = [
   { path: '/utenti/:id', name: 'user-profile', component: () => import('@/pages/profile/ProfilePage.vue'), meta: { auth: true } },
   { path: '/casella', name: 'inbox', component: () => import('@/pages/inbox/InboxPage.vue'), meta: { auth: true } },
   { path: '/chat', name: 'chat', component: () => import('@/pages/chat/ChatPage.vue'), meta: { auth: true, roles: USERS } },
-  { path: '/chat/:id', name: 'chat-thread', component: () => import('@/pages/chat/ChatPage.vue'), meta: { auth: true, roles: USERS } },
+  { path: '/chat/:id', name: 'chat-thread', component: () => import('@/pages/chat/ChatPage.vue'), meta: { auth: true, roles: USERS, hideBottomNav: true } },
 
   // Admin
   {

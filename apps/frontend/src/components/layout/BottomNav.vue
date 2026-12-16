@@ -1,17 +1,18 @@
 <script setup lang="ts">
 /**
  * Barra in basso su mobile (componente Figma "Barra in basso (mobile) · Nido"), come Instagram.
- * Utente: Home · Esplora · Nuovo · Casella · Profilo. Admin: Home · Esplora · Admin · Casella.
- * Nel design la quarta voce è Chat: la chat è un extra non ancora fatto, quindi per ora c'è la Casella.
+ * Utente: Home · Esplora · Nuovo · Chat · Profilo (la Casella si apre dalla campanella in alto). Admin: Home · Esplora · Admin · Casella.
  */
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRoute } from 'vue-router';
 import bellIcon from '@/assets/icons/bell.svg';
+import chatIcon from '@/assets/icons/chat.svg';
 import eggNew from '@/assets/icons/egg-new.svg';
 import homeIcon from '@/assets/icons/home.svg';
 import searchIcon from '@/assets/icons/search.svg';
 import { useAuthStore } from '@/stores/auth';
+import { useChatStore } from '@/stores/chat';
 import { useNotificationsStore } from '@/stores/notifications';
 import MaskIcon from './MaskIcon.vue';
 
@@ -19,6 +20,7 @@ const { t } = useI18n();
 const auth = useAuthStore();
 const route = useRoute();
 const notifications = useNotificationsStore();
+const chat = useChatStore();
 const isAdmin = computed(() => auth.user?.role === 'ADMIN');
 const initials = computed(() => `${auth.user?.firstName[0] ?? ''}${auth.user?.lastName[0] ?? ''}`.toUpperCase());
 </script>
@@ -41,7 +43,16 @@ const initials = computed(() => `${auth.user?.firstName[0] ?? ''}${auth.user?.la
       <img :src="eggNew" alt="" width="26" height="30">
       <span>{{ t('nav.new') }}</span>
     </RouterLink>
-    <RouterLink :to="{ name: 'inbox' }" class="item" active-class="active">
+    <RouterLink v-if="!isAdmin" :to="{ name: 'chat' }" class="item" active-class="active">
+      <span class="with-count">
+        <MaskIcon :src="chatIcon" :size="24" />
+        <span v-if="chat.unreadCount" class="count">{{ chat.unreadCount }}</span>
+      </span>
+      <span>
+        {{ t('nav.chat') }}<span v-if="chat.unreadCount" class="sr-only">, {{ t('nav.unreadChats', { count: chat.unreadCount }) }}</span>
+      </span>
+    </RouterLink>
+    <RouterLink v-else :to="{ name: 'inbox' }" class="item" active-class="active">
       <span class="with-count">
         <MaskIcon :src="bellIcon" :size="24" />
         <span v-if="notifications.unreadCount" class="count">{{ notifications.unreadCount }}</span>
