@@ -238,7 +238,7 @@ async function finish() {
   gap: 0.75rem;
 }
 .question {
-  font-size: 1.2rem;
+  font-size: var(--nido-fs-lg);
   font-weight: 700;
   margin: 0 0 0.5rem;
   padding: 0;
@@ -256,7 +256,7 @@ async function finish() {
   cursor: pointer;
 }
 .group h3 {
-  font-size: 1rem;
+  font-size: var(--nido-fs-md);
   margin: 1rem 0 0.5rem;
 }
 .skill-row {

@@ -185,7 +185,7 @@ function onPage(event: DataTablePageEvent) {
 }
 h1 {
   margin: 0;
-  font-size: 1.5rem;
+  font-size: var(--nido-fs-xl);
 }
 .filters {
   display: flex;
@@ -200,7 +200,7 @@ h1 {
 }
 label {
   font-weight: 600;
-  font-size: 0.9rem;
+  font-size: var(--nido-fs-sm);
 }
 .action {
   display: block;

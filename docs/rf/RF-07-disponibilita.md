@@ -29,7 +29,7 @@ Ogni utente dichiara quanto è disponibile, e gli altri lo vedono (anche nella r
 - Unitario: data scaduta → `DA_AGGIORNARE`; data nel passato rifiutata.
 
 ## Fatto quando
-- [ ] Il pallino è uguale ovunque (profilo, card, ricerca, chat) — `AvailabilityDot` è usato in profilo, card, dettaglio progetto, Home e form; ricerca (RF-13) e chat lo useranno quando ci sono
+- [x] Il pallino è uguale ovunque (profilo, card, ricerca, chat) — `AvailabilityDot` è usato in profilo, card, dettaglio progetto, Home, form e ricerca; la chat è un extra non ancora fatto e userà lo stesso componente
 - [x] Alla scadenza lo stato torna "da aggiornare" senza intervento
 - [x] Il colore non è l'unica informazione (testo accessibile)
 

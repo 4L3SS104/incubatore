@@ -157,7 +157,7 @@ async function toggle(domain: EmailDomain, active: boolean) {
 }
 h1 {
   margin: 0;
-  font-size: 1.5rem;
+  font-size: var(--nido-fs-xl);
 }
 .intro {
   margin: 0;
@@ -180,13 +180,13 @@ h1 {
 }
 label {
   font-weight: 600;
-  font-size: 0.9rem;
+  font-size: var(--nido-fs-sm);
 }
 .hint {
   color: var(--p-text-muted-color);
 }
 .error {
-  color: var(--p-red-600);
+  color: var(--nido-danger-text);
 }
 .domain {
   font-weight: 600;

@@ -2,6 +2,7 @@ import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { ReportStatus, ReportTarget } from '@prisma/client';
 import { Transform } from 'class-transformer';
 import { IsEnum, IsIn, IsOptional, IsString, IsUUID, MaxLength } from 'class-validator';
+import { RequiredReasonDto } from '../../common/reason.dto.js';
 
 /** Motivi della lista nella finestra "Segnala" (i testi sono in `it.json`). */
 export const REPORT_REASONS = ['SPAM', 'LINGUAGGIO_OFFENSIVO', 'CONTENUTO_INAPPROPRIATO', 'FALSO_O_INGANNEVOLE', 'ALTRO'] as const;
@@ -57,6 +58,21 @@ export class OptionalReasonDto {
   @IsString()
   @MaxLength(500, { message: 'REASON_TOO_LONG' })
   reason?: string;
+}
+
+/** Contenuti che l'admin può nascondere anche senza segnalazione. I messaggi no: li vede solo se segnalati. */
+export const DIRECT_TARGETS = ['PROGETTO', 'PROFILO', 'PROVA'] as const;
+export type DirectTarget = (typeof DIRECT_TARGETS)[number];
+
+/** Nascondi o ripristina un contenuto senza passare da una segnalazione. */
+export class ModerateContentDto extends RequiredReasonDto {
+  @ApiProperty({ enum: DIRECT_TARGETS, description: 'I messaggi della chat si nascondono solo da una segnalazione' })
+  @IsIn(DIRECT_TARGETS, { message: 'TARGET_INVALID' })
+  targetType: DirectTarget;
+
+  @ApiProperty({ format: 'uuid', description: 'Id del progetto, della persona o della prova' })
+  @IsUUID('4', { message: 'TARGET_INVALID' })
+  targetId: string;
 }
 
 // ─── Coda e dettaglio (AD6) ───

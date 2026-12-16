@@ -70,12 +70,12 @@ const initials = computed(() => `${props.user.firstName[0] ?? ''}${props.user.la
   padding: 1px 6px;
   border-radius: var(--nido-radius-pill);
   background: var(--nido-violet-soft);
-  color: var(--nido-violet);
-  font-size: 10px;
+  color: var(--nido-violet-text);
+  font-size: var(--nido-fs-2xs);
   font-weight: 600;
 }
 .subtitle {
-  font-size: 0.85rem;
+  font-size: var(--nido-fs-sm);
   color: var(--p-text-muted-color);
 }
 </style>

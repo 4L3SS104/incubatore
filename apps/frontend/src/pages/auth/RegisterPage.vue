@@ -238,7 +238,7 @@ function handleError(err: unknown) {
 }
 h1 {
   margin: 0;
-  font-size: 1.5rem;
+  font-size: var(--nido-fs-xl);
 }
 h1:focus {
   outline: none;
@@ -273,7 +273,7 @@ label {
   color: var(--p-text-muted-color);
 }
 .error {
-  color: var(--p-red-600);
+  color: var(--nido-danger-text);
 }
 .switch {
   margin: 0;

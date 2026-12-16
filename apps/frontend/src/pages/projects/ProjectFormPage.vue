@@ -436,7 +436,7 @@ function cancel() {
   padding: 1rem 1rem 6rem;
 }
 h1 {
-  font-size: 1.5rem;
+  font-size: var(--nido-fs-xl);
   margin: 0 0 1rem;
 }
 form {
@@ -462,7 +462,7 @@ label,
   color: var(--p-text-muted-color);
 }
 .error {
-  color: var(--p-red-600);
+  color: var(--nido-danger-text);
 }
 .row {
   display: flex;
@@ -502,7 +502,7 @@ label,
 }
 .roles-head h2 {
   margin: 0.5rem 0 0;
-  font-size: 1.2rem;
+  font-size: var(--nido-fs-lg);
 }
 .role :deep(.p-fieldset-content) {
   display: flex;
@@ -527,7 +527,7 @@ label,
   flex-wrap: wrap;
   padding: 0.35rem 0.6rem;
   border-radius: 0.6rem;
-  background: var(--p-surface-100);
+  background: var(--nido-surface-raised);
 }
 .skill-name {
   flex: 1;

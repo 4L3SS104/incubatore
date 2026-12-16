@@ -15,6 +15,7 @@ import Tabs from 'primevue/tabs';
 import { computed, nextTick, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRoute, useRouter } from 'vue-router';
+import MaskIcon from '@/components/layout/MaskIcon.vue';
 import arrowIcon from '@/assets/icons/arrow-right.svg';
 import clockIcon from '@/assets/icons/clock.svg';
 import editIcon from '@/assets/icons/edit.svg';
@@ -51,6 +52,7 @@ import RespondDialog from '@/components/requests/RespondDialog.vue';
 import { useRespond } from '@/components/requests/use-respond';
 import TeamPanel from '@/components/projects/TeamPanel.vue';
 import ReasonDialog from '@/components/ReasonDialog.vue';
+import ModerateButton from '@/components/ModerateButton.vue';
 import ReportButton from '@/components/ReportButton.vue';
 import StatusTag from '@/components/StatusTag.vue';
 import UserChip from '@/components/UserChip.vue';
@@ -170,6 +172,10 @@ async function confirmDelete(reason: string | undefined) {
 
 // ─── Team (RF-12) ───
 /** Dopo un'azione sul team: permessi, membri e storico cambiano. */
+async function reloadProject() {
+  project.value = await getProject(p.value.id);
+}
+
 async function refreshAfterTeamChange() {
   project.value = await getProject(p.value.id);
   log.value = null;
@@ -354,6 +360,15 @@ watch(() => String(route.params.id), load, { immediate: true });
               <div class="owner-row">
                 <UserChip :user="p.owner" :subtitle="t('projects.detail.owner')" class="owner" />
                 <ReportButton v-if="can?.canReport" target-type="PROGETTO" :target-id="p.id" size="small" />
+                <ModerateButton
+                  v-if="can?.canModerate"
+                  target-type="PROGETTO"
+                  :target-id="p.id"
+                  :hidden="p.hidden"
+                  :name="p.title"
+                  size="small"
+                  @done="reloadProject"
+                />
               </div>
             </div>
           </header>
@@ -416,7 +431,7 @@ watch(() => String(route.params.id), load, { immediate: true });
                     </ul>
                     <p v-else class="muted small">{{ t('projects.detail.noSkillsRequired') }}</p>
                     <div v-if="myApplication(role.id)" class="applied">
-                      <img :src="clockIcon" alt="" width="16" height="16">
+                      <MaskIcon :src="clockIcon" :size="16" />
                       <span>{{ t('projects.detail.applicationPending') }}</span>
                       <button
                         type="button"
@@ -472,7 +487,7 @@ watch(() => String(route.params.id), load, { immediate: true });
                   <p v-if="!requests.invitations.length" class="muted">{{ t('requests.received.noInvitations') }}</p>
                   <ul v-else class="request-list">
                     <li v-for="i in requests.invitations" :key="i.id" class="invitation">
-                      <img :src="arrowIcon" alt="" width="16" height="16">
+                      <MaskIcon :src="arrowIcon" :size="16" />
                       <span class="invitation-text">
                         {{ t('requests.received.invitationLine', { name: `${i.invitee.firstName} ${i.invitee.lastName}`, role: i.role.title, date: formatDate(i.expiresAt) }) }}
                         <small class="muted">· {{ relativeTime(i.createdAt) }}</small>
@@ -518,7 +533,7 @@ watch(() => String(route.params.id), load, { immediate: true });
               custom
             >
               <Button as="a" :href="href" :label="t('projects.detail.manage.edit')" severity="secondary" outlined class="side-btn" @click="navigate">
-                <template #icon><img :src="editIcon" alt="" width="16" height="16"></template>
+                <template #icon><MaskIcon :src="editIcon" :size="16" /></template>
               </Button>
             </RouterLink>
             <template v-if="can?.canChangeStatus">
@@ -532,7 +547,7 @@ watch(() => String(route.params.id), load, { immediate: true });
                 :loading="busy && !confirmConclude"
                 @click="(e) => statusMenu?.toggle(e)"
               >
-                <template #icon><img :src="swapIcon" alt="" width="16" height="16"></template>
+                <template #icon><MaskIcon :src="swapIcon" :size="16" /></template>
               </Button>
               <Menu id="status-menu" ref="statusMenu" :model="statusItems" popup />
             </template>
@@ -544,7 +559,7 @@ watch(() => String(route.params.id), load, { immediate: true });
               class="side-btn"
               @click="goToRoles"
             >
-              <template #icon><img :src="usersIcon" alt="" width="16" height="16"></template>
+              <template #icon><MaskIcon :src="usersIcon" :size="16" /></template>
             </Button>
             <Button
               v-if="candidates.length"
@@ -554,7 +569,7 @@ watch(() => String(route.params.id), load, { immediate: true });
               class="side-btn"
               @click="openTransfer"
             >
-              <template #icon><img :src="arrowIcon" alt="" width="16" height="16"></template>
+              <template #icon><MaskIcon :src="arrowIcon" :size="16" /></template>
             </Button>
             <Button
               v-if="can?.canDelete"
@@ -564,7 +579,7 @@ watch(() => String(route.params.id), load, { immediate: true });
               class="side-btn danger"
               @click="deleting = true"
             >
-              <template #icon><img :src="trashIcon" alt="" width="16" height="16"></template>
+              <template #icon><MaskIcon :src="trashIcon" :size="16" /></template>
             </Button>
           </section>
 
@@ -699,11 +714,11 @@ watch(() => String(route.params.id), load, { immediate: true });
   margin: 0;
 }
 .small {
-  font-size: 12px;
+  font-size: var(--nido-fs-xs);
 }
 h2 {
   margin: 0;
-  font-size: 16px;
+  font-size: var(--nido-fs-md);
   font-weight: 700;
 }
 h2:focus-visible {
@@ -739,19 +754,19 @@ h2:focus-visible {
   align-items: center;
   gap: 8px;
   color: var(--nido-text-muted);
-  font-size: 12px;
+  font-size: var(--nido-fs-xs);
 }
 h1 {
   margin: 0;
   color: var(--nido-text);
-  font-size: 22px;
+  font-size: var(--nido-fs-xl);
   line-height: 28px;
   font-weight: 700;
 }
 .description {
   margin: 0;
   color: var(--nido-text-muted);
-  font-size: 14px;
+  font-size: var(--nido-fs-sm);
   line-height: 20px;
   white-space: pre-line;
 }
@@ -763,16 +778,16 @@ h1 {
 }
 .owner :deep(.name),
 .member :deep(.name) {
-  font-size: 13px;
+  font-size: var(--nido-fs-sm);
 }
 .owner :deep(.subtitle),
 .member :deep(.subtitle) {
-  font-size: 12px;
+  font-size: var(--nido-fs-xs);
 }
 .owner :deep(.p-avatar) {
-  width: 28px;
-  height: 28px;
-  font-size: 10px;
+  width: 32px;
+  height: 32px;
+  font-size: var(--nido-fs-xs);
 }
 
 /* ─── Panoramica: card dei ruoli ─── */
@@ -830,14 +845,14 @@ h1 {
 .role-text h3 {
   margin: 0;
   color: var(--nido-text);
-  font-size: 15px;
+  font-size: var(--nido-fs-md);
   font-weight: 700;
 }
 .occupied,
 .seat-count {
   flex: none;
-  color: var(--nido-violet);
-  font-size: 12px;
+  color: var(--nido-violet-text);
+  font-size: var(--nido-fs-xs);
   font-weight: 600;
 }
 .bar {
@@ -845,7 +860,7 @@ h1 {
   position: relative;
   height: 6px;
   border-radius: 3px;
-  background: #eceaf5;
+  background: var(--nido-violet-track);
   overflow: hidden;
 }
 .bar > span {
@@ -867,8 +882,8 @@ h1 {
   padding: 4px 10px;
   border-radius: var(--nido-radius-pill);
   background: var(--nido-violet);
-  color: #fff;
-  font-size: 11px;
+  color: var(--nido-on-accent);
+  font-size: var(--nido-fs-2xs);
   font-weight: 600;
 }
 .skills {
@@ -881,7 +896,7 @@ h1 {
   border-radius: var(--nido-radius-pill);
   background: var(--nido-chip-bg);
   color: var(--nido-text);
-  font-size: 12px;
+  font-size: var(--nido-fs-xs);
   font-weight: 500;
 }
 .apply {
@@ -897,8 +912,8 @@ h1 {
   padding: 8px 8px 8px 12px;
   border-radius: 12px;
   background: var(--nido-warn-soft);
-  color: var(--nido-warn);
-  font-size: 13px;
+  color: var(--nido-warn-text);
+  font-size: var(--nido-fs-sm);
   font-weight: 600;
 }
 .applied span {
@@ -911,12 +926,12 @@ h1 {
   background: transparent;
   color: var(--nido-text);
   font: inherit;
-  font-size: 13px;
+  font-size: var(--nido-fs-sm);
   font-weight: 600;
   cursor: pointer;
 }
 .withdraw:hover {
-  background: rgb(0 0 0 / 0.05);
+  background: var(--nido-surface-hover);
 }
 .withdraw:focus-visible,
 .more:focus-visible {
@@ -940,7 +955,7 @@ h1 {
   border: 1px solid var(--nido-border);
   border-radius: var(--nido-radius-card);
   background: var(--nido-surface);
-  font-size: 13px;
+  font-size: var(--nido-fs-sm);
 }
 .invitation-text {
   flex: 1;
@@ -960,7 +975,7 @@ h1 {
   gap: 0.15rem;
 }
 .log time {
-  font-size: 0.8rem;
+  font-size: var(--nido-fs-xs);
   color: var(--nido-text-muted);
 }
 
@@ -975,7 +990,7 @@ h1 {
   background: var(--nido-surface);
 }
 .box h2 {
-  font-size: 14px;
+  font-size: var(--nido-fs-sm);
 }
 .manage {
   gap: 8px;
@@ -988,8 +1003,8 @@ h1 {
   font-weight: 600;
 }
 .side-btn.danger {
-  border-color: #f5c2c3;
-  color: #e5484d;
+  border-color: var(--nido-danger-border);
+  color: var(--nido-danger-text);
 }
 .seat-list {
   display: flex;
@@ -1005,7 +1020,7 @@ h1 {
   display: flex;
   gap: 8px;
   color: var(--nido-text);
-  font-size: 13px;
+  font-size: var(--nido-fs-sm);
   font-weight: 600;
 }
 .seat-row > span:first-child {
@@ -1019,7 +1034,7 @@ h1 {
 .member :deep(.p-avatar) {
   width: 32px;
   height: 32px;
-  font-size: 12px;
+  font-size: var(--nido-fs-xs);
 }
 .more {
   align-self: flex-start;
@@ -1028,7 +1043,7 @@ h1 {
   background: transparent;
   color: var(--nido-accent);
   font: inherit;
-  font-size: 13px;
+  font-size: var(--nido-fs-sm);
   font-weight: 600;
   cursor: pointer;
 }
@@ -1043,7 +1058,7 @@ h1 {
   font-weight: 600;
 }
 .transfer-error {
-  color: var(--p-red-600);
+  color: var(--nido-danger-text);
 }
 .dialog-actions {
   display: flex;
@@ -1081,7 +1096,7 @@ h1 {
     border-radius: 16px;
   }
   h1 {
-    font-size: 28px;
+    font-size: var(--nido-fs-2xl);
     line-height: 34px;
   }
   .desktop-only {

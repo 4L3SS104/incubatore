@@ -231,13 +231,13 @@ onBeforeUnmount(() => observer?.disconnect());
 }
 .box h2 {
   margin: 0;
-  font-size: 14px;
+  font-size: var(--nido-fs-sm);
   font-weight: 700;
 }
 .hint {
   margin: 0;
   color: var(--nido-text-muted);
-  font-size: 12px;
+  font-size: var(--nido-fs-xs);
 }
 .me {
   display: flex;
@@ -253,14 +253,14 @@ onBeforeUnmount(() => observer?.disconnect());
 }
 .label {
   color: var(--nido-text-muted);
-  font-size: 12px;
+  font-size: var(--nido-fs-xs);
 }
 .availability {
-  font-size: 12px;
+  font-size: var(--nido-fs-xs);
   color: var(--nido-text-muted);
 }
 .availability.DISPONIBILE {
-  color: var(--nido-success);
+  color: var(--nido-success-text);
 }
 .avatar {
   position: relative;
@@ -272,14 +272,14 @@ onBeforeUnmount(() => observer?.disconnect());
   border-radius: 50%;
   background: var(--nido-violet-soft);
   color: var(--nido-text);
-  font-size: 13px;
+  font-size: var(--nido-fs-sm);
   font-weight: 600;
 }
 .avatar.big {
   width: 48px;
   height: 48px;
   background: var(--nido-accent-soft);
-  font-size: 17px;
+  font-size: var(--nido-fs-lg);
 }
 .avatar .dot {
   position: absolute;
@@ -291,7 +291,7 @@ onBeforeUnmount(() => observer?.disconnect());
   border-radius: 12px;
   background: var(--nido-accent-soft);
   color: var(--nido-accent);
-  font-size: 13px;
+  font-size: var(--nido-fs-sm);
   font-weight: 600;
   text-align: center;
   text-decoration: none;
@@ -330,11 +330,11 @@ onBeforeUnmount(() => observer?.disconnect());
   display: flex;
   flex-direction: column;
   min-width: 0;
-  font-size: 13px;
+  font-size: var(--nido-fs-sm);
 }
 .people a {
   color: var(--nido-accent);
-  font-size: 13px;
+  font-size: var(--nido-fs-sm);
   font-weight: 600;
   text-decoration: none;
 }
@@ -349,7 +349,7 @@ onBeforeUnmount(() => observer?.disconnect());
   border-radius: var(--nido-radius-pill);
   background: var(--nido-chip-bg);
   color: var(--nido-text);
-  font-size: 12px;
+  font-size: var(--nido-fs-xs);
   font-weight: 500;
   text-decoration: none;
 }
@@ -380,7 +380,7 @@ onBeforeUnmount(() => observer?.disconnect());
   .avatar.big {
     width: 40px;
     height: 40px;
-    font-size: 14px;
+    font-size: var(--nido-fs-sm);
   }
 }
 .list {

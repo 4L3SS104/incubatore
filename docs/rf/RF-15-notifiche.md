@@ -34,7 +34,7 @@ I tipi `CANDIDATURA_SCADUTA`, `CANDIDATURA_ANNULLATA`, `INVITO_SCADUTO`, `INVITO
 - Unitario frontend: ogni `type` ha un testo in `it.json`.
 
 ## Fatto quando
-- [ ] Tutti gli eventi della tabella §6 generano la notifica giusta: fatto per candidature, inviti, scadenze e annullamenti, stato ed eliminazione del progetto, account e competenze; mancano `MEMBRO_RIMOSSO`, `MEMBRO_USCITO` e `PROPRIETA_PASSATA`, che arrivano con RF-12 (i testi sono già pronti)
+- [x] Tutti gli eventi della tabella §6 generano la notifica giusta: candidature, inviti, scadenze e annullamenti, stato ed eliminazione del progetto, team (`MEMBRO_RIMOSSO`, `MEMBRO_USCITO`, `PROPRIETA_PASSATA`), account e competenze
 - [x] Contatore corretto e "Segna tutte come lette"
 - [x] Nessun testo di notifica salvato nel DB
 

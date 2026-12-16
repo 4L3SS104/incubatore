@@ -5,9 +5,11 @@ import {
   archiveReport,
   createReport,
   getReport,
+  hideContent,
   hideReported,
   listReports,
   reportErrorKey,
+  restoreContent,
   restoreReported,
   suspendReportedAuthor,
 } from './reports';
@@ -41,6 +43,15 @@ describe('segnalazioni, client API (RF-16)', () => {
       ['/admin/reports', 'GET', null],
       ['/admin/reports?status=ARCHIVIATA&targetType=PROFILO', 'GET', null],
       [`/admin/reports/${ID}`, 'GET', null],
+    ]);
+  });
+
+  it('moderazione diretta: tipo, contenuto e motivo nel corpo', async () => {
+    await hideContent('PROGETTO', ID, 'Offensivo');
+    await restoreContent('PROVA', ID, 'Errore');
+    expect(calls()).toEqual([
+      ['/admin/moderation/hide', 'POST', JSON.stringify({ targetType: 'PROGETTO', targetId: ID, reason: 'Offensivo' })],
+      ['/admin/moderation/restore', 'POST', JSON.stringify({ targetType: 'PROVA', targetId: ID, reason: 'Errore' })],
     ]);
   });
 

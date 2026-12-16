@@ -90,11 +90,11 @@ const name = computed(() => `${props.application.applicant.firstName} ${props.ap
   display: flex;
   flex-wrap: wrap;
   gap: 0.25rem 0.9rem;
-  font-size: 0.9rem;
+  font-size: var(--nido-fs-sm);
   color: var(--p-text-muted-color);
 }
 .skills .ok {
-  color: var(--p-green-700);
+  color: var(--nido-success-text);
 }
 .message {
   margin: 0;

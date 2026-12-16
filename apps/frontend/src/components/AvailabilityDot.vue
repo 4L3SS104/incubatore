@@ -33,26 +33,26 @@ const label = computed(() => t(`availability.${props.value}`));
   width: 0.95rem;
   height: 0.95rem;
   border-radius: 50%;
-  font-size: 0.6rem;
+  font-size: var(--nido-fs-2xs);
   font-weight: 700;
   line-height: 1;
-  color: #fff;
+  color: var(--nido-on-accent);
   border: 2px solid var(--p-content-background);
   flex: none;
 }
 .DISPONIBILE {
-  background: var(--p-green-600);
+  background: var(--nido-success);
 }
 .POCO_DISPONIBILE {
-  background: var(--p-amber-500);
-  color: #1f1f1f;
+  background: var(--nido-warn);
+  color: var(--nido-on-light);
 }
 .NON_DISPONIBILE {
-  background: var(--p-red-600);
+  background: var(--nido-danger);
 }
 .DA_AGGIORNARE {
-  background: var(--p-surface-400);
-  color: #1f1f1f;
+  background: var(--nido-text-subtle);
+  color: var(--nido-on-light);
 }
 .sr-only {
   position: absolute;

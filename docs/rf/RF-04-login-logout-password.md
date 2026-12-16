@@ -42,7 +42,7 @@ Accesso con email e password, uscita, recupero e cambio della password.
 - E2E: il login viene usato in tutti i passi del percorso principale.
 
 ## Fatto quando
-- [ ] Ricaricando la pagina si resta loggati (refresh dal cookie)
-- [ ] Logout cancella il cookie e revoca il token nel DB
-- [ ] Reset password via Mailpit funziona e chiude le altre sessioni
-- [ ] Ogni stato dell'account ha il suo messaggio al login
+- [x] Ricaricando la pagina si resta loggati (refresh dal cookie)
+- [x] Logout cancella il cookie e revoca il token nel DB
+- [x] Reset password via Mailpit funziona e chiude le altre sessioni
+- [x] Ogni stato dell'account ha il suo messaggio al login

@@ -81,12 +81,20 @@ export const suspendReportedAuthor = (id: string, reason: string) =>
   api<void>(`/admin/reports/${id}/suspend-author`, post({ reason }));
 export const restoreReported = (id: string, reason: string) => api<void>(`/admin/reports/${id}/restore`, post({ reason }));
 
+/** Contenuti che l'admin nasconde anche senza segnalazione (i messaggi solo da una segnalazione). */
+export type DirectTarget = Exclude<ReportTarget, 'MESSAGGIO'>;
+export const hideContent = (targetType: DirectTarget, targetId: string, reason: string) =>
+  api<void>('/admin/moderation/hide', post({ targetType, targetId, reason }));
+export const restoreContent = (targetType: DirectTarget, targetId: string, reason: string) =>
+  api<void>('/admin/moderation/restore', post({ targetType, targetId, reason }));
+
 const KNOWN_ERRORS = new Set([
   'CANNOT_REPORT_OWN',
   'ALREADY_REPORTED',
   'TARGET_NOT_FOUND',
   'REPORT_NOT_FOUND',
   'REPORT_ALREADY_HANDLED',
+  'ALREADY_HIDDEN',
   'NOT_HIDDEN',
   'LAST_ADMIN',
   'USER_NOT_ACTIVE',
