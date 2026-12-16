@@ -110,7 +110,7 @@ Ogni scelta è motivata in un ADR in [`docs/adr`](docs/adr):
 |---|---|
 | Repository | monorepo pnpm (frontend + backend + e2e) |
 | Frontend | Vue 3, Vite, TypeScript, PrimeVue, vue-i18n (testi in italiano separati dal codice) |
-| Backend | NestJS, OpenAPI con `@nestjs/swagger`; WebSocket (Socket.IO) predisposto per la chat, un extra non completato |
+| Backend | NestJS, OpenAPI con `@nestjs/swagger`; WebSocket (Socket.IO) per la chat (extra, versione base: solo testo) |
 | Database | PostgreSQL 16 con Prisma; ID UUID, date `timestamptz` esposte in UTC ISO 8601 |
 | Autenticazione | JWT: access token 15 min in memoria, refresh token 7 giorni in cookie httpOnly, ruotato e salvato come hash; password con argon2 |
 | File e immagini | volume Docker `uploads`; nel DB solo il percorso relativo |
