@@ -1,4 +1,5 @@
 import { type APIRequestContext, expect, test } from '@playwright/test';
+import { login } from './support/login';
 
 /**
  * Percorso E2E obbligatorio:
@@ -92,14 +93,6 @@ test('5. il proprietario accetta e lo studente entra nel team', async ({ page })
   await page.getByRole('tab', { name: 'Team' }).click();
   await expect(page.getByRole('tabpanel').getByText(`${NEW_USER.firstName} ${NEW_USER.lastName}`)).toBeVisible();
 });
-
-async function login(page: import('@playwright/test').Page, user: { email: string; password: string }) {
-  await page.goto('/accedi');
-  await page.getByLabel('Email').fill(user.email);
-  await page.getByLabel('Password').fill(user.password);
-  await page.getByRole('button', { name: 'Accedi' }).click();
-  await expect(page).not.toHaveURL(/\/accedi/);
-}
 
 const MAILPIT_URL = process.env.MAILPIT_URL ?? 'http://localhost:8025';
 
