@@ -880,6 +880,23 @@ Branch `feat/design-dettaglio`. Frame 05 (mobile, vista di chi si candida) e D2 
 - Non fatto: la tabella delle candidature di D2 (resta la card `ApplicationCard` di Russo, con le stesse azioni) e i bottoni "indietro" e "⋯" sopra la copertina del frame 05 (il "Segnala" è accanto al proprietario).
 - Imprevisto: in PrimeVue 5 l'elemento con `role="tablist"` è `.p-tablist-content`, che ha `flex: 1 1 auto`: per avere le schede larghe quanto il testo serve `flex: 0 1 auto`.
 
+## E2E della chat base · 17/12
+
+Branch `test/e2e-chat`. La chat è un extra (`docs/rf/EXTRA-chat-diretta.md`, versione base del 16/12, PR #39); questo test prova il punto "messaggi in tempo reale tra due browser".
+
+- `a8886ce`: il `login` degli E2E spostato in `e2e/tests/support/login.ts`, così lo usano tutti e due i file. Playwright prende come test solo i `*.spec.ts`, quindi `support/` non viene eseguito.
+- `f09ff3a`: `e2e/tests/chat.spec.ts`, un solo test con **due browser** (il secondo è un `browser.newContext()` con lo stesso dispositivo del progetto, desktop o Pixel 7):
+  1. chi riceve apre Chat e resta lì;
+  2. chi scrive cerca la persona in Esplora › Persone, apre il profilo, «Messaggio» → `/chat/:id`, scrive e invia con **Invio**; il campo si svuota;
+  3. chi riceve, **senza ricaricare**, vede in lista la chat con il messaggio e "non letti", la apre e risponde con il bottone **Invia**;
+  4. chi ha scritto vede la risposta arrivare nella conversazione aperta; dopo il ricaricamento i due messaggi ci sono ancora, nell'ordine giusto.
+- **Perché due coppie**: desktop e mobile girano in parallelo. Con la stessa coppia scriverebbero nella stessa conversazione e l'anteprima in lista potrebbe essere il messaggio dell'altro progetto. Desktop: Giulia → Marco; mobile: Luca Verdi → Chiara Conti (dati demo, `SEED_DEMO=true` anche in CI). Ogni messaggio ha un numero unico (`Date.now()`).
+- **Limite dei login** (5 al minuto per IP + email): ogni account del test entra una volta sola, e non sono gli account del percorso principale.
+- **TDD su una funzione già fatta**: il test è passato al primo colpo. Per essere sicuri che controlli davvero il tempo reale, una copia temporanea con il WebSocket bloccato (`context.route('**/socket.io/**', abort)`) nel browser di chi riceve è **fallita** proprio al passo "non letti" (riga 54). Copia poi cancellata.
+- Imprevisto: i container locali erano di 42 ore prima, senza la chat (`/api/conversations` → 404): ricostruiti con `docker compose up --build`. Playwright 1.63 cerca Chromium 1255, sul PC c'è il 1243: si usa `PW_CHROMIUM_PATH`.
+- Suite completa in locale: 14 test verdi (12 del percorso principale + 2 della chat), `tsc` ed `eslint` puliti.
+- Nota: il test lascia nel DB locale le conversazioni Giulia–Marco e Luca–Chiara (in CI il DB è nuovo a ogni giro).
+
 ---
 
 ## Punti aperti
