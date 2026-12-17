@@ -119,10 +119,10 @@ Le regole che valgono ovunque:
 
 ## 8. Test e qualità
 
-| Livello | Strumento | Situazione al 16/12/2026 |
+| Livello | Strumento | Situazione al 17/12/2026 |
 |---|---|---|
 | Unità e rotte | Vitest | 717 test: 529 backend, 188 frontend, tutti superati |
-| End-to-end | Playwright | percorso principale completo, su desktop e mobile |
+| End-to-end | Playwright | percorso principale completo e chat base tra due browser in tempo reale, su desktop e mobile |
 | Analisi del codice | ESLint, TypeScript | nessun avviso ammesso |
 
 La CI su GitHub Actions esegue lint, build, test ed E2E su ogni pull request e su ogni push a `develop` e `main`. L'E2E gira sullo stack Docker completo.
