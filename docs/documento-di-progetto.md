@@ -7,9 +7,11 @@ Project Work di Laboratorio 5, ITS INCOM · Testi & Russo · consegna 18 dicembr
 | Demo online | https://ubox.tail300866.ts.net · può non essere sempre raggiungibile, vedi [§9](#9-messa-online) |
 | Credenziali per ruolo | un account per ruolo (Admin, Docente, Studente), **consegnate a parte** con la consegna: il repository è pubblico, quindi non sono scritte qui e non sono quelle demo del README |
 | Codice | https://github.com/4L3SS104/incubatore |
-| Documentazione API (OpenAPI) | `/api/docs` sull'indirizzo della demo |
+| Documentazione API (OpenAPI) | `/api/docs` sull'indirizzo della demo · copia in [`docs/api`](api/README.md) |
+| Sicurezza e prove di attacco | [`sicurezza.md`](sicurezza.md) |
+| File da consegnare | [`docs/consegna`](consegna): documento di progetto (DOCX), sicurezza (PDF), presentazione (PPTX) |
 | Wireframe | [Figma](https://www.figma.com/design/kXmNIVrtKRPbGkx1sh6vTu) · [`docs/wireframe/`](wireframe/README.md) |
-| WBS, Gantt, ruoli e rischi | [FigJam](https://www.figma.com/board/Q2HbHly9Gd28x8Wu4U1eWF) (piano) · [`wbs-gantt.xlsx`](wbs-gantt.xlsx) (WBS e Gantt con date previste e reali, ruoli, rischi con esito) |
+| WBS, Gantt, ruoli e rischi | [FigJam](https://www.figma.com/board/Q2HbHly9Gd28x8Wu4U1eWF) (piano) · [`wbs-gantt.xlsx`](wbs-gantt.xlsx) (WBS e Gantt con responsabile, dipendenze, priorità, date previste e reali, ruoli, rischi con esito) |
 
 ---
 
@@ -87,6 +89,7 @@ Ogni scelta importante ha un ADR con il contesto e le alternative scartate:
 | [004](adr/004-database-postgres-prisma.md) | PostgreSQL con Prisma | dati relazionali, migrazioni versionate, client tipizzato |
 | [005](adr/005-autenticazione-jwt.md) | JWT con refresh token ruotato | nessun token in `localStorage`, sospensione con effetto immediato |
 | [006](adr/006-file-volume-docker.md) | File su volume Docker | nessun servizio in più da gestire |
+| [007](adr/007-design-e-interfaccia.md) | Design: mobile prima, modalità notte | un solo posto per colori e testi, controllato da un test |
 
 Il backend ha un modulo per area (`auth`, `admin`, `catalog`, `profile`, `projects`, `requests`, `search`, `notifications`, `reports`…), con controller sottili e logica nei service. Il frontend separa pagine, componenti riusabili, chiamate API e stato (Pinia).
 
@@ -102,6 +105,8 @@ Le regole che valgono ovunque:
 - **I testi delle notifiche non stanno nel database**: si salvano tipo e dati, il testo lo compone il frontend.
 
 ## 6. Sicurezza e permessi
+
+Le misure complete, gli attacchi provati e i limiti sono in [`sicurezza.md`](sicurezza.md). In breve:
 
 - **Permessi controllati nel backend.** Tutte le rotte chiedono il login, salvo quelle aperte in modo esplicito. Le azioni sul progetto passano da una policy unica (`ProjectAccess`). Le protezioni nel frontend servono solo all'esperienza d'uso.
 - **Sessione.** Access token di 15 minuti, tenuto solo in memoria. Refresh token di 7 giorni in un cookie `httpOnly`, cambiato a ogni uso. Se qualcuno riusa un token vecchio, si chiudono tutte le sessioni dell'utente.
@@ -123,7 +128,7 @@ Le regole che valgono ovunque:
 
 | Livello | Strumento | Situazione al 18/12/2026 |
 |---|---|---|
-| Unità e rotte | Vitest | 746 test: 552 backend, 194 frontend, tutti superati |
+| Unità e rotte | Vitest | 748 test: 554 backend, 194 frontend, tutti superati |
 | End-to-end | Playwright | percorso principale completo e chat base tra due browser in tempo reale, su desktop e mobile |
 | Analisi del codice | ESLint, TypeScript | nessun avviso ammesso |
 
@@ -155,7 +160,7 @@ Idee, requisiti, modello dati e wireframe: insieme. La divisione iniziale era pe
 | 1 | Idee, requisiti, modello dati, mappa pagine, wireframe | entro l'11/12 |
 | 2 | Repository, Docker Compose, CI, seed | 11/12 |
 | 3–4 | Backend e frontend dei 16 requisiti | 11/12 – 15/12 |
-| 5 | Test E2E, correzioni, pagine come in Figma, modalità notte | 14/12 – 16/12 |
+| 5 | Test E2E, correzioni, pagine come in Figma, modalità notte, parti mancanti rispetto alla consegna | 14/12 – 18/12 |
 | 6.1 | Demo online e script di deploy | 15/12 |
 | 6.2 | Documentazione | 16/12 – 18/12 |
 | 6.3 | Consegna | 18/12 |
@@ -175,13 +180,14 @@ Un ramo per requisito, pull request verso `develop`, `main` solo per le versioni
 | Frontend e backend che non combaciano | funzione intera in una sola PR, contratto OpenAPI | coperto anche dall'E2E |
 | Documentazione all'ultimo | un file per requisito e un ADR per scelta, aggiornati durante il lavoro | a fine progetto restava da scrivere questo documento |
 | Assenza di uno dei due | codice su GitHub, requisiti scritti | i requisiti sono passati da una persona all'altra senza blocchi |
+| Schede dei requisiti diverse dalla consegna ufficiale (emerso il 18/12) | confronto riga per riga con il PDF | parti mancanti aggiunte lo stesso giorno |
 | Licenza di PrimeVue 5 (emerso durante il lavoro) | passaggio a PrimeVue 4, con licenza MIT | risolto il 15/12 |
 
 ## 11. Limiti e prossimi passi
 
 - **Chat diretta**: c'è la versione base, solo testo. Mancano allegati, modifica ed eliminazione dei messaggi, segnalazione di un messaggio dalla chat, silenzia e archivia.
 - **Notifiche**: si aggiornano ogni 45 secondi, non in tempo reale.
-- **Accessibilità e mobile**: prova da tastiera e su mobile di 13 pagine il 16/12; non è stata fatta una verifica con un lettore di schermo vero.
+- **Accessibilità e mobile**: prova da tastiera e su mobile di 13 pagine il 16/12; non è stata fatta una verifica con un lettore di schermo vero. Il testo bianco sui bottoni corallo ha poco contrasto (3,1:1).
 - **Disponibilità della demo**: un solo mini PC a casa; senza corrente o Wi-Fi il sito non è raggiungibile.
 - **Scelte minori da confermare con la scuola**: cosa può modificare l'admin nel proprio profilo.
 

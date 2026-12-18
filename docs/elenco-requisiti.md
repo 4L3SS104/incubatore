@@ -29,19 +29,19 @@ Stato: **Fatto** = tutto quello che chiede la consegna; **Parziale** = manca una
 | Requisito | Cosa chiede la consegna | Stato | Limiti noti |
 |---|---|---|---|
 | RN-01 | autorizzazioni controllate dal server | Fatto | |
-| RN-02 | hash delle password, sessioni, XSS, CSRF, injection, accesso a risorse altrui | Fatto | la CSP permette gli stili inline, che servono a PrimeVue. Un URL di immagine copiato si apre senza login finché non scade (da 1 a 2 giorni) |
+| RN-02 | hash delle password, sessioni, XSS, CSRF, injection, accesso a risorse altrui | Fatto | misure, prove di attacco e limiti in [`sicurezza.md`](sicurezza.md). La CSP permette gli stili inline, che servono a PrimeVue. Un URL di immagine copiato si apre senza login finché non scade (da 1 a 2 giorni) |
 | RN-03 | validazione degli input, limiti sui file, limite dei tentativi di login | Fatto | il conteggio dei tentativi è in memoria: si azzera al riavvio del backend |
 | RN-04 | nessun segreto nel repository e nella cronologia | Fatto | controllo fatto a mano sui nomi dei segreti, senza uno scanner automatico. Le password nel README e in `.env.example` sono di esempio, solo per l'uso in locale |
 | RN-05 | solo i dati necessari, informativa accettata alla registrazione | Fatto | il testo dell'informativa è nostro: prima dell'uso reale lo deve controllare la scuola. Agli account creati prima del 18/12/2026 l'accettazione si chiede solo quando reimpostano la password |
 | RN-06 | registro consultabile delle azioni degli admin | Fatto | |
 | RN-07 | interfaccia responsive | Fatto | |
-| RN-08 | accessibilità | Parziale | provata da tastiera e su mobile, non con un lettore di schermo vero |
+| RN-08 | accessibilità | Parziale | provata da tastiera e su mobile, non con un lettore di schermo vero. Il testo bianco sui bottoni corallo ha un contrasto di 3,1:1, sotto il minimo di 4,5:1 |
 | RN-09 | italiano, testi separati dal codice | Fatto | c'è solo l'italiano |
 | RN-10 | caricamento, errore, nessun risultato; liste paginate | Fatto | |
 | RN-11 | avvio con un solo comando Docker Compose | Fatto | prima si copia `.env.example` in `.env` |
 | RN-12 | migrazioni versionate | Fatto | |
 | RN-13 | admin iniziale e dati dimostrativi | Fatto | |
-| RN-14 | API documentata | Parziale | OpenAPI completa su `/api/docs`; manca una copia nella cartella `docs/` |
+| RN-14 | API documentata | Fatto | OpenAPI completa su `/api/docs`, con una copia in [`docs/api`](api/README.md) da rigenerare a mano se cambia una rotta |
 | RN-15 | test sulle regole e sulle autorizzazioni, un test end-to-end | Fatto | |
 | RN-16 | CI con build, lint e test a ogni push | Fatto | |
 | VP-01 | ID stabili e non indovinabili, dominio in configurazione | Fatto | |
@@ -51,4 +51,3 @@ Stato: **Fatto** = tutto quello che chiede la consegna; **Parziale** = manca una
 
 - **Demo online**: gira su un solo mini PC a casa. Senza corrente o Wi-Fi non risponde.
 - **Chat** (extra, non richiesta): solo testo. Mancano allegati, modifica ed eliminazione dei messaggi.
-- **Materiali ancora da preparare**: documento tecnico sulla sicurezza, documento di progetto in PDF o DOCX, responsabile e dipendenze per ogni attività nel file Excel, ADR sulle scelte di design, presentazione.
