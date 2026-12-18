@@ -57,6 +57,7 @@ const fakeAuth = {
       role: 'STUDENTE',
       status: 'ATTIVO',
       onboardingDoneAt: new Date('2026-12-02T08:30:00Z'),
+      avatarUrl: null,
     };
   },
 };

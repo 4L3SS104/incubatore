@@ -10,6 +10,7 @@ const studente: CurrentUser = {
   role: 'STUDENTE',
   status: 'ATTIVO',
   onboardingDoneAt: '2026-12-10T09:00:00.000Z',
+  avatarUrl: null,
 };
 const nuovo: CurrentUser = { ...studente, id: '3', onboardingDoneAt: null };
 const admin: CurrentUser = {

@@ -28,4 +28,12 @@ export class MeDto {
     description: 'Data in UTC ISO 8601; `null` = onboarding da fare (primo accesso)',
   })
   onboardingDoneAt: Date | null;
+
+  @ApiProperty({
+    type: String,
+    nullable: true,
+    example: '/api/users/…/avatar?v=…',
+    description: 'null senza avatar o con profilo nascosto dalla moderazione',
+  })
+  avatarUrl: string | null;
 }

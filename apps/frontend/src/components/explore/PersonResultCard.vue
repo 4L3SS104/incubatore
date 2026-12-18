@@ -88,7 +88,7 @@ const titleId = computed(() => `person-${props.person.id}-name`);
   border-radius: 50%;
   font-size: var(--nido-fs-lg);
   font-weight: 600;
-  color: var(--nido-text);
+  color: var(--nido-on-light); /* sfondo pastello: testo scuro */
 }
 .avatar img {
   width: 100%;
