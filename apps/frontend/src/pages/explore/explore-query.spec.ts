@@ -26,7 +26,7 @@ const projectsState: ExploreState = {
   ...defaults,
   tab: 'progetti',
   q: 'aule',
-  projects: { skillIds: [VUE], areaId: AREA, status: 'IN_LAVORAZIONE', onlyOpenRoles: true, page: 3 },
+  projects: { skillIds: [VUE], areaId: AREA, status: 'IN_CORSO', onlyOpenRoles: true, page: 3 },
 };
 
 const rolesState: ExploreState = {
@@ -91,7 +91,7 @@ describe('readExploreQuery (RF-13)', () => {
 
 describe('readExploreQuery (RF-14)', () => {
   it('legge i filtri della scheda Progetti (anche senza "scheda", che è quella di default)', () => {
-    const query = { q: 'aule', competenze: VUE, area: AREA, stato: 'IN_LAVORAZIONE', aperti: '1', pagina: '3' };
+    const query = { q: 'aule', competenze: VUE, area: AREA, stato: 'IN_CORSO', aperti: '1', pagina: '3' };
     expect(readExploreQuery(query)).toEqual(projectsState);
   });
 
@@ -148,7 +148,7 @@ describe('toExploreQuery (RF-14)', () => {
       q: 'aule',
       competenze: VUE,
       area: AREA,
-      stato: 'IN_LAVORAZIONE',
+      stato: 'IN_CORSO',
       aperti: '1',
       pagina: '3',
     });

@@ -43,3 +43,7 @@ Solo ospiti (`meta.guest`). Un utente loggato viene mandato alla home.
 - [x] L'account resta `IN_ATTESA` e non può fare login finché l'admin non approva
 - [x] Rotte documentate in Swagger (`/api/docs`)
 - [x] Testi solo in `it.json`, form accessibile (label, errori letti dal lettore di schermo)
+
+## Aggiornamento del 18/12/2026
+Confronto con la consegna ufficiale: mancavano questi punti.
+- **Informativa sulla privacy (RN-05)**: pagina pubblica `/privacy` e casella obbligatoria nel form. Il backend rifiuta la registrazione senza `acceptPrivacy: true` (400 `PRIVACY_NOT_ACCEPTED`) e salva la data in `User.privacyAcceptedAt`.

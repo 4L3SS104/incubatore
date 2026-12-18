@@ -19,7 +19,7 @@ const MARCO: AuthUser = { id: 'marco', email: 'm@studenti.itsincom.it', role: 'S
 const project = (over: object = {}) => ({
   id: 'p1',
   title: 'App aule studio',
-  status: 'APERTO',
+  status: 'IDEA',
   ownerId: 'owner',
   deletedAt: null,
   hiddenAt: null,

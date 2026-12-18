@@ -8,6 +8,7 @@ const valid: RegisterForm = {
   password: 'Prova123!',
   confirmPassword: 'Prova123!',
   studyPathId: null,
+  acceptPrivacy: true,
 };
 
 describe('validateRegister', () => {
@@ -22,6 +23,10 @@ describe('validateRegister', () => {
       lastName: 'auth.validation.required',
       email: 'auth.validation.required',
     });
+  });
+
+  it("non si procede senza accettare l'informativa (RN-05)", () => {
+    expect(validateRegister({ ...valid, acceptPrivacy: false })).toEqual({ acceptPrivacy: 'auth.validation.privacy' });
   });
 
   it("rifiuta un'email senza dominio", () => {

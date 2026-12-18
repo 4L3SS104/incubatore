@@ -49,7 +49,19 @@ describe('API auth (RF-01)', () => {
     lastName: 'Rossi',
     email: ' Giulia.Rossi@studenti.itsincom.it',
     password: 'Prova123!',
+    acceptPrivacy: true,
   };
+
+  it("POST /api/auth/register: 400 se l'informativa non è accettata (RN-05)", async () => {
+    for (const acceptPrivacy of [undefined, false, 'true']) {
+      const res = await request(app.getHttpServer())
+        .post('/api/auth/register')
+        .send({ ...valid, acceptPrivacy })
+        .expect(400);
+      expect(res.body.message).toContain('PRIVACY_NOT_ACCEPTED');
+    }
+    expect(auth.register).not.toHaveBeenCalled();
+  });
 
   it('POST /api/auth/register: 201 con dati normalizzati', async () => {
     auth.register.mockResolvedValue({ email: 'giulia.rossi@studenti.itsincom.it', status: 'IN_ATTESA' });

@@ -3,7 +3,7 @@
 > **Passi del Gantt:** 3.2 · 4.4 · **Pagine:** AD3 Gestione utenti, AD4 Domini email, AD7 Log admin
 
 ## Cosa chiede
-L'admin vede tutti gli utenti, cambia il ruolo, sospende e riattiva gli account, gestisce i domini email ammessi.
+L'admin vede tutti gli utenti, cambia il ruolo, crea, sospende, riattiva ed elimina gli account, gestisce i domini email ammessi.
 
 ## Decisioni già prese
 - Ruoli: `STUDENTE` ↔ `DOCENTE` ↔ `ADMIN`. **Docente = stessi permessi dello Studente**, cambia solo il tag "Docente".
@@ -49,3 +49,11 @@ L'admin vede tutti gli utenti, cambia il ruolo, sospende e riattiva gli account,
 - **Log**: ogni azione scrive `RUOLO_CAMBIATO` (con `from`/`to`), `ACCOUNT_SOSPESO` (con il motivo), `ACCOUNT_RIATTIVATO`, `DOMINIO_MODIFICATO` (`AGGIUNTO`, `ATTIVATO`, `DISATTIVATO`). Il filtro per periodo usa giorni interi in ora locale, inviati in UTC.
 - **Interfaccia**: i pulsanti disattivati hanno la spiegazione scritta sotto (non solo un tooltip). Su mobile la tabella utenti diventa una lista di schede. `ReasonDialog` era già pronto da RF-02.
 
+## Aggiornamento del 18/12/2026
+Confronto con la consegna ufficiale: mancavano questi punti.
+- **Crea utente**: `POST /api/admin/users` `{ firstName, lastName, email, role }`. Solo domini ammessi (400 `EMAIL_DOMAIN_NOT_ALLOWED`), email unica (409 `EMAIL_ALREADY_REGISTERED`). L'account è subito `ATTIVO`. L'admin non sceglie la password: riceve un link monouso di 24 ore da consegnare alla persona.
+- **Elimina**: `DELETE /api/admin/users/:id` `{ reason }`, motivo obbligatorio, definitivo. Non su sé stessi né sull'ultimo admin. I dati personali si cancellano per davvero e la riga diventa "Utente eliminato" (stato `ELIMINATO`), perché progetti, messaggi e storico degli altri la usano. L'email torna libera.
+- **Progetti di chi viene eliminato**: i suoi non finiti diventano `ABBANDONATO`, con avviso al team e richieste annullate. Dai team degli altri esce e il posto si libera.
+- **Nell'elenco** gli account eliminati si vedono solo con il filtro Stato = Eliminato.
+- **Log**: `ACCOUNT_CREATO`, `ACCOUNT_ELIMINATO` (con il motivo), `LINK_PASSWORD_CREATO`. Il link non finisce mai nel log.
+- Corretto anche un difetto: eliminare una prova segnalata dava errore. Ora le sue segnalazioni si eliminano con lei.

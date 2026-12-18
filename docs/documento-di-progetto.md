@@ -41,18 +41,18 @@ Il percorso principale:
 
 ## 3. Requisiti
 
-I requisiti RF-01…RF-16 sono tutti realizzati. Ogni file in [`docs/rf/`](rf/README.md) contiene la richiesta, le scelte fatte e la lista "Fatto quando".
+Lo stato di ogni requisito della consegna, con i limiti noti, è in [`elenco-requisiti.md`](elenco-requisiti.md). Ogni file in [`docs/rf/`](rf/README.md) contiene la richiesta, le scelte fatte e la lista "Fatto quando".
 
 | RF | Requisito | In breve | PR |
 |---|---|---|---|
 | [01](rf/RF-01-registrazione.md) | Registrazione | solo domini email ammessi, verifica dell'email con un link | #4 |
-| [02](rf/RF-02-approvazione-account.md) | Approvazione account | l'admin approva o rifiuta, solo dopo la verifica dell'email | #7 |
-| [03](rf/RF-03-gestione-utenti.md) | Gestione utenti | ruoli, sospensione con motivo, domini, log delle azioni | #11 |
-| [04](rf/RF-04-login-logout-password.md) | Login, logout, password | sessione rinnovata da sola, reset via email | #5 |
+| [02](rf/RF-02-approvazione-account.md) | Approvazione account | notifica all'admin, che approva o rifiuta dopo la verifica dell'email | #7 |
+| [03](rf/RF-03-gestione-utenti.md) | Gestione utenti | creazione, ruoli, sospensione ed eliminazione con motivo, domini, log delle azioni | #11 |
+| [04](rf/RF-04-login-logout-password.md) | Login, logout, password | sessione rinnovata da sola, reset con un link dell'admin o via email | #5 |
 | [05](rf/RF-05-percorsi-e-catalogo-competenze.md) | Percorsi e competenze | catalogo gestito dall'admin, proposte degli utenti | #6 |
-| [06](rf/RF-06-profilo.md) | Profilo | competenze con livello e prove, onboarding in 3 passi | #9 |
-| [07](rf/RF-07-disponibilita.md) | Disponibilità | semaforo con testo, ore a settimana e scadenza | #9 |
-| [08](rf/RF-08-creazione-progetto.md) | Creazione progetto | feed, dettaglio, stati aperto, in lavorazione, concluso | #8 |
+| [06](rf/RF-06-profilo.md) | Profilo | percorso e anno, link esterni, competenze con livello e prove, onboarding in 3 passi | #9 |
+| [07](rf/RF-07-disponibilita.md) | Disponibilità | semaforo con testo, tipo di contributo, ore a settimana e scadenza | #9 |
+| [08](rf/RF-08-creazione-progetto.md) | Creazione progetto | feed, dettaglio, stati idea, in corso, concluso, abbandonato | #8 |
 | [09](rf/RF-09-ruoli-ricercati.md) | Ruoli ricercati | ruoli con più posti e competenze richieste | #8 |
 | [10](rf/RF-10-candidature.md) | Candidature | messaggio, risposta, ritiro, scadenza dopo 14 giorni | #10 |
 | [11](rf/RF-11-inviti.md) | Inviti | dal profilo di una persona, stesse regole delle candidature | #10 |
@@ -92,7 +92,7 @@ Il backend ha un modulo per area (`auth`, `admin`, `catalog`, `profile`, `projec
 
 ## 5. Dati
 
-Lo schema ha 23 tabelle. Diagramma ER, stati e regole sono in [`modello-dati-e-permessi.md`](modello-dati-e-permessi.md); lo schema definitivo è [`schema.prisma`](../apps/backend/prisma/schema.prisma).
+Lo schema ha 24 tabelle. Diagramma ER, stati e regole sono in [`modello-dati-e-permessi.md`](modello-dati-e-permessi.md); lo schema definitivo è [`schema.prisma`](../apps/backend/prisma/schema.prisma).
 
 Le regole che valgono ovunque:
 
@@ -106,7 +106,9 @@ Le regole che valgono ovunque:
 - **Permessi controllati nel backend.** Tutte le rotte chiedono il login, salvo quelle aperte in modo esplicito. Le azioni sul progetto passano da una policy unica (`ProjectAccess`). Le protezioni nel frontend servono solo all'esperienza d'uso.
 - **Sessione.** Access token di 15 minuti, tenuto solo in memoria. Refresh token di 7 giorni in un cookie `httpOnly`, cambiato a ogni uso. Se qualcuno riusa un token vecchio, si chiudono tutte le sessioni dell'utente.
 - **Password** salvate con argon2. Al massimo 5 tentativi di login al minuto per IP ed email.
-- **File.** Il tipo si controlla dal contenuto, non dal nome. I file si salvano con un nome UUID.
+- **File.** Il tipo si controlla dal contenuto, non dal nome. I file si salvano con un nome UUID. Avatar, copertine e prove si aprono solo con un URL firmato, creato per chi ha fatto l'accesso, che scade dopo 1–2 giorni.
+- **Header.** nginx manda Content-Security-Policy, `nosniff`, divieto di iframe, Referrer-Policy e HSTS.
+- **Dati personali.** L'informativa si accetta alla registrazione. Eliminare un account cancella i dati della persona.
 - **Azioni contemporanee.** Ingressi, uscite e passaggi di proprietà avvengono in transazione. All'ingresso il ruolo viene bloccato, così due accettazioni insieme non occupano lo stesso posto.
 - **Amministratori.** Un admin non può sospendere o declassare sé stesso, e deve restare sempre almeno un admin attivo.
 
@@ -121,11 +123,11 @@ Le regole che valgono ovunque:
 
 | Livello | Strumento | Situazione al 18/12/2026 |
 |---|---|---|
-| Unità e rotte | Vitest | 719 test: 530 backend, 189 frontend, tutti superati |
+| Unità e rotte | Vitest | 746 test: 552 backend, 194 frontend, tutti superati |
 | End-to-end | Playwright | percorso principale completo e chat base tra due browser in tempo reale, su desktop e mobile |
 | Analisi del codice | ESLint, TypeScript | nessun avviso ammesso |
 
-La CI su GitHub Actions esegue lint, build, test ed E2E su ogni pull request e su ogni push a `develop` e `main`. L'E2E gira sullo stack Docker completo.
+La CI su GitHub Actions esegue lint, build, test ed E2E a ogni push e su ogni pull request. L'E2E gira sullo stack Docker completo.
 
 ## 9. Messa online
 

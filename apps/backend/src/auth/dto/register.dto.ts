@@ -1,6 +1,6 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Transform } from 'class-transformer';
-import { IsEmail, IsNotEmpty, IsOptional, IsString, IsUUID, MaxLength } from 'class-validator';
+import { Equals, IsEmail, IsNotEmpty, IsOptional, IsString, IsUUID, MaxLength } from 'class-validator';
 import { PasswordRules } from '../password.rules.js';
 
 const trim = ({ value }: { value: unknown }) => (typeof value === 'string' ? value.trim() : value);
@@ -35,6 +35,10 @@ export class RegisterDto {
   @IsOptional()
   @IsUUID()
   studyPathId?: string;
+
+  @ApiProperty({ enum: [true], description: "Informativa sulla privacy accettata: senza, l'account non si crea (RN-05)" })
+  @Equals(true, { message: 'PRIVACY_NOT_ACCEPTED' })
+  acceptPrivacy: boolean;
 }
 
 export class RegisterResponseDto {

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import Button from 'primevue/button';
+import Checkbox from 'primevue/checkbox';
 import InputText from 'primevue/inputtext';
 import Message from 'primevue/message';
 import Password from 'primevue/password';
@@ -20,6 +21,7 @@ const form = reactive<RegisterForm>({
   password: '',
   confirmPassword: '',
   studyPathId: null,
+  acceptPrivacy: false,
 });
 const errors = ref<RegisterErrors>({});
 const formError = ref<string | null>(null);
@@ -41,7 +43,7 @@ onMounted(async () => {
   }
 });
 
-const fieldOrder: RegisterField[] = ['firstName', 'lastName', 'email', 'password', 'confirmPassword'];
+const fieldOrder: RegisterField[] = ['firstName', 'lastName', 'email', 'password', 'confirmPassword', 'acceptPrivacy'];
 const firstInvalid = computed(() => fieldOrder.find((f) => errors.value[f]));
 
 /** Attributi ARIA di un campo: stato di errore e collegamento al messaggio. */
@@ -69,6 +71,7 @@ async function submit() {
       email: form.email.trim(),
       password: form.password,
       studyPathId: form.studyPathId ?? undefined,
+      acceptPrivacy: form.acceptPrivacy,
     });
     registeredEmail.value = res.email;
     await nextTick();
@@ -209,6 +212,24 @@ function handleError(err: unknown) {
           <small v-if="studyPathsFailed" class="hint">{{ t('auth.register.studyPathsUnavailable') }}</small>
         </div>
 
+        <div class="field">
+          <div class="check">
+            <Checkbox
+              v-model="form.acceptPrivacy"
+              input-id="acceptPrivacy"
+              binary
+              :invalid="!!errors.acceptPrivacy"
+              :pt="{ input: { required: true, ...aria('acceptPrivacy') } }"
+            />
+            <label for="acceptPrivacy">{{ t('auth.register.acceptPrivacy') }}</label>
+          </div>
+          <!-- In un'altra scheda: i dati già scritti nel form non si perdono. -->
+          <RouterLink :to="{ name: 'privacy' }" target="_blank" class="privacy-link">
+            {{ t('auth.register.readPrivacy') }}
+          </RouterLink>
+          <small v-if="errors.acceptPrivacy" id="acceptPrivacy-error" class="error">{{ t(errors.acceptPrivacy) }}</small>
+        </div>
+
         <Message v-if="formError" severity="error" :closable="false">{{ formError }}</Message>
 
         <Button
@@ -268,6 +289,17 @@ form {
 }
 label {
   font-weight: 600;
+}
+.check {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+}
+.check label {
+  font-weight: 400;
+}
+.privacy-link {
+  align-self: flex-start;
 }
 .hint {
   color: var(--p-text-muted-color);

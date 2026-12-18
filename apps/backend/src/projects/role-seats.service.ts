@@ -1,11 +1,12 @@
 import { Injectable } from '@nestjs/common';
 import type { NotificationType, Prisma, ProjectRoleStatus } from '@prisma/client';
 import { NotificationsService } from '../notifications/notifications.service.js';
+import { isFinished } from './project-rules.js';
 
 type Db = Prisma.TransactionClient;
 
 /** Perché le richieste in attesa vengono annullate: finisce nel payload della notifica. */
-export type CancelCause = 'ROLE_FULL' | 'ROLE_CLOSED' | 'PROJECT_CONCLUDED' | 'PROJECT_DELETED';
+export type CancelCause = 'ROLE_FULL' | 'ROLE_CLOSED' | 'PROJECT_CONCLUDED' | 'PROJECT_ABANDONED' | 'PROJECT_DELETED';
 
 export interface CancelledRequests {
   /** Candidati e invitati con richieste annullate (per la notifica PROGETTO_ELIMINATO). */
@@ -32,7 +33,7 @@ export class RoleSeatsService {
    * - posti tutti occupati e ruolo APERTO → CHIUSO, e le richieste in attesa diventano ANNULLATA;
    * - posti liberi e ruolo CHIUSO → di nuovo APERTO, ma solo con `reopenIfFree`
    *   (es. un membro esce: sì; il proprietario l'aveva chiuso a mano: no).
-   *   Su un progetto CONCLUSO non si riapre niente.
+   *   Su un progetto concluso o abbandonato non si riapre niente.
    */
   async recalculate(
     db: Db,
@@ -61,7 +62,7 @@ export class RoleSeatsService {
       seatsTaken < role.seats &&
       role.status === 'CHIUSO' &&
       options.reopenIfFree &&
-      role.project.status !== 'CONCLUSO'
+      !isFinished(role.project.status)
     ) {
       await db.projectRole.update({ where: { id: roleId }, data: { status: 'APERTO' } });
       return { status: 'APERTO', seatsTaken };

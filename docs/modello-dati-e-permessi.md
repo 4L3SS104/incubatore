@@ -1,6 +1,6 @@
 # Modello dati e permessi — bozza
 
-**Nido** (progetto Incubatore ITS) · Bozza v4 (chiuse le domande aperte) · 11 dicembre 2026
+**Nido** (progetto Incubatore ITS) · v5 (allineato alla consegna ufficiale) · 18 dicembre 2026
 Base: `idee-progetto.md` (RF-01…RF-16, idee 1–6). Decisioni già prese: Prisma, PostgreSQL, monorepo, PrimeVue, immagini su volume Docker.
 
 > Le scelte della v1 sono state riviste: l'esito di ognuna è in fondo (§7). Restano **[DA CONFERMARE]** solo i punti minori non ancora discussi.
@@ -8,6 +8,9 @@ Base: `idee-progetto.md` (RF-01…RF-16, idee 1–6). Decisioni già prese: Pris
 > v3: aggiunta la **chat diretta** tra due persone, con **immagini e file** (decisa il 10/12; niente chat di team). Tabelle `conversations`, `conversation_participants`, `messages`, `message_attachments`, permessi in §5.6, notifiche in §6, esito in §7.
 >
 > v4 (11/12): confermati limiti allegati e contatore chat separato; candidature ricevute solo al proprietario; uscita di un membro notificata a tutti i membri; notifiche anche per candidature e inviti scaduti o annullati; profilo segnalato nascondibile (`users.profileHiddenAt`) o autore sospeso; approvazione solo dopo la verifica dell'email.
+
+>
+> v5 (18/12): stati del progetto come nella consegna (`IDEA`, `IN_CORSO`, `CONCLUSO`, `ABBANDONATO`); anno di corso e link esterni nel profilo; tipo di contributo nella disponibilità; informativa accettata alla registrazione; account creati ed eliminati dall'admin, con link per la password; notifica agli admin per i nuovi account; immagini solo con URL firmato.
 
 ---
 
@@ -24,7 +27,8 @@ Base: `idee-progetto.md` (RF-01…RF-16, idee 1–6). Decisioni già prese: Pris
 | | `skills` | competenze del catalogo, anche quelle **proposte** dagli utenti | 05 |
 | Profilo | `user_skills` | competenza + livello di un utente | 06 |
 | | `skill_proofs` | 0–3 prove per competenza (titolo, link, immagine) | 06 |
-| Progetti | `projects` | progetto, stato (aperto / in lavorazione / concluso), eliminazione con motivazione | 08 |
+| | `profile_links` | link esterni del profilo (portfolio, GitHub…), al massimo 5 | 06 |
+| Progetti | `projects` | progetto, stato (idea / in corso / concluso / abbandonato), eliminazione con motivazione | 08 |
 | | `project_roles` | ruoli ricercati con **numero di posti** modificabile, aperto/chiuso | 09 |
 | | `project_role_skills` | competenze richieste da un ruolo (per la ricerca) | 09, 14 |
 | | `project_members` | membri attuali **e passati** (con il ruolo avuto) | 12 |
@@ -58,7 +62,9 @@ erDiagram
         uuid id PK
         string email UK
         enum role "STUDENTE | DOCENTE | ADMIN"
-        enum status "IN_ATTESA | ATTIVO | RIFIUTATO | SOSPESO"
+        enum status "IN_ATTESA | ATTIVO | RIFIUTATO | SOSPESO | ELIMINATO"
+        timestamptz privacyAcceptedAt
+        int studyYear
         uuid studyPathId FK
         enum availability "semaforo"
         timestamptz availableUntil
@@ -103,6 +109,12 @@ erDiagram
         uuid skillId FK
         enum level "BASE | INTERMEDIO | AVANZATO"
     }
+    PROFILE_LINKS {
+        uuid id PK
+        uuid userId FK
+        string label
+        string url
+    }
     SKILL_PROOFS {
         uuid id PK
         uuid userSkillId FK
@@ -115,7 +127,7 @@ erDiagram
         uuid id PK
         uuid ownerId FK
         string title
-        enum status "APERTO | IN_LAVORAZIONE | CONCLUSO"
+        enum status "IDEA | IN_CORSO | CONCLUSO | ABBANDONATO"
         timestamptz hiddenAt
         timestamptz deletedAt
         string deletionReason
@@ -228,6 +240,7 @@ erDiagram
     SKILL_AREAS ||--o{ SKILLS : "raggruppa"
     USERS |o--o{ SKILLS : "propone"
     USERS ||--o{ USER_SKILLS : "possiede"
+    USERS ||--o{ PROFILE_LINKS : "ha (0-5)"
     SKILLS ||--o{ USER_SKILLS : "in"
     USER_SKILLS ||--o{ SKILL_PROOFS : "dimostrata da (0-3)"
     USERS ||--o{ PROJECTS : "proprietario"
@@ -287,21 +300,27 @@ stateDiagram-v2
         IN_ATTESA --> RIFIUTATO : admin rifiuta
         ATTIVO --> SOSPESO : admin sospende
         SOSPESO --> ATTIVO : admin riattiva
+        [*] --> ATTIVO : creato da un admin
+        ATTIVO --> ELIMINATO : admin elimina + motivazione
+        SOSPESO --> ELIMINATO : admin elimina + motivazione
+        IN_ATTESA --> ELIMINATO : admin elimina + motivazione
+        RIFIUTATO --> ELIMINATO : admin elimina + motivazione
+        ELIMINATO --> [*] : dati personali cancellati
     }
 ```
 
 ```mermaid
 stateDiagram-v2
     direction LR
-    [*] --> APERTO : creazione
-    APERTO --> IN_LAVORAZIONE : proprietario
-    IN_LAVORAZIONE --> APERTO : proprietario (riapre la ricerca)
-    APERTO --> CONCLUSO : proprietario
-    IN_LAVORAZIONE --> CONCLUSO : proprietario
+    [*] --> IDEA : creazione
+    IDEA --> IN_CORSO : proprietario
+    IN_CORSO --> IDEA : proprietario
+    IDEA --> CONCLUSO : proprietario
+    IN_CORSO --> CONCLUSO : proprietario
+    IDEA --> ABBANDONATO : proprietario
+    IN_CORSO --> ABBANDONATO : proprietario (o account del proprietario eliminato)
     CONCLUSO --> [*] : sola lettura, non si riapre
-    APERTO --> ELIMINATO : proprietario + motivazione
-    IN_LAVORAZIONE --> ELIMINATO : proprietario + motivazione
-    CONCLUSO --> ELIMINATO : proprietario + motivazione
+    ABBANDONATO --> [*] : sola lettura, non si riapre
 ```
 
 ```mermaid
@@ -312,19 +331,19 @@ stateDiagram-v2
     IN_ATTESA --> RIFIUTATA : chi riceve rifiuta
     IN_ATTESA --> RITIRATA : chi ha inviato ritira
     IN_ATTESA --> SCADUTA : dopo 14 giorni
-    IN_ATTESA --> ANNULLATA : posti esauriti, ruolo chiuso, progetto concluso o eliminato
+    IN_ATTESA --> ANNULLATA : posti esauriti, ruolo chiuso, progetto concluso, abbandonato o eliminato
 ```
 
-`ELIMINATO` non è un valore di `status` ma `deletedAt` valorizzato. Candidature e inviti usano lo stesso ciclo (enum `RequestStatus`). Per la candidatura "chi riceve" è il proprietario; per l'invito è la persona invitata.
+Un progetto **eliminato** non ha uno stato suo: ha `deletedAt` valorizzato, e il proprietario può eliminarlo da qualsiasi stato con una motivazione. Candidature e inviti usano lo stesso ciclo (enum `RequestStatus`). Per la candidatura "chi riceve" è il proprietario; per l'invito è la persona invitata.
 
 ---
 
-## 4. Schema Prisma (bozza)
+## 4. Schema Prisma
 
-Validato con `prisma validate` (Prisma 6). Va in `apps/backend/prisma/schema.prisma` (o dove decideremo nel monorepo).
+Copia di `apps/backend/prisma/schema.prisma` al 18/12/2026. Se non coincidono, vale il file.
 
 ```prisma
-// Bozza – Nido (Incubatore ITS). ID UUID, date in UTC (timestamptz).
+// Nido (Incubatore ITS). ID UUID, date in UTC (timestamptz).
 generator client {
   provider = "prisma-client-js"
 }
@@ -347,6 +366,7 @@ enum AccountStatus {
   ATTIVO
   RIFIUTATO
   SOSPESO
+  ELIMINATO // da un admin: dati personali cancellati, resta solo la riga
 }
 
 enum Availability {
@@ -362,6 +382,16 @@ enum AvailabilityPurpose {
   STARTUP
 }
 
+// RF-07: che tipo di contributo offre la persona
+enum ContributionType {
+  SVILUPPO
+  DESIGN
+  CONTENUTI
+  MARKETING
+  ORGANIZZAZIONE
+  CONSULENZA
+}
+
 enum SkillLevel {
   BASE
   INTERMEDIO
@@ -375,9 +405,10 @@ enum SkillStatus {
 }
 
 enum ProjectStatus {
-  APERTO
-  IN_LAVORAZIONE
-  CONCLUSO
+  IDEA
+  IN_CORSO
+  CONCLUSO // definitivo, sola lettura
+  ABBANDONATO // definitivo, sola lettura
 }
 
 enum ProjectRoleStatus {
@@ -429,6 +460,7 @@ enum NotificationType {
   ACCOUNT_RIFIUTATO
   COMPETENZA_APPROVATA
   COMPETENZA_RIFIUTATA
+  NUOVA_REGISTRAZIONE // agli admin: account verificato, da approvare
 }
 
 enum ReportTarget {
@@ -463,37 +495,44 @@ enum AdminAction {
   SEGNALAZIONE_GESTITA
   CONTENUTO_NASCOSTO
   CONTENUTO_RIPRISTINATO
+  ACCOUNT_CREATO
+  ACCOUNT_ELIMINATO
+  LINK_PASSWORD_CREATO
 }
 
 // ─── Utenti e autenticazione ──────────────────────────
 
 model User {
-  id               String        @id @default(uuid()) @db.Uuid
-  email            String        @unique
-  passwordHash     String
-  firstName        String
-  lastName         String
-  role             UserRole      @default(STUDENTE)
-  status           AccountStatus @default(IN_ATTESA)
-  statusReason     String? // motivo rifiuto/sospensione
-  emailVerifiedAt  DateTime?     @db.Timestamptz(3)
-  bio              String?
-  avatarPath       String? // percorso nel volume Docker
-  profileHiddenAt  DateTime?     @db.Timestamptz(3) // profilo nascosto dalla moderazione
-  studyPathId      String?       @db.Uuid
-  onboardingDoneAt DateTime?     @db.Timestamptz(3)
+  id                String        @id @default(uuid()) @db.Uuid
+  email             String        @unique
+  passwordHash      String
+  firstName         String
+  lastName          String
+  role              UserRole      @default(STUDENTE)
+  status            AccountStatus @default(IN_ATTESA)
+  statusReason      String? // motivo rifiuto/sospensione
+  emailVerifiedAt   DateTime?     @db.Timestamptz(3)
+  bio               String?
+  avatarPath        String? // percorso nel volume Docker
+  profileHiddenAt   DateTime?     @db.Timestamptz(3) // profilo nascosto dalla moderazione
+  studyPathId       String?       @db.Uuid
+  studyYear         Int? // anno di corso, 1–3
+  onboardingDoneAt  DateTime?     @db.Timestamptz(3)
+  privacyAcceptedAt DateTime?     @db.Timestamptz(3) // RN-05: informativa accettata (null: account creati dal seed o da un admin)
 
   // Disponibilità (RF-07), 1:1 → tenuta nella stessa tabella
   availability         Availability          @default(DA_AGGIORNARE)
   availableUntil       DateTime?             @db.Timestamptz(3)
   hoursPerWeek         Int?
   availabilityPurposes AvailabilityPurpose[]
+  contributionTypes    ContributionType[]
 
   createdAt DateTime @default(now()) @db.Timestamptz(3)
   updatedAt DateTime @updatedAt @db.Timestamptz(3)
 
   studyPath       StudyPath?                @relation(fields: [studyPathId], references: [id])
   skills          UserSkill[]
+  links           ProfileLink[]
   refreshTokens   RefreshToken[]
   authTokens      AuthToken[]
   ownedProjects   Project[]                 @relation("ProjectOwner")
@@ -613,6 +652,20 @@ model UserSkill {
   @@map("user_skills")
 }
 
+/// Link esterni del profilo (portfolio, GitHub…): al massimo 5, controllo lato applicazione.
+model ProfileLink {
+  id       String @id @default(uuid()) @db.Uuid
+  userId   String @db.Uuid
+  label    String
+  url      String // solo http o https
+  position Int // ordine scelto dalla persona
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("profile_links")
+}
+
 model SkillProof {
   id          String    @id @default(uuid()) @db.Uuid
   userSkillId String    @db.Uuid
@@ -636,11 +689,11 @@ model Project {
   title          String
   description    String
   imagePath      String?
-  status         ProjectStatus @default(APERTO)
+  status         ProjectStatus @default(IDEA)
   hiddenAt       DateTime?     @db.Timestamptz(3) // moderazione
   deletedAt      DateTime?     @db.Timestamptz(3) // eliminazione logica da parte del proprietario
   deletionReason String? // obbligatoria, comunicata ai membri
-  concludedAt    DateTime?     @db.Timestamptz(3)
+  concludedAt    DateTime?     @db.Timestamptz(3) // quando è diventato CONCLUSO o ABBANDONATO
   createdAt      DateTime      @default(now()) @db.Timestamptz(3)
   updatedAt      DateTime      @updatedAt @db.Timestamptz(3)
 
@@ -668,6 +721,7 @@ model ProjectRole {
   applications Application[]
   invitations  Invitation[]
   members      ProjectMember[]
+  logs         ProjectLog[]
 
   @@index([projectId, status])
   @@map("project_roles")
@@ -711,6 +765,7 @@ model ProjectLog {
   action       ProjectLogAction
   actorId      String           @db.Uuid
   targetUserId String?          @db.Uuid
+  roleId       String?          @db.Uuid // ruolo coinvolto (POSTI_MODIFICATI, INGRESSO, RIMOZIONE, USCITA)
   reason       String? // obbligatoria (validazione) per RIMOZIONE, USCITA, PASSAGGIO_PROPRIETA, ELIMINAZIONE
   fromStatus   ProjectStatus?
   toStatus     ProjectStatus?
@@ -718,9 +773,10 @@ model ProjectLog {
   newSeats     Int?
   createdAt    DateTime         @default(now()) @db.Timestamptz(3)
 
-  project    Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
-  actor      User    @relation("LogActor", fields: [actorId], references: [id])
-  targetUser User?   @relation("LogTarget", fields: [targetUserId], references: [id])
+  project    Project      @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  actor      User         @relation("LogActor", fields: [actorId], references: [id])
+  targetUser User?        @relation("LogTarget", fields: [targetUserId], references: [id])
+  role       ProjectRole? @relation(fields: [roleId], references: [id], onDelete: SetNull)
 
   @@index([projectId, createdAt])
   @@map("project_logs")
@@ -868,7 +924,8 @@ model Report {
   reportedUserId String?      @db.Uuid
   proofId        String?      @db.Uuid
   messageId      String?      @db.Uuid
-  reason         String
+  reason         String // codice del motivo scelto dalla lista (RF-16)
+  details        String? // dettagli facoltativi, max 500 caratteri
   status         ReportStatus @default(APERTA)
   handledById    String?      @db.Uuid
   handledAt      DateTime?    @db.Timestamptz(3)
@@ -878,7 +935,7 @@ model Report {
   reporter     User        @relation("Reporter", fields: [reporterId], references: [id])
   project      Project?    @relation(fields: [projectId], references: [id])
   reportedUser User?       @relation("ReportedUser", fields: [reportedUserId], references: [id])
-  proof        SkillProof? @relation(fields: [proofId], references: [id])
+  proof        SkillProof? @relation(fields: [proofId], references: [id], onDelete: Cascade)
   message      Message?    @relation(fields: [messageId], references: [id])
   handledBy    User?       @relation("ReportHandler", fields: [handledById], references: [id])
 
@@ -910,7 +967,7 @@ model AdminAuditLog {
 
 Legenda: ✅ sì · ❌ no · ⚠️ sì, con condizioni (vedi nota).
 "Utente" = Studente o Docente con account `ATTIVO` (stessi permessi). Proprietario e Membro sono **relativi a un progetto**: un utente è proprietario dei suoi progetti e semplice utente per gli altri. Admin = Amministratore.
-Un ospite (non loggato) può solo registrarsi, fare login, verificare l'email e recuperare la password. Un account `IN_ATTESA`, `RIFIUTATO` o `SOSPESO` non può fare login.
+Un ospite (non loggato) può solo registrarsi, fare login, verificare l'email, recuperare la password e leggere l'informativa sulla privacy. Un account `IN_ATTESA`, `RIFIUTATO`, `SOSPESO` o `ELIMINATO` non può fare login.
 
 ### 5.1 Account e profilo
 
@@ -931,7 +988,7 @@ Un ospite (non loggato) può solo registrarsi, fare login, verificare l'email e 
 | Vedere feed, dettaglio, ruoli e team di un progetto | ✅ | ✅ | ✅ | ✅ | i progetti nascosti dalla moderazione solo all'admin (e al proprietario, con avviso) |
 | Creare un progetto | ✅ | ✅ | ✅ | ❌ | l'admin non partecipa ai progetti |
 | Modificare titolo, descrizione, immagine | ❌ | ❌ | ⚠️ | ❌ | non se `CONCLUSO` |
-| Cambiare stato (aperto ↔ in lavorazione → concluso) | ❌ | ❌ | ✅ | ❌ | `CONCLUSO` è definitivo; notifica ai membri, riga nel log |
+| Cambiare stato (idea ↔ in corso → concluso o abbandonato) | ❌ | ❌ | ✅ | ❌ | `CONCLUSO` e `ABBANDONATO` sono definitivi, valgono le stesse regole; notifica ai membri, riga nel log |
 | Aggiungere, modificare, chiudere, riaprire ruoli | ❌ | ❌ | ⚠️ | ❌ | non se `CONCLUSO` |
 | Cambiare il numero di posti di un ruolo | ❌ | ❌ | ⚠️ | ❌ | non se `CONCLUSO`; mai sotto i posti occupati; riga nel log |
 | Eliminare un progetto (**motivazione obbligatoria**) | ❌ | ❌ | ✅ | ❌ | in qualsiasi stato; notifica con motivazione a tutti i membri; eliminazione logica |
@@ -966,13 +1023,20 @@ Un ospite (non loggato) può solo registrarsi, fare login, verificare l'email e 
 | Dashboard con contatori (utenti, segnalazioni, competenze proposte) | ❌ | ❌ | ❌ | ✅ |
 | Approvare / rifiutare account (motivo facoltativo) | ❌ | ❌ | ❌ | ✅ (approvazione solo con email verificata) |
 | Cambiare ruolo (Studente ↔ Docente ↔ Admin), sospendere / riattivare | ❌ | ❌ | ❌ | ✅ |
+| Creare un account già attivo (email di un dominio ammesso) | ❌ | ❌ | ❌ | ✅ |
+| Creare un link monouso per la password di un account attivo (24 ore) | ❌ | ❌ | ❌ | ✅ |
+| Eliminare un account (**motivazione obbligatoria**) | ❌ | ❌ | ❌ | ✅ |
 | Gestire i domini email ammessi | ❌ | ❌ | ❌ | ✅ |
 | Gestire percorsi, aree e competenze (aggiungi, modifica, disattiva) | ❌ | ❌ | ❌ | ✅ |
 | Approvare / rifiutare competenze proposte | ❌ | ❌ | ❌ | ✅ |
 | Gestire segnalazioni (archivia / nascondi contenuto o profilo / sospendi autore) | ❌ | ❌ | ❌ | ✅ |
 | Vedere il log admin | ❌ | ❌ | ❌ | ✅ |
 
-Un admin non può sospendere o declassare sé stesso, e deve restare sempre almeno un admin attivo.
+Un admin non può sospendere, declassare o eliminare sé stesso, e deve restare sempre almeno un admin attivo.
+
+**Account eliminato:** nome, email, password, bio, foto, link, competenze, prove e notifiche si cancellano davvero. La riga resta con il nome "Utente eliminato", perché progetti, messaggi e storico degli altri la usano. I suoi progetti non finiti diventano `ABBANDONATO`; dai team degli altri esce e il posto si libera. Il log admin conserva nome, email e motivo.
+
+**Immagini** (avatar, copertine, prove): si aprono solo con l'URL firmato che l'API mette nelle risposte a chi ha fatto l'accesso. Scade dopo 1–2 giorni.
 
 **Approvazione e verifica email:** il tasto Approva è attivo solo se `emailVerifiedAt` è valorizzato; gli account con email non ancora verificata compaiono in una sezione a parte, solo da leggere (o rifiutare). Il backend rifiuta l'approvazione di un account non verificato.
 
@@ -1012,6 +1076,7 @@ Un utente sospeso non può più scrivere; i suoi messaggi restano visibili agli 
 | Eliminazione del progetto (con motivazione) | `PROGETTO_ELIMINATO` | tutti i membri tranne il proprietario, e chi ha candidature o inviti in attesa |
 | Candidatura scaduta / annullata | `CANDIDATURA_SCADUTA` / `_ANNULLATA` | candidato |
 | Invito scaduto / annullato | `INVITO_SCADUTO` / `_ANNULLATO` | invitato e chi ha invitato |
+| Nuovo account da approvare (email verificata) | `NUOVA_REGISTRAZIONE` | tutti gli admin attivi |
 | Account approvato / rifiutato | `ACCOUNT_APPROVATO` / `_RIFIUTATO` | utente (anche via email, visto che prima dell'approvazione non può entrare) |
 | Competenza proposta approvata / rifiutata | `COMPETENZA_APPROVATA` / `_RIFIUTATA` | chi l'ha proposta |
 
@@ -1030,7 +1095,7 @@ Candidature e inviti **scaduti o annullati** generano una notifica ✅ (conferma
 | 1 | Un ruolo = un posto | ❌ **Cambiata:** ogni ruolo ha un numero di posti, modificabile in corso d'opera (es. da 2 a 3 programmatori) |
 | 2 | L'admin non partecipa ai progetti, account separato | ✅ Confermata. L'admin è la **segreteria** (o chi gestisce la piattaforma per la scuola) |
 | 3 | Docente come valore di `role` | ✅ Tenuta (non discussa, nessuna obiezione) |
-| 4 | `CONCLUSO` definitivo | ✅ Confermata |
+| 4 | `CONCLUSO` definitivo | ✅ Confermata. Dal 18/12 vale anche per `ABBANDONATO` |
 | 5 | Eliminazione solo se aperto e senza membri | ❌ **Cambiata:** il proprietario può eliminare in qualsiasi stato, con motivazione comunicata ai membri |
 | 6 | Log visibile ai membri attivi e all'admin | ✅ Confermata |
 | 7 | Scadenza 14 giorni anche per le candidature | ✅ Confermata |

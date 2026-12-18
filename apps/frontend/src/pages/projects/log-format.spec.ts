@@ -22,8 +22,8 @@ const entry = (over: Partial<ProjectLogEntry>): ProjectLogEntry => ({
 
 describe('logEntryText', () => {
   it('cambio di stato con i nomi degli stati', () => {
-    expect(logEntryText(entry({ fromStatus: 'APERTO', toStatus: 'IN_LAVORAZIONE' }), t)).toBe(
-      'Giulia Bianchi ha cambiato lo stato da Aperto a In lavorazione',
+    expect(logEntryText(entry({ fromStatus: 'IDEA', toStatus: 'IN_CORSO' }), t)).toBe(
+      'Giulia Bianchi ha cambiato lo stato da Idea a In corso',
     );
   });
 

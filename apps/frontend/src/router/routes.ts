@@ -26,6 +26,9 @@ export const routes: RouteRecordRaw[] = [
   { path: '/password-dimenticata', name: 'forgot-password', component: () => import('@/pages/auth/ForgotPasswordPage.vue'), meta: { layout: 'auth', guest: true } },
   { path: '/reimposta-password', name: 'reset-password', component: () => import('@/pages/auth/ResetPasswordPage.vue'), meta: { layout: 'auth', guest: true } },
 
+  // Pubblica, anche per chi è loggato (RN-05)
+  { path: '/privacy', name: 'privacy', component: () => import('@/pages/PrivacyPage.vue') },
+
   // App
   { path: '/', name: 'home', component: () => import('@/pages/home/HomePage.vue'), meta: { auth: true } },
   { path: '/benvenuto', name: 'onboarding', component: () => import('@/pages/profile/OnboardingPage.vue'), meta: { auth: true, roles: USERS } },

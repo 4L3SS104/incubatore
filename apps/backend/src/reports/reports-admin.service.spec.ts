@@ -166,7 +166,7 @@ describe('ReportsAdminService.detail (RF-16)', () => {
         kind: 'PROGETTO',
         title: 'Bot orari treni',
         text: 'Ritardi dei treni',
-        imageUrl: '/api/projects/p1/image?v=abc',
+        imageUrl: expect.stringContaining('/api/projects/p1/image?v=abc&exp='),
         messages: [],
       },
     });

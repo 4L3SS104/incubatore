@@ -51,8 +51,12 @@ Ogni utente ha un profilo con dati base e **competenze del catalogo** con livell
 - **Profilo nascosto** (RF-16): gli altri vedono solo nome e ruolo e "Profilo non disponibile"; `/projects` e `/proposals` rispondono 404; avatar e immagini delle prove non si scaricano. La persona stessa e l'admin lo vedono intero.
 - **Account non attivi** (in attesa, rifiutati): 404 per tutti tranne l'admin. I sospesi restano visibili.
 - **Email**: solo nel proprio profilo e per l'admin.
-- **Immagini** (avatar e prove): JPG, PNG o WebP fino a 5 MB, tipo controllato dal contenuto (`storage/image-upload.ts`, condiviso con le copertine). Le rotte `GET /api/users/:id/avatar` e `GET /api/proofs/:id/image` sono pubbliche perché `<img>` non manda il token; i nomi dei file sono UUID.
+- **Immagini** (avatar e prove): JPG, PNG o WebP fino a 5 MB, tipo controllato dal contenuto (`storage/image-upload.ts`, condiviso con le copertine). Le rotte `GET /api/users/:id/avatar` e `GET /api/proofs/:id/image` non chiedono il token, perché `<img>` non lo manda: dal 18/12 chiedono un URL firmato.
 - **Link delle prove**: solo `http://` o `https://` (niente `javascript:`), aperti con `rel="noopener noreferrer nofollow"`.
 - **Admin**: modifica solo Dati (nome, cognome, bio, avatar) e Account; competenze, prove, onboarding e disponibilità sono `@Roles('STUDENTE','DOCENTE')`. **[DA CONFERMARE]**
 - **Pulsanti Invita, Messaggio e Segnala** del profilo altrui arrivano con RF-11, la chat e RF-16.
 
+## Aggiornamento del 18/12/2026
+Confronto con la consegna ufficiale: mancavano questi punti.
+- **Anno di corso** (`User.studyYear`, 1–3, facoltativo) e **link esterni** (`profile_links`: nome e indirizzo, al massimo 5, solo `http://` o `https://`). Si modificano da Dati e si vedono nell'intestazione del profilo.
+- **Immagini**: servono gli URL firmati creati dall'API (`storage/signed-url.ts`). Senza firma, o scaduti, 403.

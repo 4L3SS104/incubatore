@@ -3,8 +3,10 @@ import type { Prisma } from '@prisma/client';
 import type { AuthUser } from '../auth/decorators/current-user.decorator.js';
 import { apiError } from '../common/api-error.js';
 import { PrismaService } from '../prisma/prisma.service.js';
+import { projectImageUrl } from '../projects/project-rules.js';
 import { MIME_TYPES } from '../storage/file-type.js';
 import { checkImage, type UploadedImage } from '../storage/image-upload.js';
+import { signedImageUrl } from '../storage/signed-url.js';
 import { StorageService } from '../storage/storage.service.js';
 import { effectiveAvailability } from './availability.js';
 import type {
@@ -14,7 +16,7 @@ import type {
   ProfileProjectDto,
   UpdateProfileDto,
 } from './dto/profile.dto.js';
-import { avatarUrl, fileVersion } from './user-chip.js';
+import { avatarUrl } from './user-chip.js';
 
 type Viewer = Pick<AuthUser, 'id' | 'role'>;
 type Db = Prisma.TransactionClient;
@@ -37,7 +39,10 @@ const profileSelect = {
   availableUntil: true,
   hoursPerWeek: true,
   availabilityPurposes: true,
+  contributionTypes: true,
   studyPath: { select: { id: true, name: true } },
+  studyYear: true,
+  links: { select: { label: true, url: true }, orderBy: { position: 'asc' } },
   skills: {
     select: {
       skillId: true,
@@ -54,9 +59,9 @@ const profileSelect = {
 
 export const userNotFound = () => apiError(HttpStatus.NOT_FOUND, 'USER_NOT_FOUND', 'Utente non trovato');
 
-/** URL dell'immagine di una prova (rotta pubblica, come la copertina dei progetti). */
+/** URL dell'immagine di una prova (firmato, come la copertina dei progetti). */
 export const proofImageUrl = (id: string, imagePath: string | null) =>
-  imagePath ? `/api/proofs/${id}/image?v=${fileVersion(imagePath)}` : null;
+  imagePath && signedImageUrl(`/api/proofs/${id}/image`, imagePath);
 
 /**
  * RF-06 profilo e RF-07 disponibilità: lettura del profilo (3 schede), dati base, avatar,
@@ -117,10 +122,13 @@ export class ProfileService {
       avatarUrl: full ? avatarUrl({ ...u, profileHiddenAt: null }) : null,
       bio: full ? u.bio : null,
       studyPath: full ? u.studyPath : null,
+      studyYear: full ? u.studyYear : null,
+      links: full ? u.links : [],
       availability: full ? availability : 'DA_AGGIORNARE',
       availableUntil: full && availability !== 'DA_AGGIORNARE' ? (u.availableUntil?.toISOString() ?? null) : null,
       hoursPerWeek: full ? u.hoursPerWeek : null,
       availabilityPurposes: full ? u.availabilityPurposes : [],
+      contributionTypes: full ? u.contributionTypes : [],
       skills,
       counts: full ? { ...counts, skills: skills.length } : { skills: 0, projects: 0, proposals: 0 },
       isMe,
@@ -146,7 +154,7 @@ export class ProfileService {
       id: m.project.id,
       title: m.project.title,
       status: m.project.status,
-      imageUrl: m.project.imagePath ? `/api/projects/${m.project.id}/image?v=${fileVersion(m.project.imagePath)}` : null,
+      imageUrl: projectImageUrl(m.project.id, m.project.imagePath),
       roleTitle: m.role?.title ?? null,
       isOwner: m.project.ownerId === userId && m.leftAt === null,
       current: m.leftAt === null,
@@ -155,11 +163,11 @@ export class ProfileService {
     }));
   }
 
-  /** Scheda Proposte: progetti creati dalla persona e ancora aperti. */
+  /** Scheda Proposte: progetti creati dalla persona e ancora allo stato di idea. */
   async proposals(userId: string, viewer: Viewer): Promise<ProfileProjectDto[]> {
     await this.ensureVisible(userId, viewer);
     const rows = await this.prisma.project.findMany({
-      where: { ownerId: userId, status: 'APERTO', ...this.visibleProjects(viewer) },
+      where: { ownerId: userId, status: 'IDEA', ...this.visibleProjects(viewer) },
       select: { id: true, title: true, status: true, imagePath: true, createdAt: true },
       orderBy: { createdAt: 'desc' },
     });
@@ -167,7 +175,7 @@ export class ProfileService {
       id: p.id,
       title: p.title,
       status: p.status,
-      imageUrl: p.imagePath ? `/api/projects/${p.id}/image?v=${fileVersion(p.imagePath)}` : null,
+      imageUrl: projectImageUrl(p.id, p.imagePath),
       roleTitle: null,
       isOwner: true,
       current: true,
@@ -185,7 +193,7 @@ export class ProfileService {
 
   // ─── Scrittura ───
 
-  /** Dati base: nome, cognome, bio, percorso di studio (deve essere attivo). */
+  /** Dati base: nome, cognome, bio, percorso di studio (deve essere attivo), anno e link esterni (si sostituiscono tutti). */
   async update(user: AuthUser, dto: UpdateProfileDto): Promise<ProfileDto> {
     if (dto.studyPathId) await ensureStudyPathActive(this.prisma, dto.studyPathId);
     await this.prisma.user.update({
@@ -195,6 +203,10 @@ export class ProfileService {
         ...(dto.lastName !== undefined ? { lastName: dto.lastName } : {}),
         ...(dto.bio !== undefined ? { bio: dto.bio } : {}),
         ...(dto.studyPathId !== undefined ? { studyPathId: dto.studyPathId } : {}),
+        ...(dto.studyYear !== undefined ? { studyYear: dto.studyYear } : {}),
+        ...(dto.links !== undefined
+          ? { links: { deleteMany: {}, create: dto.links.map(({ label, url }, position) => ({ label, url, position })) } }
+          : {}),
       },
     });
     return this.profile(user.id, user);
@@ -223,7 +235,7 @@ export class ProfileService {
     return this.profile(user.id, user);
   }
 
-  /** RF-07: stato a semaforo, "fino al" (futuro, max 1 anno), ore a settimana, per cosa. */
+  /** RF-07: stato a semaforo, "fino al" (futuro, max 1 anno), ore a settimana, per cosa e tipo di contributo. */
   async setAvailability(user: AuthUser, dto: AvailabilityDto, db: Db = this.prisma): Promise<void> {
     const until = dto.until ?? null;
     if (until) {
@@ -238,6 +250,7 @@ export class ProfileService {
         availableUntil: until,
         hoursPerWeek: dto.hoursPerWeek ?? null,
         availabilityPurposes: dto.purposes,
+        contributionTypes: dto.contributions ?? [],
       },
     });
   }
@@ -306,7 +319,7 @@ export class ProfileService {
   private async counts(userId: string, viewer: Viewer) {
     const [projects, proposals] = await Promise.all([
       this.prisma.projectMember.count({ where: { userId, project: this.visibleProjects(viewer) } }),
-      this.prisma.project.count({ where: { ownerId: userId, status: 'APERTO', ...this.visibleProjects(viewer) } }),
+      this.prisma.project.count({ where: { ownerId: userId, status: 'IDEA', ...this.visibleProjects(viewer) } }),
     ]);
     return { projects, proposals };
   }

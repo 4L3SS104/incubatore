@@ -20,7 +20,7 @@ describe('notifiche · testi (RF-15)', () => {
   });
 
   it('ogni causa di annullamento ha un testo', () => {
-    for (const cause of ['ROLE_FULL', 'ROLE_CLOSED', 'PROJECT_CONCLUDED', 'PROJECT_DELETED']) {
+    for (const cause of ['ROLE_FULL', 'ROLE_CLOSED', 'PROJECT_CONCLUDED', 'PROJECT_ABANDONED', 'PROJECT_DELETED']) {
       expect(typeof lookup(`notifications.causes.${cause}`)).toBe('string');
     }
   });
@@ -69,6 +69,12 @@ describe('notifiche · link (RF-15)', () => {
     expect(notificationLink({ type: 'CANDIDATURA_RICEVUTA', payload })).toEqual({ name: 'inbox', query: { scheda: 'candidature' } });
     expect(notificationLink({ type: 'INVITO_RICEVUTO', payload })).toEqual({ name: 'inbox', query: { scheda: 'inviti' } });
     expect(notificationLink({ type: 'CANDIDATURA_ACCETTATA', payload })).toEqual({ name: 'project-detail', params: { id: PROJECT } });
+  });
+
+  it('nuova registrazione: porta gli admin alle approvazioni', () => {
+    const n = { type: 'NUOVA_REGISTRAZIONE' as const, payload: { actorId: ME, actorName: 'Giulia Bianchi' } };
+    expect(notificationLink(n)).toEqual({ name: 'admin-approvals' });
+    expect(notificationText(n, t).params.actor).toBe('Giulia Bianchi');
   });
 
   it('progetto eliminato: nessun link; competenze: modifica profilo', () => {

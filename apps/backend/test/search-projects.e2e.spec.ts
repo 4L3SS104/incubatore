@@ -44,13 +44,13 @@ describe('API ricerca progetti e ruoli (RF-14)', () => {
 
   it('GET /search/projects: tutti i filtri convertiti', async () => {
     await http()
-      .get(`/api/search/projects?q=%20aule%20&skillIds=${VUE}&areaId=${AREA}&status=IN_LAVORAZIONE&onlyOpenRoles=true&page=2&pageSize=12`)
+      .get(`/api/search/projects?q=%20aule%20&skillIds=${VUE}&areaId=${AREA}&status=IN_CORSO&onlyOpenRoles=true&page=2&pageSize=12`)
       .expect(200);
     expect(search.projects.mock.calls[0][0]).toEqual({
       q: 'aule',
       skillIds: [VUE],
       areaId: AREA,
-      status: 'IN_LAVORAZIONE',
+      status: 'IN_CORSO',
       onlyOpenRoles: true,
       page: 2,
       pageSize: 12,

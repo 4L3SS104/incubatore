@@ -160,6 +160,9 @@ async function resend() {
       {{ t('auth.loginPage.noAccount') }}
       <RouterLink :to="{ name: 'register' }">{{ t('auth.loginPage.goToRegister') }}</RouterLink>
     </p>
+    <p class="switch">
+      <RouterLink :to="{ name: 'privacy' }">{{ t('privacy.title') }}</RouterLink>
+    </p>
   </section>
 </template>
 

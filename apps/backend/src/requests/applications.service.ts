@@ -5,7 +5,7 @@ import { apiError } from '../common/api-error.js';
 import { NotificationsService } from '../notifications/notifications.service.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { ProjectAccess } from '../projects/project-access.js';
-import { projectConcluded, roleNotFound } from '../projects/project-rules.js';
+import { isFinished, projectConcluded, roleNotFound } from '../projects/project-rules.js';
 import type { ApplicationDto, ProjectRequestsDto } from './dto/requests.dto.js';
 import { MembershipService } from './membership.service.js';
 import {
@@ -57,7 +57,7 @@ export class ApplicationsService {
           },
         });
         if (!role || !ProjectAccess.canSee(role.project, user)) throw roleNotFound();
-        if (role.project.status === 'CONCLUSO') throw projectConcluded();
+        if (isFinished(role.project.status)) throw projectConcluded();
         if (role.status !== 'APERTO') throw roleClosed();
         if (role._count.members >= role.seats) throw roleFull();
         const member = await tx.projectMember.findFirst({

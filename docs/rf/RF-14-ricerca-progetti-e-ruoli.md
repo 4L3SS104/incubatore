@@ -32,7 +32,7 @@ Trovare progetti e **ruoli aperti** in base a competenze e altri filtri.
 ## Scelte fatte nell'implementazione
 - **Rotte**: `GET /api/search/projects?q=&skillIds=&areaId=&status=&onlyOpenRoles=&page=&pageSize=` e `GET /api/search/roles?q=&skillIds=&areaId=&myLevel=&fitsMe=&page=&pageSize=`. Serve il login, valgono per tutti i ruoli. Pagina da 20, al massimo 50.
 - **Visibilità** come il feed di RF-08: niente progetti eliminati; i nascosti solo per l'admin e il proprietario.
-- **Progetti senza filtro Stato = non conclusi** (Aperto e In lavorazione), dai più recenti; i conclusi solo scegliendo Stato = Concluso. "Solo con ruoli aperti" esclude comunque i conclusi. Ordine e pagina nel DB (`skip`/`take`).
+- **Progetti senza filtro Stato = non conclusi** (Idea e In corso), dai più recenti; conclusi e abbandonati solo scegliendo quello stato. "Solo con ruoli aperti" li esclude comunque. Ordine e pagina nel DB (`skip`/`take`).
 - **Testo**: progetti per titolo, descrizione o competenza richiesta da un ruolo; ruoli per titolo, descrizione, titolo del progetto o competenza. Così "Vue" dà risultati coerenti nelle tre schede di Esplora.
 - **Competenze** (tutte): per i progetti, per ognuna c'è un ruolo che la richiede. **Area**: almeno una competenza richiesta è dell'area.
 - **Il mio livello** (nel documento era `minLevel`, nella rotta è `myLevel` perché il verso è opposto a RF-13): compaiono i ruoli che chiedono **al massimo** quel livello, per le competenze scelte o per tutte. In Prisma: `skills: { none: { minLevel: { in: livelliPiùAlti } } }`; un livello minimo vuoto non blocca mai.

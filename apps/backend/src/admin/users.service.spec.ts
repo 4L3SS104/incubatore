@@ -75,7 +75,7 @@ describe('AdminUsersService (RF-03)', () => {
     prisma.user.count.mockResolvedValueOnce(45).mockResolvedValueOnce(1);
     const page = await service.list({ page: 3, pageSize: 20, role: 'DOCENTE' });
     expect(prisma.user.findMany).toHaveBeenCalledWith(
-      expect.objectContaining({ skip: 40, take: 20, where: { role: 'DOCENTE' } }),
+      expect.objectContaining({ skip: 40, take: 20, where: { role: 'DOCENTE', status: { not: 'ELIMINATO' } } }),
     );
     expect(page).toMatchObject({ total: 45, page: 3, pageSize: 20, activeAdmins: 1 });
     expect(page.items[0]).toMatchObject({ id: USER_ID, createdAt: '2026-12-01T10:00:00.000Z', avatarUrl: null });

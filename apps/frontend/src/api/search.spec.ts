@@ -63,12 +63,12 @@ describe('ricerca progetti e ruoli, client API (RF-14)', () => {
     const query = projectsSearchQuery('aule', {
       skillIds: [VUE, FIGMA],
       areaId: AREA,
-      status: 'IN_LAVORAZIONE',
+      status: 'IN_CORSO',
       onlyOpenRoles: true,
       page: 3,
     });
     expect(query).toBe(
-      `?q=aule&skillIds=${VUE}&skillIds=${FIGMA}&areaId=${AREA}&status=IN_LAVORAZIONE&onlyOpenRoles=true&page=3`,
+      `?q=aule&skillIds=${VUE}&skillIds=${FIGMA}&areaId=${AREA}&status=IN_CORSO&onlyOpenRoles=true&page=3`,
     );
   });
 

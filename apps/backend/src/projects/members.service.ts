@@ -7,7 +7,7 @@ import { PrismaService } from '../prisma/prisma.service.js';
 import { toUserChip, userChipSelect } from '../profile/user-chip.js';
 import type { TeamDto } from './dto/members.dto.js';
 import { ProjectAccess } from './project-access.js';
-import { notOwner, projectConcluded, projectNotFound } from './project-rules.js';
+import { isFinished, notOwner, projectConcluded, projectNotFound } from './project-rules.js';
 import { RoleSeatsService } from './role-seats.service.js';
 
 type Db = Prisma.TransactionClient;
@@ -93,7 +93,7 @@ export class MembersService {
       const project = await tx.project.findUnique({ where: { id: projectId } });
       if (!project || project.deletedAt) throw projectNotFound();
       if (project.ownerId === user.id) throw cannotRemoveOwner();
-      if (project.status === 'CONCLUSO') throw projectConcluded();
+      if (isFinished(project.status)) throw projectConcluded();
 
       const roleId = await this.endMembership(tx, projectId, user.id);
       await tx.projectLog.create({

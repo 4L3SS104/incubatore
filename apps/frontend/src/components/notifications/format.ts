@@ -67,6 +67,8 @@ export function notificationLink(n: Pick<AppNotification, 'type' | 'payload'>): 
       return null;
     case 'ACCOUNT_APPROVATO':
       return { name: 'home' };
+    case 'NUOVA_REGISTRAZIONE':
+      return { name: 'admin-approvals' };
     case 'COMPETENZA_APPROVATA':
     case 'COMPETENZA_RIFIUTATA':
       return { name: 'profile-edit' };

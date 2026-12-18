@@ -1,12 +1,12 @@
 <script setup lang="ts">
-/** Campi della disponibilità (RF-07): semaforo, "fino al", ore a settimana, per cosa. Usato in Onboarding e Modifica profilo. */
+/** Campi della disponibilità (RF-07): semaforo, "fino al", ore a settimana, per cosa, tipo di contributo. Usato in Onboarding e Modifica profilo. */
 import Checkbox from 'primevue/checkbox';
 import DatePicker from 'primevue/datepicker';
 import InputNumber from 'primevue/inputnumber';
 import SelectButton from 'primevue/selectbutton';
 import { computed, useId } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { AVAILABILITY_CHOICES, AVAILABILITY_PURPOSES } from '@/api/profile';
+import { AVAILABILITY_CHOICES, AVAILABILITY_PURPOSES, CONTRIBUTION_TYPES } from '@/api/profile';
 import AvailabilityDot from '@/components/AvailabilityDot.vue';
 import type { AvailabilityDraft, UntilMode } from './availability';
 
@@ -28,6 +28,10 @@ function set<K extends keyof AvailabilityDraft>(key: K, value: AvailabilityDraft
 function togglePurpose(purpose: AvailabilityDraft['purposes'][number], on: boolean) {
   const others = model.value.purposes.filter((p) => p !== purpose);
   set('purposes', on ? [...others, purpose] : others);
+}
+function toggleContribution(type: AvailabilityDraft['contributions'][number], on: boolean) {
+  const others = model.value.contributions.filter((c) => c !== type);
+  set('contributions', on ? [...others, type] : others);
 }
 </script>
 
@@ -106,6 +110,19 @@ function togglePurpose(purpose: AvailabilityDraft['purposes'][number], on: boole
           @update:model-value="(on) => togglePurpose(purpose, on)"
         />
         <label :for="`${id}-${purpose}`">{{ t(`availabilityPurpose.${purpose}`) }}</label>
+      </div>
+    </fieldset>
+
+    <fieldset class="field purposes">
+      <legend class="label">{{ t('availabilityForm.contributions') }}</legend>
+      <div v-for="type in CONTRIBUTION_TYPES" :key="type" class="check">
+        <Checkbox
+          :input-id="`${id}-${type}`"
+          :model-value="model.contributions.includes(type)"
+          binary
+          @update:model-value="(on) => toggleContribution(type, on)"
+        />
+        <label :for="`${id}-${type}`">{{ t(`contributionType.${type}`) }}</label>
       </div>
     </fieldset>
   </div>

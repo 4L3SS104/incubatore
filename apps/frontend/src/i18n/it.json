@@ -54,7 +54,9 @@
         "weak": "Debole",
         "medium": "Media",
         "strong": "Forte"
-      }
+      },
+      "acceptPrivacy": "Ho letto l'informativa sulla privacy e la accetto",
+      "readPrivacy": "Leggi l'informativa (si apre in un'altra scheda)"
     },
     "email": "Email",
     "password": "Password",
@@ -77,7 +79,8 @@
       "required": "Campo obbligatorio",
       "email": "Inserisci un'email valida",
       "passwordRule": "Almeno 8 caratteri, con una maiuscola, un numero e un carattere speciale (es. ! ? # {'@'})",
-      "passwordMismatch": "Le due password non coincidono"
+      "passwordMismatch": "Le due password non coincidono",
+      "privacy": "Per registrarti devi accettare l'informativa sulla privacy"
     },
     "errors": {
       "EMAIL_DOMAIN_NOT_ALLOWED": "Questa email non è di un dominio ammesso. Usa l'email della scuola.",
@@ -387,7 +390,10 @@
         "COMPETENZA_RIFIUTATA": "Competenza rifiutata",
         "SEGNALAZIONE_GESTITA": "Segnalazione gestita",
         "CONTENUTO_NASCOSTO": "Contenuto nascosto",
-        "CONTENUTO_RIPRISTINATO": "Contenuto ripristinato"
+        "CONTENUTO_RIPRISTINATO": "Contenuto ripristinato",
+        "ACCOUNT_CREATO": "Account creato",
+        "ACCOUNT_ELIMINATO": "Account eliminato",
+        "LINK_PASSWORD_CREATO": "Link password creato"
       },
       "title": "Log admin",
       "filters": {
@@ -440,14 +446,16 @@
       "USER_NOT_PENDING": "L'account non è più in attesa: forse un altro admin l'ha già gestito.",
       "EMAIL_NOT_VERIFIED": "L'utente non ha ancora verificato l'email.",
       "NETWORK_ERROR": "Il server non risponde. Controlla la connessione e riprova.",
-      "CANNOT_TARGET_SELF": "Non puoi cambiare il ruolo o sospendere il tuo account.",
+      "CANNOT_TARGET_SELF": "Non puoi fare questa azione sul tuo account.",
       "LAST_ADMIN": "Deve restare almeno un admin attivo.",
-      "USER_NOT_ACTIVE": "Si può sospendere solo un account attivo.",
+      "USER_NOT_ACTIVE": "Questa azione vale solo per un account attivo.",
       "USER_NOT_SUSPENDED": "L'account non è sospeso: forse un altro admin l'ha già riattivato.",
       "FORBIDDEN": "Non hai più i permessi da admin.",
       "DOMAIN_INVALID": "Scrivi un dominio valido, per esempio studenti.itsincom.it.",
       "DOMAIN_EXISTS": "Il dominio è già nella lista.",
-      "DOMAIN_NOT_FOUND": "Dominio non trovato."
+      "DOMAIN_NOT_FOUND": "Dominio non trovato.",
+      "EMAIL_DOMAIN_NOT_ALLOWED": "Il dominio dell'email non è tra quelli ammessi: aggiungilo prima da Domini.",
+      "EMAIL_ALREADY_REGISTERED": "Esiste già un account con questa email."
     },
     "users": {
       "title": "Gestione utenti",
@@ -467,7 +475,8 @@
         "IN_ATTESA": "In attesa",
         "ATTIVO": "Attivo",
         "SOSPESO": "Sospeso",
-        "RIFIUTATO": "Rifiutato"
+        "RIFIUTATO": "Rifiutato",
+        "ELIMINATO": "Eliminato"
       },
       "columns": {
         "user": "Utente",
@@ -487,7 +496,12 @@
         "reactivate": "Riattiva",
         "reactivateFor": "Riattiva {name}",
         "profile": "Profilo",
-        "profileFor": "Apri il profilo di {name}"
+        "profileFor": "Apri il profilo di {name}",
+        "create": "Crea utente",
+        "link": "Link password",
+        "linkFor": "Crea un link per la password di {name}",
+        "delete": "Elimina",
+        "deleteFor": "Elimina l'account di {name}"
       },
       "locked": {
         "self": "È il tuo account: un altro admin può cambiarlo.",
@@ -509,7 +523,29 @@
       "done": {
         "role": "{name} ora è {role}.",
         "suspended": "Account di {name} sospeso.",
-        "reactivated": "Account di {name} riattivato."
+        "reactivated": "Account di {name} riattivato.",
+        "created": "Account di {name} creato.",
+        "deleted": "Account di {name} eliminato."
+      },
+      "createDialog": {
+        "title": "Crea utente",
+        "text": "L'account è subito attivo. Dopo la creazione ricevi un link da consegnare alla persona, che sceglie la password.",
+        "confirm": "Crea utente"
+      },
+      "linkDialog": {
+        "title": "Link per la password di {name}",
+        "text": "Consegna questo link alla persona: si usa una volta sola e vale fino al {date}.",
+        "label": "Link monouso",
+        "copy": "Copia",
+        "ok": "Link copiato.",
+        "failed": "Copia non riuscita: il link è selezionato, copialo a mano.",
+        "warning": "Chi ha il link può scegliere la password di questo account: mandalo solo alla persona giusta. Dopo la chiusura non si può rivedere.",
+        "close": "Ho finito"
+      },
+      "deleteDialog": {
+        "title": "Elimina l'account di {name}",
+        "text": "L'azione è definitiva. I dati personali si cancellano e al loro posto resta «Utente eliminato». I suoi progetti non ancora conclusi diventano abbandonati e negli altri team il posto si libera.",
+        "confirm": "Elimina account"
       }
     },
     "domains": {
@@ -553,9 +589,10 @@
     "teacher": "Docente"
   },
   "projectStatus": {
-    "APERTO": "Aperto",
-    "IN_LAVORAZIONE": "In lavorazione",
-    "CONCLUSO": "Concluso"
+    "IDEA": "Idea",
+    "IN_CORSO": "In corso",
+    "CONCLUSO": "Concluso",
+    "ABBANDONATO": "Abbandonato"
   },
   "roleStatus": {
     "APERTO": "Aperto",
@@ -632,7 +669,6 @@
     "detail": {
       "createdOn": "creato il {date}",
       "owner": "Proprietario",
-      "concludedBanner": "Progetto concluso il {date}: è in sola lettura.",
       "hiddenBanner": "Questo progetto è stato nascosto dalla moderazione: lo vedi solo tu e l'amministrazione.",
       "hiddenBannerAdmin": "Progetto nascosto dalla moderazione.",
       "deletedBanner": "Progetto eliminato il {date}. Motivo: {reason}",
@@ -661,12 +697,6 @@
         "delete": "Elimina progetto",
         "roles": "Gestisci ruoli e posti"
       },
-      "conclude": {
-        "title": "Concludere il progetto?",
-        "text": "Un progetto concluso non si può riaprire né modificare. I ruoli si chiudono e candidature e inviti in attesa vengono annullati.",
-        "confirm": "Concludi",
-        "cancel": "Annulla"
-      },
       "deleteDialog": {
         "title": "Eliminare il progetto?",
         "description": "I membri e chi ha richieste in attesa riceveranno una notifica con la motivazione.",
@@ -690,7 +720,24 @@
       "applyForRole": "Candidati per questo ruolo",
       "sideLabel": "Riepilogo del progetto",
       "seatsTitle": "Ruoli e posti",
-      "teamMore": "e altri {n}"
+      "teamMore": "e altri {n}",
+      "closedBanner": {
+        "CONCLUSO": "Progetto concluso il {date}: è in sola lettura.",
+        "ABBANDONATO": "Progetto abbandonato il {date}: è in sola lettura."
+      },
+      "closing": {
+        "cancel": "Annulla",
+        "CONCLUSO": {
+          "title": "Concludere il progetto?",
+          "text": "Un progetto concluso non si può riaprire né modificare. I ruoli si chiudono e candidature e inviti in attesa vengono annullati.",
+          "confirm": "Concludi"
+        },
+        "ABBANDONATO": {
+          "title": "Abbandonare il progetto?",
+          "text": "Un progetto abbandonato resta visibile ma non si può riaprire né modificare. I ruoli si chiudono, candidature e inviti in attesa vengono annullati e il team riceve una notifica.",
+          "confirm": "Abbandona"
+        }
+      }
     },
     "log": {
       "INGRESSO": "{target} è entrato nel team come «{role}»",
@@ -704,7 +751,7 @@
     },
     "errors": {
       "PROJECT_NOT_FOUND": "Progetto non trovato.",
-      "PROJECT_CONCLUDED": "Il progetto è concluso: non si può più modificare.",
+      "PROJECT_CONCLUDED": "Il progetto è concluso o abbandonato: non si può più modificare.",
       "INVALID_STATUS_TRANSITION": "Questo cambio di stato non è permesso.",
       "ROLE_NOT_FOUND": "Ruolo non trovato.",
       "SEATS_BELOW_TAKEN": "I posti non possono scendere sotto quelli già occupati.",
@@ -747,7 +794,9 @@
     "errors": {
       "required": "Scegli uno stato",
       "dateRequired": "Scegli la data"
-    }
+    },
+    "contributions": "Che contributo puoi dare (facoltativo)",
+    "contributionShort": "contributo: {list}"
   },
   "profile": {
     "loading": "Caricamento del profilo",
@@ -772,7 +821,7 @@
     "proofsOf": "Prove di {skill}",
     "noSkills": "Nessuna competenza nel profilo.",
     "noProjects": "Nessun progetto.",
-    "noProposals": "Nessun progetto aperto proposto.",
+    "noProposals": "Nessuna idea di progetto proposta.",
     "current": "Nel team",
     "past": "Ex membro",
     "owner": "Proprietario",
@@ -822,7 +871,16 @@
       "adminOnly": "L'account amministratore ha solo dati base e account.",
       "redoOnboarding": "Rifai l'onboarding",
       "redoOnboardingHint": "Ripercorri i passi iniziali per aggiungere percorso e competenze.",
-      "level": "Livello"
+      "level": "Livello",
+      "studyYear": "Anno di corso",
+      "noStudyYear": "Non indicato",
+      "links": "Link esterni",
+      "linksHint": "Portfolio, GitHub, LinkedIn… Al massimo {max}. Devono iniziare con https:// o http://",
+      "linkLabel": "Nome del link {n}",
+      "linkUrl": "Indirizzo {n}",
+      "addLink": "Aggiungi link",
+      "removeLink": "Togli",
+      "removeLinkOf": "Togli il link {n}"
     },
     "proofDialog": {
       "newTitle": "Nuova prova · {skill}",
@@ -855,8 +913,14 @@
       "IMAGE_REQUIRED": "Scegli un'immagine.",
       "FORBIDDEN": "Non hai i permessi per questa azione.",
       "NETWORK_ERROR": "Connessione assente: riprova.",
-      "generic": "Qualcosa non ha funzionato. Riprova."
-    }
+      "generic": "Qualcosa non ha funzionato. Riprova.",
+      "LINK_LABEL_REQUIRED": "Scrivi il nome di ogni link.",
+      "TOO_MANY_LINKS": "Al massimo 5 link.",
+      "STUDY_YEAR_INVALID": "L'anno di corso va da 1 a 3."
+    },
+    "year": "{n}° anno",
+    "links": "Link",
+    "newTab": "(si apre in un'altra scheda)"
   },
   "onboarding": {
     "title": "Benvenuto su Nido",
@@ -1030,7 +1094,8 @@
       "ROLE_FULL": "il ruolo è al completo",
       "ROLE_CLOSED": "il ruolo è stato chiuso",
       "PROJECT_CONCLUDED": "il progetto è concluso",
-      "PROJECT_DELETED": "il progetto è stato eliminato"
+      "PROJECT_DELETED": "il progetto è stato eliminato",
+      "PROJECT_ABANDONED": "il progetto è stato abbandonato"
     },
     "types": {
       "CANDIDATURA_RICEVUTA": "Nuova candidatura di {actor} come {role} in «{project}».",
@@ -1053,7 +1118,8 @@
       "ACCOUNT_RIFIUTATO": "La tua richiesta di registrazione non è stata accettata.",
       "COMPETENZA_APPROVATA": "La competenza «{skill}» che hai proposto è stata approvata.",
       "COMPETENZA_APPROVATA_RENAMED": "La competenza «{proposed}» che hai proposto è stata approvata come «{skill}».",
-      "COMPETENZA_RIFIUTATA": "La competenza «{skill}» che hai proposto non è stata approvata."
+      "COMPETENZA_RIFIUTATA": "La competenza «{skill}» che hai proposto non è stata approvata.",
+      "NUOVA_REGISTRAZIONE": "{actor} ha chiesto di registrarsi: l'account aspetta la tua approvazione."
     }
   },
   "members": {
@@ -1244,5 +1310,71 @@
       "CHAT_USER_NOT_FOUND": "A questa persona non si può scrivere.",
       "CHAT_SELF": "Non puoi scrivere a te stesso."
     }
+  },
+  "privacy": {
+    "title": "Informativa sulla privacy",
+    "updated": "Ultimo aggiornamento: 18 dicembre 2026",
+    "intro": "Nido è un progetto didattico dell'ITS INCOM: serve a far incontrare studenti e docenti e a formare team attorno ai progetti. Qui trovi quali dati raccoglie, perché, chi li vede e come farli cancellare.",
+    "sections": [
+      {
+        "title": "Quali dati raccogliamo",
+        "items": [
+          "Dati dell'account: nome, cognome, email della scuola e password. La password non si salva mai in chiaro, ma solo come hash.",
+          "Dati del profilo, che scegli tu se inserire: foto, bio, percorso e anno di studio, link esterni, competenze con le relative prove e disponibilità.",
+          "Attività: progetti, candidature, inviti, messaggi della chat, notifiche e segnalazioni.",
+          "Dati tecnici: indirizzo IP nei log del server e nel limite ai tentativi di accesso."
+        ]
+      },
+      {
+        "title": "Perché li usiamo",
+        "items": [
+          "Per farti accedere e per verificare che tu faccia parte della scuola.",
+          "Per farti trovare da altre persone e per gestire progetti e team.",
+          "Per la sicurezza e la moderazione della piattaforma.",
+          "Non facciamo pubblicità, non profiliamo e non vendiamo i dati."
+        ]
+      },
+      {
+        "title": "Chi li vede",
+        "items": [
+          "Le persone con un account approvato vedono il tuo profilo e i tuoi progetti.",
+          "La tua email la vedete solo tu e gli admin.",
+          "I messaggi della chat li vedono solo i partecipanti. Se un messaggio viene segnalato, gli admin vedono quel messaggio e quelli subito prima.",
+          "Gli admin vedono i dati necessari a gestire account e segnalazioni. Le loro azioni restano in un registro.",
+          "Le email di servizio passano dal fornitore di posta configurato per questa installazione."
+        ]
+      },
+      {
+        "title": "Cookie",
+        "items": [
+          "Usiamo un solo cookie tecnico, che tiene aperta la sessione per 7 giorni al massimo. Il codice della pagina non può leggerlo.",
+          "Non ci sono cookie di statistica o di terze parti."
+        ]
+      },
+      {
+        "title": "Per quanto tempo li conserviamo",
+        "items": [
+          "Finché l'account esiste. Puoi modificare o togliere i dati del profilo quando vuoi.",
+          "Se l'account viene eliminato, cancelliamo nome, email, password, foto, bio, link, competenze, prove e notifiche. Progetti e messaggi restano per le altre persone, con il nome «Utente eliminato».",
+          "Il registro delle azioni degli admin conserva nome ed email delle persone coinvolte, come prova di chi ha fatto cosa."
+        ]
+      },
+      {
+        "title": "I tuoi diritti",
+        "items": [
+          "Puoi vedere e correggere i tuoi dati da «Modifica profilo».",
+          "Per avere una copia dei dati, per cancellare l'account o per opporti a un uso dei dati, scrivi alla segreteria della scuola.",
+          "Se pensi che i tuoi dati siano trattati male, puoi rivolgerti al Garante per la protezione dei dati personali."
+        ]
+      }
+    ]
+  },
+  "contributionType": {
+    "SVILUPPO": "sviluppo",
+    "DESIGN": "design",
+    "CONTENUTI": "contenuti e testi",
+    "MARKETING": "marketing e comunicazione",
+    "ORGANIZZAZIONE": "organizzazione",
+    "CONSULENZA": "consulenza e supporto"
   }
 }

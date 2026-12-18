@@ -10,6 +10,7 @@ import { ProjectViewService } from '../src/projects/project-view.service.js';
 import { ProjectsController } from '../src/projects/projects.controller.js';
 import { ProjectsService } from '../src/projects/projects.service.js';
 import { setupApp } from '../src/setup.js';
+import { signedImageUrl } from '../src/storage/signed-url.js';
 
 /** Rotte di RF-08/09 con i service finti: percorsi, validazione dei DTO, rotte pubbliche. */
 describe('API progetti e ruoli (RF-08, RF-09)', () => {
@@ -137,7 +138,8 @@ describe('API progetti e ruoli (RF-08, RF-09)', () => {
   it('GET /projects/:id/image è pubblica e risponde con il tipo giusto', async () => {
     expect(Reflect.getMetadata(IS_PUBLIC_KEY, ProjectsController.prototype.image)).toBe(true);
     projects.image.mockResolvedValue({ data: Buffer.from('img'), mime: 'image/webp' });
-    const res = await http().get(`/api/projects/${id}/image?v=1`).expect(200);
+    await http().get(`/api/projects/${id}/image?v=1`).expect(403); // senza firma
+    const res = await http().get(signedImageUrl(`/api/projects/${id}/image`, 'x/1.png')).expect(200);
     expect(res.headers['content-type']).toBe('image/webp');
   });
 

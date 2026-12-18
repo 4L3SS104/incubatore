@@ -38,7 +38,7 @@
   --nido-success: #22b37a; /* Aperto, competenza dimostrata, Disponibile */
   --nido-success-text: #4fd39a;
   --nido-success-soft: #16352a;
-  --nido-warn: #e5a50a; /* In lavorazione, Poco disponibile */
+  --nido-warn: #e5a50a; /* In corso, Poco disponibile */
   --nido-warn-text: #f2c14e;
   --nido-warn-soft: #3a2f10;
   --nido-danger: #e5484d; /* errori, azioni distruttive, Non disponibile */

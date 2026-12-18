@@ -1,4 +1,5 @@
 import type { Prisma, ProjectStatus, SkillLevel, UserRole } from '@prisma/client';
+import { FINISHED_STATUSES } from '../projects/project-rules.js';
 import { levelsAtLeast, searchWords } from './people-filters.js';
 
 /** Filtri della scheda Progetti di Esplora (RF-14), già validati dal DTO. */
@@ -35,7 +36,7 @@ function visibleProject(viewer: Viewer): Prisma.ProjectWhereInput {
 
 /**
  * Filtro Prisma della scheda Progetti (RF-14).
- * - Senza stato scelto: solo progetti non conclusi (Aperto e In lavorazione).
+ * - Senza stato scelto: solo progetti non conclusi né abbandonati (Idea e In corso).
  * - Competenze: per ognuna, un ruolo del progetto la richiede. Area: almeno una competenza richiesta è dell'area.
  * - Testo: ogni parola nel titolo, nella descrizione o in una competenza richiesta.
  */
@@ -43,7 +44,7 @@ export function projectsWhere(filters: ProjectFilters, viewer: Viewer): Prisma.P
   const and: Prisma.ProjectWhereInput[] = [
     ...(filters.skillIds ?? []).map((skillId) => ({ roles: { some: { skills: { some: { skillId } } } } })),
     ...(filters.areaId ? [{ roles: { some: { skills: { some: { skill: { areaId: filters.areaId } } } } } }] : []),
-    ...(filters.onlyOpenRoles ? [{ status: { not: 'CONCLUSO' as const }, roles: { some: { status: 'APERTO' as const } } }] : []),
+    ...(filters.onlyOpenRoles ? [{ status: { notIn: FINISHED_STATUSES }, roles: { some: { status: 'APERTO' as const } } }] : []),
     ...searchWords(filters.q).map((word) => ({
       OR: [
         { title: contains(word) },
@@ -54,7 +55,7 @@ export function projectsWhere(filters: ProjectFilters, viewer: Viewer): Prisma.P
   ];
   return {
     ...visibleProject(viewer),
-    status: filters.status ?? { not: 'CONCLUSO' },
+    status: filters.status ?? { notIn: FINISHED_STATUSES },
     ...(and.length > 0 ? { AND: and } : {}),
   };
 }
@@ -85,7 +86,7 @@ export function rolesWhere(filters: RoleFilters, viewer: Viewer): Prisma.Project
   ];
   return {
     status: 'APERTO',
-    project: { ...visibleProject(viewer), status: { not: 'CONCLUSO' } },
+    project: { ...visibleProject(viewer), status: { notIn: FINISHED_STATUSES } },
     ...(and.length > 0 ? { AND: and } : {}),
   };
 }

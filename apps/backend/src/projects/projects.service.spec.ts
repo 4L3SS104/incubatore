@@ -20,7 +20,7 @@ const project = (over: object = {}) => ({
   title: 'App aule studio',
   description: 'Prenotare le aule',
   imagePath: null,
-  status: 'APERTO',
+  status: 'IDEA',
   hiddenAt: null,
   deletedAt: null,
   ...over,
@@ -151,17 +151,17 @@ describe('ProjectsService · cambio di stato (RF-08)', () => {
     t.prisma.projectMember.findMany.mockResolvedValue([{ userId: 'member-1' }]);
   });
 
-  it('APERTO → IN_LAVORAZIONE: riga nello storico e notifica ai membri (non al proprietario)', async () => {
-    await t.projects.changeStatus(OWNER, 'p1', 'IN_LAVORAZIONE');
+  it('IDEA → IN_CORSO: riga nello storico e notifica ai membri (non al proprietario)', async () => {
+    await t.projects.changeStatus(OWNER, 'p1', 'IN_CORSO');
 
     expect(t.prisma.projectLog.create).toHaveBeenCalledWith({
-      data: { projectId: 'p1', action: 'CAMBIO_STATO', actorId: OWNER.id, fromStatus: 'APERTO', toStatus: 'IN_LAVORAZIONE' },
+      data: { projectId: 'p1', action: 'CAMBIO_STATO', actorId: OWNER.id, fromStatus: 'IDEA', toStatus: 'IN_CORSO' },
     });
     expect(t.prisma.projectMember.findMany.mock.calls[0][0].where).toMatchObject({ userId: { not: OWNER.id } });
     expect(t.notifications.notify.mock.calls[0][0]).toMatchObject({
       recipientId: 'member-1',
       type: 'STATO_PROGETTO_CAMBIATO',
-      payload: { projectId: 'p1', fromStatus: 'APERTO', toStatus: 'IN_LAVORAZIONE' },
+      payload: { projectId: 'p1', fromStatus: 'IDEA', toStatus: 'IN_CORSO' },
     });
     expect(t.seats.cancelPending).not.toHaveBeenCalled();
   });
@@ -174,13 +174,21 @@ describe('ProjectsService · cambio di stato (RF-08)', () => {
     expect(t.seats.cancelPending.mock.calls[0][2]).toBe('PROJECT_CONCLUDED');
   });
 
+  it('→ ABBANDONATO: come CONCLUSO, con la causa giusta per chi aveva richieste in attesa', async () => {
+    await t.projects.changeStatus(OWNER, 'p1', 'ABBANDONATO');
+    expect(t.prisma.project.update.mock.calls[0][0].data).toMatchObject({ status: 'ABBANDONATO', concludedAt: expect.any(Date) });
+    expect(t.prisma.projectRole.updateMany).toHaveBeenCalledWith({ where: { projectId: 'p1' }, data: { status: 'CHIUSO' } });
+    t.prisma.project.findUnique.mockResolvedValue(project({ status: 'ABBANDONATO' }));
+    expect((await failure(t.projects.changeStatus(OWNER, 'p1', 'IN_CORSO'))).code).toBe('PROJECT_CONCLUDED');
+  });
+
   it('da CONCLUSO non si torna indietro: 409 PROJECT_CONCLUDED', async () => {
     t.prisma.project.findUnique.mockResolvedValue(project({ status: 'CONCLUSO' }));
-    expect((await failure(t.projects.changeStatus(OWNER, 'p1', 'APERTO'))).code).toBe('PROJECT_CONCLUDED');
+    expect((await failure(t.projects.changeStatus(OWNER, 'p1', 'IDEA'))).code).toBe('PROJECT_CONCLUDED');
   });
 
   it('stesso stato: 409 INVALID_STATUS_TRANSITION', async () => {
-    expect((await failure(t.projects.changeStatus(OWNER, 'p1', 'APERTO'))).code).toBe('INVALID_STATUS_TRANSITION');
+    expect((await failure(t.projects.changeStatus(OWNER, 'p1', 'IDEA'))).code).toBe('INVALID_STATUS_TRANSITION');
     expect(t.prisma.project.update).not.toHaveBeenCalled();
   });
 

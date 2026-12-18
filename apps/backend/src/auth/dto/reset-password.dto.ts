@@ -1,6 +1,6 @@
-import { ApiProperty } from '@nestjs/swagger';
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Transform } from 'class-transformer';
-import { IsEmail, IsString, Length, MaxLength } from 'class-validator';
+import { IsBoolean, IsEmail, IsOptional, IsString, Length, MaxLength } from 'class-validator';
 import { PasswordRules } from '../password.rules.js';
 
 export class ForgotPasswordDto {
@@ -12,11 +12,16 @@ export class ForgotPasswordDto {
 }
 
 export class ResetPasswordDto {
-  @ApiProperty({ description: "Token ricevuto nel link dell'email" })
+  @ApiProperty({ description: "Token del link ricevuto per email o da un admin" })
   @IsString()
   @Length(20, 200)
   token: string;
 
   @PasswordRules()
   password: string;
+
+  @ApiPropertyOptional({ description: "Informativa accettata: serve solo a chi non l'ha ancora fatto (account creato da un admin)" })
+  @IsOptional()
+  @IsBoolean()
+  acceptPrivacy?: boolean;
 }
