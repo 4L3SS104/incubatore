@@ -104,7 +104,7 @@ export class CreateProjectDto {
 export class UpdateProjectDto extends PartialType(PickType(CreateProjectDto, ['title', 'description'] as const)) {}
 
 export class ChangeStatusDto {
-  @ApiProperty({ enum: ProjectStatus, description: 'APERTO ↔ IN_LAVORAZIONE → CONCLUSO (definitivo)' })
+  @ApiProperty({ enum: ProjectStatus, description: 'IDEA ↔ IN_CORSO → CONCLUSO o ABBANDONATO (definitivi)' })
   @IsEnum(ProjectStatus)
   status: ProjectStatus;
 }

@@ -96,7 +96,7 @@ export class ProfileCountsDto {
   @ApiProperty({ description: 'Progetti di cui è o è stato membro' })
   projects: number;
 
-  @ApiProperty({ description: 'Progetti creati e ancora aperti' })
+  @ApiProperty({ description: 'Progetti creati e ancora allo stato di IDEA' })
   proposals: number;
 }
 

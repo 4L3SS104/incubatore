@@ -6,11 +6,16 @@ import { apiError } from '../common/api-error.js';
  * Regole pure di RF-08 e RF-09 (niente database): si testano da sole.
  */
 
-/** Cambi di stato permessi: APERTO ↔ IN_LAVORAZIONE → CONCLUSO. CONCLUSO è definitivo. */
+/** Stati finali: il progetto è in sola lettura e i ruoli sono chiusi. */
+export const FINISHED_STATUSES: ProjectStatus[] = ['CONCLUSO', 'ABBANDONATO'];
+export const isFinished = (status: ProjectStatus): boolean => FINISHED_STATUSES.includes(status);
+
+/** Cambi di stato permessi: IDEA ↔ IN_CORSO → CONCLUSO o ABBANDONATO, che sono definitivi. */
 const TRANSITIONS: Record<ProjectStatus, readonly ProjectStatus[]> = {
-  APERTO: ['IN_LAVORAZIONE', 'CONCLUSO'],
-  IN_LAVORAZIONE: ['APERTO', 'CONCLUSO'],
+  IDEA: ['IN_CORSO', 'CONCLUSO', 'ABBANDONATO'],
+  IN_CORSO: ['IDEA', 'CONCLUSO', 'ABBANDONATO'],
   CONCLUSO: [],
+  ABBANDONATO: [],
 };
 
 export function canTransition(from: ProjectStatus, to: ProjectStatus): boolean {
@@ -63,5 +68,5 @@ export const projectNotFound = () => apiError(HttpStatus.NOT_FOUND, 'PROJECT_NOT
 export const notOwner = () =>
   apiError(HttpStatus.FORBIDDEN, 'FORBIDDEN', 'Solo il proprietario può fare questa azione');
 export const projectConcluded = () =>
-  apiError(HttpStatus.CONFLICT, 'PROJECT_CONCLUDED', 'Il progetto è concluso: è in sola lettura');
+  apiError(HttpStatus.CONFLICT, 'PROJECT_CONCLUDED', 'Il progetto è concluso o abbandonato: è in sola lettura');
 export const roleNotFound = () => apiError(HttpStatus.NOT_FOUND, 'ROLE_NOT_FOUND', 'Ruolo non trovato');

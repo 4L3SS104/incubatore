@@ -1,7 +1,7 @@
 import { HttpStatus, Injectable } from '@nestjs/common';
 import type { Prisma } from '@prisma/client';
 import { apiError } from '../common/api-error.js';
-import { projectConcluded, projectNotFound } from '../projects/project-rules.js';
+import { isFinished, projectConcluded, projectNotFound } from '../projects/project-rules.js';
 import { RoleSeatsService } from '../projects/role-seats.service.js';
 import { alreadyMember, lockRole, roleClosed, roleFull } from './request-rules.js';
 
@@ -44,7 +44,7 @@ export class MembershipService {
       },
     });
     if (!role || role.project.deletedAt) throw projectNotFound();
-    if (role.project.status === 'CONCLUSO') throw projectConcluded();
+    if (isFinished(role.project.status)) throw projectConcluded();
     if (role.status !== 'APERTO') throw roleClosed();
     if (role._count.members >= role.seats) throw roleFull();
 

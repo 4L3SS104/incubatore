@@ -14,7 +14,7 @@ export type ExploreTab = (typeof EXPLORE_TABS)[number];
 
 export const SKILL_LEVELS: SkillLevel[] = ['BASE', 'INTERMEDIO', 'AVANZATO'];
 export const AVAILABILITIES: Availability[] = ['DISPONIBILE', 'POCO_DISPONIBILE', 'NON_DISPONIBILE', 'DA_AGGIORNARE'];
-export const PROJECT_STATUSES: ProjectStatus[] = ['APERTO', 'IN_LAVORAZIONE', 'CONCLUSO'];
+export const PROJECT_STATUSES: ProjectStatus[] = ['IDEA', 'IN_CORSO', 'CONCLUSO', 'ABBANDONATO'];
 
 /** Stessi limiti del backend (`SearchQueryDto`). */
 export const MAX_QUERY_LENGTH = 100;

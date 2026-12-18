@@ -20,7 +20,7 @@ const project = (id: string, ownerId: string, roles: ProjectRole[]): ProjectCard
   title: id,
   description: '',
   imageUrl: null,
-  status: 'APERTO',
+  status: 'IDEA',
   createdAt: '2026-12-15T09:00:00.000Z',
   owner: { id: ownerId, firstName: 'X', lastName: 'Y', role: 'STUDENTE', availability: 'DISPONIBILE', avatarUrl: null },
   hidden: false,

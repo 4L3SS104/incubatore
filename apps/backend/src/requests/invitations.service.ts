@@ -5,7 +5,7 @@ import { apiError } from '../common/api-error.js';
 import { NotificationsService } from '../notifications/notifications.service.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { effectiveAvailability } from '../profile/availability.js';
-import { projectConcluded, roleNotFound } from '../projects/project-rules.js';
+import { FINISHED_STATUSES, isFinished, projectConcluded, roleNotFound } from '../projects/project-rules.js';
 import { rolePayload } from './applications.service.js';
 import type { InvitableProjectDto, InvitationDto, InviteResultDto, InviteWarning } from './dto/requests.dto.js';
 import { MembershipService } from './membership.service.js';
@@ -59,7 +59,7 @@ export class InvitationsService {
         if (role.project.ownerId !== user.id) {
           throw apiError(HttpStatus.FORBIDDEN, 'FORBIDDEN', 'Solo il proprietario del progetto può invitare');
         }
-        if (role.project.status === 'CONCLUSO') throw projectConcluded();
+        if (isFinished(role.project.status)) throw projectConcluded();
         if (role.status !== 'APERTO') throw roleClosed();
         if (role._count.members >= role.seats) throw roleFull();
 
@@ -192,7 +192,7 @@ export class InvitationsService {
     if (user.role === 'ADMIN') return [];
     const now = new Date();
     const projects = await this.prisma.project.findMany({
-      where: { ownerId: user.id, deletedAt: null, status: { not: 'CONCLUSO' }, roles: { some: { status: 'APERTO' } } },
+      where: { ownerId: user.id, deletedAt: null, status: { notIn: FINISHED_STATUSES }, roles: { some: { status: 'APERTO' } } },
       select: {
         id: true,
         title: true,

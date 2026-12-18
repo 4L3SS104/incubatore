@@ -59,9 +59,10 @@ enum SkillStatus {
 }
 
 enum ProjectStatus {
-  APERTO
-  IN_LAVORAZIONE
-  CONCLUSO
+  IDEA
+  IN_CORSO
+  CONCLUSO // definitivo, sola lettura
+  ABBANDONATO // definitivo, sola lettura
 }
 
 enum ProjectRoleStatus {
@@ -338,11 +339,11 @@ model Project {
   title          String
   description    String
   imagePath      String?
-  status         ProjectStatus @default(APERTO)
+  status         ProjectStatus @default(IDEA)
   hiddenAt       DateTime?     @db.Timestamptz(3) // moderazione
   deletedAt      DateTime?     @db.Timestamptz(3) // eliminazione logica da parte del proprietario
   deletionReason String? // obbligatoria, comunicata ai membri
-  concludedAt    DateTime?     @db.Timestamptz(3)
+  concludedAt    DateTime?     @db.Timestamptz(3) // quando è diventato CONCLUSO o ABBANDONATO
   createdAt      DateTime      @default(now()) @db.Timestamptz(3)
   updatedAt      DateTime      @updatedAt @db.Timestamptz(3)
 

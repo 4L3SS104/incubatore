@@ -27,7 +27,7 @@ describe('ProjectAccess · chi vede un progetto (§5.2)', () => {
 });
 
 describe('Permessi nel dettaglio: pulsanti per chi guarda (U3)', () => {
-  const flags = { isAdmin: false, isOwner: false, isMember: false, status: 'APERTO', deleted: false };
+  const flags = { isAdmin: false, isOwner: false, isMember: false, status: 'IDEA' as const, deleted: false };
 
   it('visitatore: candidarsi e segnalare', () => {
     const p = permissions(flags);

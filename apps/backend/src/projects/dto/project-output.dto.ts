@@ -123,7 +123,7 @@ export class ProjectMemberDto {
 
 /** Cosa può fare chi guarda: il backend lo calcola, il frontend mostra solo i pulsanti giusti. */
 export class ProjectPermissionsDto {
-  @ApiProperty({ description: 'Proprietario e progetto non concluso' })
+  @ApiProperty({ description: 'Proprietario e progetto non concluso né abbandonato' })
   canEdit: boolean;
 
   @ApiProperty()

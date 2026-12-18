@@ -1,5 +1,5 @@
 import type { Prisma, SkillLevel, UserRole } from '@prisma/client';
-import { projectImageUrl } from '../projects/project-rules.js';
+import { isFinished, projectImageUrl } from '../projects/project-rules.js';
 import { roleSelect, toRole } from '../projects/project-view.service.js';
 
 // ─── Scheda Progetti ───
@@ -19,7 +19,7 @@ export type ProjectThumbRow = Prisma.ProjectGetPayload<{ select: typeof projectT
 /** Miniatura della scheda Progetti (RF-14): ruoli aperti = APERTI con posti liberi, zero se il progetto è concluso. */
 export function toProjectThumb(row: ProjectThumbRow) {
   const openRoles =
-    row.status === 'CONCLUSO' ? 0 : row.roles.filter((r) => r.status === 'APERTO' && r._count.members < r.seats).length;
+    isFinished(row.status) ? 0 : row.roles.filter((r) => r.status === 'APERTO' && r._count.members < r.seats).length;
   return {
     id: row.id,
     title: row.title,

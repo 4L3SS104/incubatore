@@ -4,20 +4,24 @@ import { canTransition, decodeCursor, encodeCursor, matchesRole, projectImageUrl
 
 describe('RF-08 · transizioni di stato', () => {
   it.each([
-    ['APERTO', 'IN_LAVORAZIONE'],
-    ['IN_LAVORAZIONE', 'APERTO'],
-    ['APERTO', 'CONCLUSO'],
-    ['IN_LAVORAZIONE', 'CONCLUSO'],
+    ['IDEA', 'IN_CORSO'],
+    ['IN_CORSO', 'IDEA'],
+    ['IDEA', 'CONCLUSO'],
+    ['IN_CORSO', 'CONCLUSO'],
+    ['IDEA', 'ABBANDONATO'],
+    ['IN_CORSO', 'ABBANDONATO'],
   ] as const)('%s → %s: permessa', (from, to) => {
     expect(canTransition(from, to)).toBe(true);
   });
 
   it.each([
-    ['CONCLUSO', 'APERTO'],
-    ['CONCLUSO', 'IN_LAVORAZIONE'],
-    ['APERTO', 'APERTO'],
-    ['IN_LAVORAZIONE', 'IN_LAVORAZIONE'],
-  ] as const)('%s → %s: non permessa (CONCLUSO è definitivo)', (from, to) => {
+    ['CONCLUSO', 'IDEA'],
+    ['CONCLUSO', 'IN_CORSO'],
+    ['ABBANDONATO', 'IDEA'],
+    ['ABBANDONATO', 'CONCLUSO'],
+    ['IDEA', 'IDEA'],
+    ['IN_CORSO', 'IN_CORSO'],
+  ] as const)('%s → %s: non permessa (CONCLUSO e ABBANDONATO sono definitivi)', (from, to) => {
     expect(canTransition(from, to)).toBe(false);
   });
 });

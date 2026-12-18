@@ -161,11 +161,11 @@ export class ProfileService {
     }));
   }
 
-  /** Scheda Proposte: progetti creati dalla persona e ancora aperti. */
+  /** Scheda Proposte: progetti creati dalla persona e ancora allo stato di idea. */
   async proposals(userId: string, viewer: Viewer): Promise<ProfileProjectDto[]> {
     await this.ensureVisible(userId, viewer);
     const rows = await this.prisma.project.findMany({
-      where: { ownerId: userId, status: 'APERTO', ...this.visibleProjects(viewer) },
+      where: { ownerId: userId, status: 'IDEA', ...this.visibleProjects(viewer) },
       select: { id: true, title: true, status: true, imagePath: true, createdAt: true },
       orderBy: { createdAt: 'desc' },
     });
@@ -317,7 +317,7 @@ export class ProfileService {
   private async counts(userId: string, viewer: Viewer) {
     const [projects, proposals] = await Promise.all([
       this.prisma.projectMember.count({ where: { userId, project: this.visibleProjects(viewer) } }),
-      this.prisma.project.count({ where: { ownerId: userId, status: 'APERTO', ...this.visibleProjects(viewer) } }),
+      this.prisma.project.count({ where: { ownerId: userId, status: 'IDEA', ...this.visibleProjects(viewer) } }),
     ]);
     return { projects, proposals };
   }

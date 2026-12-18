@@ -556,9 +556,10 @@
     "teacher": "Docente"
   },
   "projectStatus": {
-    "APERTO": "Aperto",
-    "IN_LAVORAZIONE": "In lavorazione",
-    "CONCLUSO": "Concluso"
+    "IDEA": "Idea",
+    "IN_CORSO": "In corso",
+    "CONCLUSO": "Concluso",
+    "ABBANDONATO": "Abbandonato"
   },
   "roleStatus": {
     "APERTO": "Aperto",
@@ -635,7 +636,6 @@
     "detail": {
       "createdOn": "creato il {date}",
       "owner": "Proprietario",
-      "concludedBanner": "Progetto concluso il {date}: è in sola lettura.",
       "hiddenBanner": "Questo progetto è stato nascosto dalla moderazione: lo vedi solo tu e l'amministrazione.",
       "hiddenBannerAdmin": "Progetto nascosto dalla moderazione.",
       "deletedBanner": "Progetto eliminato il {date}. Motivo: {reason}",
@@ -664,12 +664,6 @@
         "delete": "Elimina progetto",
         "roles": "Gestisci ruoli e posti"
       },
-      "conclude": {
-        "title": "Concludere il progetto?",
-        "text": "Un progetto concluso non si può riaprire né modificare. I ruoli si chiudono e candidature e inviti in attesa vengono annullati.",
-        "confirm": "Concludi",
-        "cancel": "Annulla"
-      },
       "deleteDialog": {
         "title": "Eliminare il progetto?",
         "description": "I membri e chi ha richieste in attesa riceveranno una notifica con la motivazione.",
@@ -693,7 +687,24 @@
       "applyForRole": "Candidati per questo ruolo",
       "sideLabel": "Riepilogo del progetto",
       "seatsTitle": "Ruoli e posti",
-      "teamMore": "e altri {n}"
+      "teamMore": "e altri {n}",
+      "closedBanner": {
+        "CONCLUSO": "Progetto concluso il {date}: è in sola lettura.",
+        "ABBANDONATO": "Progetto abbandonato il {date}: è in sola lettura."
+      },
+      "closing": {
+        "cancel": "Annulla",
+        "CONCLUSO": {
+          "title": "Concludere il progetto?",
+          "text": "Un progetto concluso non si può riaprire né modificare. I ruoli si chiudono e candidature e inviti in attesa vengono annullati.",
+          "confirm": "Concludi"
+        },
+        "ABBANDONATO": {
+          "title": "Abbandonare il progetto?",
+          "text": "Un progetto abbandonato resta visibile ma non si può riaprire né modificare. I ruoli si chiudono, candidature e inviti in attesa vengono annullati e il team riceve una notifica.",
+          "confirm": "Abbandona"
+        }
+      }
     },
     "log": {
       "INGRESSO": "{target} è entrato nel team come «{role}»",
@@ -707,7 +718,7 @@
     },
     "errors": {
       "PROJECT_NOT_FOUND": "Progetto non trovato.",
-      "PROJECT_CONCLUDED": "Il progetto è concluso: non si può più modificare.",
+      "PROJECT_CONCLUDED": "Il progetto è concluso o abbandonato: non si può più modificare.",
       "INVALID_STATUS_TRANSITION": "Questo cambio di stato non è permesso.",
       "ROLE_NOT_FOUND": "Ruolo non trovato.",
       "SEATS_BELOW_TAKEN": "I posti non possono scendere sotto quelli già occupati.",
@@ -777,7 +788,7 @@
     "proofsOf": "Prove di {skill}",
     "noSkills": "Nessuna competenza nel profilo.",
     "noProjects": "Nessun progetto.",
-    "noProposals": "Nessun progetto aperto proposto.",
+    "noProposals": "Nessuna idea di progetto proposta.",
     "current": "Nel team",
     "past": "Ex membro",
     "owner": "Proprietario",
@@ -1050,7 +1061,8 @@
       "ROLE_FULL": "il ruolo è al completo",
       "ROLE_CLOSED": "il ruolo è stato chiuso",
       "PROJECT_CONCLUDED": "il progetto è concluso",
-      "PROJECT_DELETED": "il progetto è stato eliminato"
+      "PROJECT_DELETED": "il progetto è stato eliminato",
+      "PROJECT_ABANDONED": "il progetto è stato abbandonato"
     },
     "types": {
       "CANDIDATURA_RICEVUTA": "Nuova candidatura di {actor} come {role} in «{project}».",

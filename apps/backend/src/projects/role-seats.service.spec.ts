@@ -3,7 +3,7 @@ import type { NotificationsService } from '../notifications/notifications.servic
 import { RoleSeatsService } from './role-seats.service.js';
 
 const OWNER = 'owner-1';
-const PROJECT = { id: 'p1', title: 'App aule studio', status: 'APERTO' };
+const PROJECT = { id: 'p1', title: 'App aule studio', status: 'IDEA' };
 
 function setup() {
   const db = {

@@ -151,9 +151,9 @@ export class ProjectsController {
   @Post(':id/status')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({
-    summary: 'Cambia lo stato: APERTO ↔ IN_LAVORAZIONE → CONCLUSO (proprietario)',
+    summary: 'Cambia lo stato: IDEA ↔ IN_CORSO → CONCLUSO o ABBANDONATO (proprietario)',
     description:
-      'CONCLUSO è definitivo: chiude i ruoli e annulla candidature e inviti in attesa. ' +
+      'CONCLUSO e ABBANDONATO sono definitivi: chiudono i ruoli e annullano candidature e inviti in attesa. ' +
       'Notifica STATO_PROGETTO_CAMBIATO ai membri, riga nello storico.',
   })
   @ApiOkResponse({ type: ProjectDetailDto })

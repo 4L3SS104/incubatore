@@ -20,7 +20,7 @@ describe('notifiche · testi (RF-15)', () => {
   });
 
   it('ogni causa di annullamento ha un testo', () => {
-    for (const cause of ['ROLE_FULL', 'ROLE_CLOSED', 'PROJECT_CONCLUDED', 'PROJECT_DELETED']) {
+    for (const cause of ['ROLE_FULL', 'ROLE_CLOSED', 'PROJECT_CONCLUDED', 'PROJECT_ABANDONED', 'PROJECT_DELETED']) {
       expect(typeof lookup(`notifications.causes.${cause}`)).toBe('string');
     }
   });

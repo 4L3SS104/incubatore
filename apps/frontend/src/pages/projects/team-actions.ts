@@ -1,14 +1,14 @@
 import type { Team, TeamMember } from '@/api/members';
-import type { ProjectPermissions, ProjectStatus } from '@/api/projects';
+import { isFinished, type ProjectPermissions, type ProjectStatus } from '@/api/projects';
 
 /**
  * RF-12: quali azioni sul team mostrare a chi guarda. I permessi veri li controlla il backend;
  * qui si decide solo cosa far vedere, a partire dai permessi che il backend calcola nel dettaglio.
- * Su un progetto CONCLUSO (sola lettura) non si mostra nessuna azione.
+ * Su un progetto concluso o abbandonato (sola lettura) non si mostra nessuna azione.
  */
 type ProjectView = { status: ProjectStatus; permissions: Pick<ProjectPermissions, 'canEdit' | 'canLeave'> };
 
-const editable = (p: ProjectView) => p.status !== 'CONCLUSO';
+const editable = (p: ProjectView) => !isFinished(p.status);
 
 /** "Rimuovi": il proprietario (che può modificare) su un membro attivo che non è il proprietario. */
 export function canRemove(p: ProjectView, member: TeamMember): boolean {

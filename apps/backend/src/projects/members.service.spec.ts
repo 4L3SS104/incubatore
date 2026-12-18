@@ -15,7 +15,7 @@ const project = (over: object = {}) => ({
   id: 'p1',
   ownerId: OWNER.id,
   title: 'App aule studio',
-  status: 'APERTO',
+  status: 'IDEA',
   hiddenAt: null,
   deletedAt: null,
   ...over,

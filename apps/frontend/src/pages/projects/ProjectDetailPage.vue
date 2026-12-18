@@ -29,6 +29,7 @@ import {
   deleteProject,
   getProject,
   getProjectLog,
+  isFinished,
   nextStatuses,
   projectErrorKey,
   type ProjectDetail,
@@ -130,11 +131,15 @@ const statusItems = computed(() =>
       }))
     : [],
 );
-const confirmConclude = ref(false);
+/** Stato definitivo da confermare: CONCLUSO o ABBANDONATO. */
+const closing = ref<'CONCLUSO' | 'ABBANDONATO'>('CONCLUSO');
+const confirmClosing = ref(false);
 
 function requestStatus(status: ProjectStatus) {
-  if (status === 'CONCLUSO') confirmConclude.value = true;
-  else void setStatus(status);
+  if (status === 'CONCLUSO' || status === 'ABBANDONATO') {
+    closing.value = status;
+    confirmClosing.value = true;
+  } else void setStatus(status);
 }
 
 async function setStatus(status: ProjectStatus) {
@@ -144,7 +149,7 @@ async function setStatus(status: ProjectStatus) {
     project.value = await changeProjectStatus(p.value.id, status);
     log.value = null;
     actionDone.value = t('projects.detail.statusChanged', { status: t(`projectStatus.${status}`) });
-    confirmConclude.value = false;
+    confirmClosing.value = false;
   } catch (err) {
     actionError.value = t(projectErrorKey(err));
   } finally {
@@ -341,8 +346,8 @@ watch(() => String(route.params.id), load, { immediate: true });
       <Message v-else-if="p.hidden" severity="warn" :closable="false">
         {{ can?.canModerate ? t('projects.detail.hiddenBannerAdmin') : t('projects.detail.hiddenBanner') }}
       </Message>
-      <Message v-if="p.status === 'CONCLUSO' && p.concludedAt" severity="info" :closable="false">
-        {{ t('projects.detail.concludedBanner', { date: formatDate(p.concludedAt) }) }}
+      <Message v-if="isFinished(p.status) && p.concludedAt" severity="info" :closable="false">
+        {{ t(`projects.detail.closedBanner.${p.status}`, { date: formatDate(p.concludedAt) }) }}
       </Message>
 
       <div class="layout">
@@ -544,7 +549,7 @@ watch(() => String(route.params.id), load, { immediate: true });
                 class="side-btn"
                 aria-haspopup="true"
                 aria-controls="status-menu"
-                :loading="busy && !confirmConclude"
+                :loading="busy && !confirmClosing"
                 @click="(e) => statusMenu?.toggle(e)"
               >
                 <template #icon><MaskIcon :src="swapIcon" :size="16" /></template>
@@ -614,11 +619,11 @@ watch(() => String(route.params.id), load, { immediate: true });
         </aside>
       </div>
 
-      <Dialog v-model:visible="confirmConclude" modal :header="t('projects.detail.conclude.title')" :style="{ width: 'min(28rem, 95vw)' }">
-        <p>{{ t('projects.detail.conclude.text') }}</p>
+      <Dialog v-model:visible="confirmClosing" modal :header="t(`projects.detail.closing.${closing}.title`)" :style="{ width: 'min(28rem, 95vw)' }">
+        <p>{{ t(`projects.detail.closing.${closing}.text`) }}</p>
         <div class="dialog-actions">
-          <Button :label="t('projects.detail.conclude.cancel')" severity="secondary" text @click="confirmConclude = false" />
-          <Button :label="t('projects.detail.conclude.confirm')" :loading="busy" @click="setStatus('CONCLUSO')" />
+          <Button :label="t('projects.detail.closing.cancel')" severity="secondary" text @click="confirmClosing = false" />
+          <Button :label="t(`projects.detail.closing.${closing}.confirm`)" :loading="busy" @click="setStatus(closing)" />
         </div>
       </Dialog>
 

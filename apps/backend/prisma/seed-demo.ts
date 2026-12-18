@@ -270,7 +270,7 @@ const PROJECTS: DemoProject[] = [
     description: 'Gestionale del magazzino del laboratorio: prestiti di schede, sensori e cavi, con lo storico di chi ha preso cosa.',
     owner: 'sara.neri@itsincom.it',
     photo: 'magazzino-lab',
-    status: 'IN_LAVORAZIONE',
+    status: 'IN_CORSO',
     daysAgo: 12,
     roles: [
       {
@@ -499,7 +499,7 @@ export async function seedDemo(prisma: PrismaClient, password: string) {
     const owner = user(p.owner);
     let project = await prisma.project.findFirst({ where: { title: p.title, deletedAt: null } });
     if (!project) {
-      const status = p.status ?? 'APERTO';
+      const status = p.status ?? 'IDEA';
       const createdAt = ago(p.daysAgo);
       project = await prisma.project.create({
         data: {
