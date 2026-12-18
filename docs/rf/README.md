@@ -1,6 +1,7 @@
 # Requisiti funzionali RF-01…RF-16: un file per requisito
 
 Ogni file dice **cosa chiede** il requisito, le **decisioni già prese**, i **passi** per backend e frontend, i **test** e quando è **fatto**.
+Lo stato di ciascuno, con i limiti noti, è in [`../elenco-requisiti.md`](../elenco-requisiti.md).
 Sono tutti **obbligatori**: conta farli completi e curati, non aggiungere funzioni (vedi `docs/idee-progetto.md`).
 
 | RF | File | Passo Gantt (backend · frontend) | Pagine principali |

@@ -41,3 +41,6 @@ Ogni utente dichiara quanto è disponibile, e gli altri lo vedono (anche nella r
 - **Profilo**: riga "Disponibile fino al 20/12 · 8 h a settimana · per progetti scolastici e startup" con pallino e colore dello stato. **Home**: riga "Il tuo stato · Cambia" che porta a Modifica profilo › Disponibilità.
 - **Admin**: niente disponibilità (403).
 
+## Aggiornamento del 18/12/2026
+Confronto con la consegna ufficiale: mancavano questi punti.
+- **Tipo di contributo** (`User.contributionTypes`, facoltativo, più di uno): sviluppo, design, contenuti, marketing, organizzazione, consulenza. Si vede nella riga della disponibilità.

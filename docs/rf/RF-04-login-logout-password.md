@@ -46,3 +46,9 @@ Accesso con email e password, uscita, recupero e cambio della password.
 - [x] Logout cancella il cookie e revoca il token nel DB
 - [x] Reset password via Mailpit funziona e chiude le altre sessioni
 - [x] Ogni stato dell'account ha il suo messaggio al login
+
+## Aggiornamento del 18/12/2026
+Confronto con la consegna ufficiale: mancavano questi punti.
+- **Link di recupero creato dall'admin**: `POST /api/admin/users/:id/password-link`, per account attivi e non per sé stessi. Vale 24 ore, si usa una volta, annulla i precedenti. Si vede solo nella risposta: nel DB va l'hash del token.
+- Il recupero da soli via email resta: i due modi usano lo stesso tipo di token.
+- **Informativa**: chi ha un account creato da un admin la accetta nella pagina Reimposta password (400 `PRIVACY_NOT_ACCEPTED` se manca; il link resta valido).

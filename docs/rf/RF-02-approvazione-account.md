@@ -41,3 +41,7 @@ Solo `ADMIN`. Il controllo vero è nel backend; la guard del router serve solo a
 - [x] L'utente approvato può fare login, il rifiutato vede il motivo al login
 - [x] Email di esito su Mailpit
 - [x] Ogni azione compare nel log admin
+
+## Aggiornamento del 18/12/2026
+Confronto con la consegna ufficiale: mancavano questi punti.
+- **Notifica agli admin**: `NUOVA_REGISTRAZIONE` a tutti gli admin attivi, quando la persona verifica l'email (prima l'account non si può approvare). Il click porta a Utenti da approvare.
