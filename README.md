@@ -151,7 +151,7 @@ flowchart LR
 | Database | PostgreSQL 16 con Prisma; ID UUID, date `timestamptz` esposte in UTC ISO 8601 |
 | Autenticazione | JWT: access token 15 min in memoria, refresh token 7 giorni in cookie httpOnly, ruotato e salvato come hash; password con argon2 |
 | File e immagini | volume Docker `uploads`; nel DB solo il percorso relativo |
-| Test | 717 test con Vitest (529 backend, 188 frontend) ed E2E con Playwright, su desktop e mobile |
+| Test | 719 test con Vitest (530 backend, 189 frontend) ed E2E con Playwright, su desktop e mobile |
 | CI | GitHub Actions: lint, build, test ed E2E su ogni pull request |
 
 Il perché di ogni scelta, con le alternative scartate, è negli ADR in [`docs/adr`](docs/adr/README.md).
