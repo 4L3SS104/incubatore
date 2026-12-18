@@ -89,7 +89,7 @@ docker compose up --build
 | Documentazione API (OpenAPI / Swagger) | http://localhost:8080/api/docs |
 | Email di prova (Mailpit) | http://localhost:8025 |
 
-All'avvio il backend applica le migrazioni e lancia il seed (idempotente: si può riavviare senza duplicare dati). Se Nido deve essere raggiungibile da altri, cambiate prima in `.env` le password e i segreti JWT.
+All'avvio il backend applica le migrazioni e lancia il seed (idempotente: si può riavviare senza duplicare dati). Se Nido deve essere raggiungibile da altri, cambiate prima in `.env` le password e i due segreti JWT (`JWT_ACCESS_SECRET` e `JWT_REFRESH_SECRET`): sono le chiavi con cui il server protegge le sessioni di login. Con i valori di esempio, che sono pubblici, qualcuno potrebbe entrare come un altro utente. Si generano con `openssl rand -base64 48`, una diversa per ciascuno.
 
 ### Account demo (solo in locale)
 
@@ -107,7 +107,9 @@ Con `SEED_DEMO=true` ci sono anche altre persone con la stessa password demo, pr
 
 <br>
 
-Di base le email restano in Mailpit. Per inviarle davvero serve un account Gmail con la verifica in due passaggi e una [password per le app](https://myaccount.google.com/apppasswords). In `.env`:
+**La demo online invia email vere** da un account Gmail creato per il progetto. In locale, invece, le email non partono: le raccoglie Mailpit, una casella finta che si apre su http://localhost:8025, così chiunque può provare Nido senza configurare nulla.
+
+Per inviare email vere anche dalla propria copia serve un account Gmail con la verifica in due passaggi e una [password per le app](https://myaccount.google.com/apppasswords). In `.env`:
 
 ```bash
 SMTP_HOST=smtp.gmail.com
