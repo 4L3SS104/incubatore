@@ -53,17 +53,17 @@ Persone e progetti nelle schermate sono dati demo inventati.
 
 ## Cosa si può fare
 
-I 16 requisiti (RF-01…RF-16) sono tutti realizzati. Ognuno ha il suo file in [`docs/rf/`](docs/rf/README.md).
+Lo stato di ogni requisito della consegna, con i limiti noti, è nell'[**elenco dei requisiti**](docs/elenco-requisiti.md). Ogni requisito funzionale ha il suo file in [`docs/rf/`](docs/rf/README.md).
 
 | Area | Funzioni | Requisiti |
 |---|---|---|
-| **Account** | registrazione con i domini della scuola, verifica dell'email, approvazione, recupero password | RF-01, 02, 04 |
-| **Profilo** | competenze con livello e prove, semaforo della disponibilità con ore e scadenza | RF-06, 07 |
-| **Progetti** | creazione, stati, ruoli con più posti, team, passaggio di proprietà, storico | RF-08, 09, 12 |
+| **Account** | registrazione con i domini della scuola, informativa sulla privacy, verifica dell'email, approvazione, recupero password | RF-01, 02, 04 |
+| **Profilo** | percorso e anno, link esterni, competenze con livello e prove, disponibilità con tipo di contributo, ore e scadenza | RF-06, 07 |
+| **Progetti** | creazione, stati (idea, in corso, concluso, abbandonato), ruoli con più posti, team, passaggio di proprietà, storico | RF-08, 09, 12 |
 | **Candidature e inviti** | messaggio, risposta, ritiro, scadenza dopo 14 giorni | RF-10, 11 |
 | **Ricerca** | persone, progetti e ruoli, con filtri e «Adatto a te» | RF-13, 14 |
 | **Notifiche** | campanella con contatore e Casella | RF-15 |
-| **Amministrazione** | utenti, domini, cataloghi, segnalazioni, moderazione, log delle azioni | RF-02, 03, 05, 16 |
+| **Amministrazione** | utenti (anche creazione, eliminazione e link per la password), domini, cataloghi, segnalazioni, moderazione, log delle azioni | RF-02, 03, 05, 16 |
 | **Extra** | [chat diretta](docs/rf/EXTRA-chat-diretta.md) in tempo reale, versione base di solo testo | — |
 
 **Chi la usa.** Studente e Docente hanno gli stessi permessi; il docente ha un'etichetta accanto al nome. L'Amministratore (segreteria) gestisce la piattaforma e non partecipa ai progetti. La matrice completa è in [`modello-dati-e-permessi.md`](docs/modello-dati-e-permessi.md), §5.
@@ -155,8 +155,8 @@ flowchart LR
 | Database | PostgreSQL 16 con Prisma; ID UUID, date `timestamptz` esposte in UTC ISO 8601 |
 | Autenticazione | JWT: access token 15 min in memoria, refresh token 7 giorni in cookie httpOnly, ruotato e salvato come hash; password con argon2 |
 | File e immagini | volume Docker `uploads`; nel DB solo il percorso relativo |
-| Test | 719 test con Vitest (530 backend, 189 frontend) ed E2E con Playwright, su desktop e mobile |
-| CI | GitHub Actions: lint, build, test ed E2E su ogni pull request |
+| Test | 746 test con Vitest (552 backend, 194 frontend) ed E2E con Playwright, su desktop e mobile |
+| CI | GitHub Actions: lint, build, test ed E2E a ogni push |
 
 Il perché di ogni scelta, con le alternative scartate, è negli ADR in [`docs/adr`](docs/adr/README.md).
 
@@ -217,6 +217,7 @@ Il comando `sed` prepara la configurazione per lavorare fuori da Docker: indiriz
 | Documento | Contenuto |
 |---|---|
 | [`docs/documento-di-progetto.md`](docs/documento-di-progetto.md) | il progetto in breve: obiettivo, requisiti, architettura, organizzazione, rischi |
+| [`docs/elenco-requisiti.md`](docs/elenco-requisiti.md) | stato di ogni requisito della consegna e limiti noti |
 | [`docs/wbs-gantt.xlsx`](docs/wbs-gantt.xlsx) | WBS e Gantt con date previste e reali, ruoli, rischi |
 | [`docs/piano-di-lavoro.md`](docs/piano-di-lavoro.md) | i passi del Gantt fino alla consegna |
 | [`docs/rf/`](docs/rf/README.md) | un file per requisito con passi, test e "fatto quando" |

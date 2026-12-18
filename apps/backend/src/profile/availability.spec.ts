@@ -39,7 +39,7 @@ describe('RF-07 · disponibilità effettiva', () => {
       avatarPath: 'avatars/abc.png',
       profileHiddenAt: null,
     };
-    expect(toUserChip(base)).toMatchObject({ availability: 'DA_AGGIORNARE', avatarUrl: '/api/users/u1/avatar?v=abc' });
+    expect(toUserChip(base)).toMatchObject({ availability: 'DA_AGGIORNARE', avatarUrl: expect.stringContaining('/api/users/u1/avatar?v=abc&exp=') });
     expect(toUserChip({ ...base, profileHiddenAt: new Date() }).avatarUrl).toBeNull();
   });
 });

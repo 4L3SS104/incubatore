@@ -20,11 +20,11 @@ describe('levelsAbove (RF-14)', () => {
 
 describe('projectsWhere (RF-14)', () => {
   it('senza filtri: niente eliminati, nascosti solo per il proprietario, niente conclusi', () => {
-    expect(projectsWhere({}, ME)).toEqual({ deletedAt: null, ...visibleTo(ME), status: { not: 'CONCLUSO' } });
+    expect(projectsWhere({}, ME)).toEqual({ deletedAt: null, ...visibleTo(ME), status: { notIn: ['CONCLUSO', 'ABBANDONATO'] } });
   });
 
   it("l'admin vede anche i nascosti (mai gli eliminati)", () => {
-    expect(projectsWhere({}, ADMIN)).toEqual({ deletedAt: null, status: { not: 'CONCLUSO' } });
+    expect(projectsWhere({}, ADMIN)).toEqual({ deletedAt: null, status: { notIn: ['CONCLUSO', 'ABBANDONATO'] } });
   });
 
   it('stato scelto: anche i conclusi', () => {
@@ -42,7 +42,7 @@ describe('projectsWhere (RF-14)', () => {
 
   it('solo con ruoli aperti: un ruolo APERTO e progetto non concluso', () => {
     const where = projectsWhere({ onlyOpenRoles: true, status: 'CONCLUSO' }, ME);
-    expect(where.AND).toEqual([{ status: { not: 'CONCLUSO' }, roles: { some: { status: 'APERTO' } } }]);
+    expect(where.AND).toEqual([{ status: { notIn: ['CONCLUSO', 'ABBANDONATO'] }, roles: { some: { status: 'APERTO' } } }]);
   });
 
   it('testo: ogni parola nel titolo, nella descrizione o in una competenza richiesta', () => {
@@ -62,9 +62,9 @@ describe('rolesWhere (RF-14)', () => {
   it('senza filtri: solo ruoli APERTI di progetti visibili, non eliminati e non conclusi', () => {
     expect(rolesWhere({}, ME)).toEqual({
       status: 'APERTO',
-      project: { deletedAt: null, status: { not: 'CONCLUSO' }, ...visibleTo(ME) },
+      project: { deletedAt: null, status: { notIn: ['CONCLUSO', 'ABBANDONATO'] }, ...visibleTo(ME) },
     });
-    expect(rolesWhere({}, ADMIN).project).toEqual({ deletedAt: null, status: { not: 'CONCLUSO' } });
+    expect(rolesWhere({}, ADMIN).project).toEqual({ deletedAt: null, status: { notIn: ['CONCLUSO', 'ABBANDONATO'] } });
   });
 
   it('competenze (tutte) e area', () => {

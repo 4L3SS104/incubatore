@@ -12,9 +12,11 @@ const props = defineProps<{ status: ProjectStatus | RoleStatus | RequestStatus; 
 const { t } = useI18n();
 
 const TONE: Record<string, 'success' | 'warn' | 'neutral' | 'danger'> = {
+  IDEA: 'success',
   APERTO: 'success',
-  IN_LAVORAZIONE: 'warn',
+  IN_CORSO: 'warn',
   CONCLUSO: 'neutral',
+  ABBANDONATO: 'danger',
   CHIUSO: 'neutral',
   IN_ATTESA: 'warn',
   ACCETTATA: 'success',

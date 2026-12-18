@@ -33,6 +33,7 @@ test('1. un nuovo studente si registra con email del dominio ammesso e la verifi
   await page.getByLabel('Email').fill(NEW_USER.email);
   await page.getByLabel('Password', { exact: true }).fill(NEW_USER.password);
   await page.getByLabel('Conferma password').fill(NEW_USER.password);
+  await page.getByRole('checkbox', { name: /informativa sulla privacy/ }).check();
   await page.getByRole('button', { name: 'Registrati' }).click();
   await expect(page.getByText("Ti abbiamo mandato un'email di verifica")).toBeVisible();
 

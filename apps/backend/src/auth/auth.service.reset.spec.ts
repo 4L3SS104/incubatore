@@ -4,6 +4,7 @@ import * as argon2 from 'argon2';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { AppConfig } from '../config/env.js';
 import type { MailService } from '../mail/mail.service.js';
+import type { NotificationsService } from '../notifications/notifications.service.js';
 import type { PrismaService } from '../prisma/prisma.service.js';
 import { AuthService, RESET_COOLDOWN_MS, RESET_PASSWORD_TTL_MS } from './auth.service.js';
 import { hashToken } from './tokens.js';
@@ -55,6 +56,7 @@ function resetRecord(overrides: Record<string, unknown> = {}) {
     expiresAt: new Date(Date.now() + RESET_PASSWORD_TTL_MS),
     usedAt: null,
     createdAt: new Date(),
+    user: { privacyAcceptedAt: new Date('2026-12-18T10:00:00Z') },
     ...overrides,
   };
 }
@@ -72,6 +74,7 @@ describe('AuthService · password dimenticata e reset (RF-04)', () => {
       new JwtService(),
       {} as AppConfig,
       mail as unknown as MailService,
+      {} as NotificationsService,
     );
   });
 
@@ -131,7 +134,7 @@ describe('AuthService · password dimenticata e reset (RF-04)', () => {
 
       await service.resetPassword(TOKEN, 'Nuova123!');
 
-      expect(prisma.authToken.findUnique).toHaveBeenCalledWith({ where: { tokenHash: hashToken(TOKEN) } });
+      expect(prisma.authToken.findUnique).toHaveBeenCalledWith(expect.objectContaining({ where: { tokenHash: hashToken(TOKEN) } }));
       expect(prisma.authToken.updateMany).toHaveBeenCalledWith({
         where: { id: 'rt1', usedAt: null },
         data: { usedAt: expect.any(Date) },
@@ -153,6 +156,14 @@ describe('AuthService · password dimenticata e reset (RF-04)', () => {
       prisma.authToken.findUnique.mockResolvedValue(resetRecord({ type: 'VERIFICA_EMAIL' }));
       expect(await errorCode(service.resetPassword(TOKEN, 'Nuova123!'))).toBe('TOKEN_INVALID');
       expect(prisma.user.update).not.toHaveBeenCalled();
+    });
+
+    it("account creato da un admin: prima si accetta l'informativa (RN-05)", async () => {
+      prisma.authToken.findUnique.mockResolvedValue(resetRecord({ user: { privacyAcceptedAt: null } }));
+      expect(await errorCode(service.resetPassword(TOKEN, 'Nuova123!'))).toBe('PRIVACY_NOT_ACCEPTED');
+      expect(prisma.authToken.updateMany).not.toHaveBeenCalled(); // il link resta valido
+      await service.resetPassword(TOKEN, 'Nuova123!', true);
+      expect(prisma.user.update.mock.calls[0][0].data.privacyAcceptedAt).toBeInstanceOf(Date);
     });
 
     it('token già usato: 400 TOKEN_USED', async () => {

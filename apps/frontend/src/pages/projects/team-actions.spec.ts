@@ -15,8 +15,8 @@ const member = (id: string, over: Partial<TeamMember> = {}): TeamMember => ({
 });
 
 /** Quello che serve dal dettaglio del progetto: stato e permessi calcolati dal backend. */
-const project = (over: { status?: 'APERTO' | 'CONCLUSO'; canEdit?: boolean; canLeave?: boolean } = {}) => ({
-  status: over.status ?? 'APERTO',
+const project = (over: { status?: 'IDEA' | 'CONCLUSO'; canEdit?: boolean; canLeave?: boolean } = {}) => ({
+  status: over.status ?? 'IDEA',
   permissions: { canEdit: over.canEdit ?? true, canLeave: over.canLeave ?? false },
 });
 

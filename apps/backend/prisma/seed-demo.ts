@@ -5,7 +5,7 @@
  * Le foto stanno in `prisma/seed-assets/` e si copiano nella cartella degli upload come un upload vero:
  * nel DB va solo il percorso relativo (`projects/<uuid>.jpg`, `proofs/<uuid>.jpg`).
  */
-import type { Availability, AvailabilityPurpose, PrismaClient, ProjectStatus, SkillLevel, UserRole } from '@prisma/client';
+import type { Availability, AvailabilityPurpose, ContributionType, PrismaClient, ProjectStatus, SkillLevel, UserRole } from '@prisma/client';
 import argon2 from 'argon2';
 import { randomUUID } from 'node:crypto';
 import { access, mkdir, readFile, writeFile } from 'node:fs/promises';
@@ -25,12 +25,15 @@ interface DemoPerson {
   lastName: string;
   role?: UserRole;
   studyPath: string;
+  studyYear?: number;
+  links?: { label: string; url: string }[];
   bio?: string;
   availability?: Exclude<Availability, 'DA_AGGIORNARE'>;
   /** Giorni da oggi per "disponibile fino al"; senza, nessuna scadenza. */
   untilDays?: number;
   hoursPerWeek?: number;
   purposes?: AvailabilityPurpose[];
+  contributions?: ContributionType[];
   skills: [skill: string, level: SkillLevel, proofs?: { title: string; url?: string; photo?: Photo }[]][];
 }
 
@@ -61,11 +64,14 @@ const PEOPLE: DemoPerson[] = [
     firstName: 'Giulia',
     lastName: 'Bianchi',
     studyPath: 'Web Developer',
+    studyYear: 2,
+    links: [{ label: 'GitHub', url: 'https://github.com/' }, { label: 'Portfolio', url: 'https://example.com/' }],
     bio: 'Frontend e un po’ di design. Mi piace trasformare un’idea in un’interfaccia che si capisce al primo colpo.',
     availability: 'DISPONIBILE',
     untilDays: 20,
     hoursPerWeek: 6,
     purposes: ['SCOLASTICI', 'STARTUP'],
+    contributions: ['SVILUPPO'],
     skills: [
       ['Vue', 'AVANZATO', [{ title: 'Portfolio in Vue', url: 'https://github.com/', photo: 'wireframe-carta' }]],
       ['Figma', 'INTERMEDIO'],
@@ -77,10 +83,13 @@ const PEOPLE: DemoPerson[] = [
     firstName: 'Marco',
     lastName: 'Rossi',
     studyPath: 'Web Developer',
+    studyYear: 1,
+    links: [{ label: 'GitHub', url: 'https://github.com/' }],
     bio: 'Backend con Node e NestJS. Database, API e test sono la mia comfort zone.',
     availability: 'DISPONIBILE',
     hoursPerWeek: 8,
     purposes: ['SCOLASTICI', 'PERSONALI'],
+    contributions: ['SVILUPPO'],
     skills: [
       ['NestJS', 'INTERMEDIO', [{ title: 'API prenotazioni', url: 'https://github.com/' }]],
       ['Node.js', 'AVANZATO'],
@@ -97,6 +106,7 @@ const PEOPLE: DemoPerson[] = [
     availability: 'POCO_DISPONIBILE',
     hoursPerWeek: 2,
     purposes: ['SCOLASTICI'],
+    contributions: ['SVILUPPO', 'CONSULENZA'],
     skills: [
       ['Docker', 'AVANZATO'],
       ['PostgreSQL', 'AVANZATO'],
@@ -112,6 +122,7 @@ const PEOPLE: DemoPerson[] = [
     untilDays: 25,
     hoursPerWeek: 8,
     purposes: ['SCOLASTICI', 'PERSONALI'],
+    contributions: ['SVILUPPO'],
     skills: [
       [
         'Vue',
@@ -135,6 +146,7 @@ const PEOPLE: DemoPerson[] = [
     availability: 'POCO_DISPONIBILE',
     hoursPerWeek: 3,
     purposes: ['SCOLASTICI', 'STARTUP'],
+    contributions: ['SVILUPPO', 'CONSULENZA'],
     skills: [
       ['Vue', 'AVANZATO', [{ title: 'Bot orari treni', photo: 'treno' }]],
       ['Docker', 'AVANZATO', [{ title: 'Deploy del laboratorio', photo: 'studenti-tavolo' }]],
@@ -149,6 +161,7 @@ const PEOPLE: DemoPerson[] = [
     availability: 'DISPONIBILE',
     hoursPerWeek: 4,
     purposes: ['PERSONALI'],
+    contributions: ['SVILUPPO'],
     skills: [
       ['Vue', 'INTERMEDIO', [{ title: 'Inventario del lab', photo: 'magazzino-lab' }]],
       ['React', 'BASE', [{ title: 'Hackathon ITS', photo: 'studenti-tavolo' }]],
@@ -164,6 +177,7 @@ const PEOPLE: DemoPerson[] = [
     untilDays: 30,
     hoursPerWeek: 10,
     purposes: ['SCOLASTICI', 'STARTUP'],
+    contributions: ['DESIGN'],
     skills: [
       ['Figma', 'AVANZATO', [{ title: 'Wireframe app aule', url: 'https://www.figma.com/', photo: 'wireframe-carta' }]],
       ['UX research', 'INTERMEDIO'],
@@ -205,6 +219,7 @@ const PEOPLE: DemoPerson[] = [
     availability: 'DISPONIBILE',
     hoursPerWeek: 6,
     purposes: ['PERSONALI', 'STARTUP'],
+    contributions: ['SVILUPPO'],
     skills: [
       ['TypeScript', 'AVANZATO', [{ title: 'Sensori della serra', photo: 'serra' }]],
       ['React', 'INTERMEDIO'],
@@ -220,6 +235,7 @@ const PEOPLE: DemoPerson[] = [
     availability: 'POCO_DISPONIBILE',
     hoursPerWeek: 3,
     purposes: ['SCOLASTICI'],
+    contributions: ['DESIGN'],
     skills: [
       ['Figma', 'INTERMEDIO'],
       ['Copywriting', 'BASE'],
@@ -254,7 +270,7 @@ const PROJECTS: DemoProject[] = [
     description: 'Gestionale del magazzino del laboratorio: prestiti di schede, sensori e cavi, con lo storico di chi ha preso cosa.',
     owner: 'sara.neri@itsincom.it',
     photo: 'magazzino-lab',
-    status: 'IN_LAVORAZIONE',
+    status: 'IN_CORSO',
     daysAgo: 12,
     roles: [
       {
@@ -406,20 +422,31 @@ export async function seedDemo(prisma: PrismaClient, password: string) {
   // Persone: i dati del profilo si scrivono solo alla creazione (le modifiche fatte durante la demo restano).
   const users = new Map<string, { id: string; firstName: string; lastName: string }>();
   for (const p of PEOPLE) {
+    // Campi arrivati dopo: si completano anche sugli account demo già creati, se sono tutti vuoti.
+    const extras = {
+      studyYear: p.studyYear ?? null,
+      contributionTypes: p.contributions ?? [],
+      links: { create: (p.links ?? []).map((l, position) => ({ ...l, position })) },
+    };
     const profile = {
       studyPathId: studyPaths.get(p.studyPath) ?? null,
       bio: p.bio ?? null,
+      ...extras,
       availability: (p.availability ?? 'DA_AGGIORNARE') as Availability,
       availableUntil: p.untilDays ? new Date(Date.now() + p.untilDays * DAY) : null,
       hoursPerWeek: p.hoursPerWeek ?? null,
       availabilityPurposes: p.purposes ?? [],
     };
-    const existing = await prisma.user.findUnique({ where: { email: p.email }, select: { id: true, bio: true } });
+    const existing = await prisma.user.findUnique({
+      where: { email: p.email },
+      select: { id: true, bio: true, studyYear: true, contributionTypes: true, _count: { select: { links: true } } },
+    });
+    const noExtras = existing?.studyYear === null && existing._count.links === 0 && existing.contributionTypes.length === 0;
     const user = existing
       ? await prisma.user.update({
           where: { email: p.email },
           // Account demo creati dal seed di prima (senza bio): si completano una volta sola.
-          data: existing.bio === null ? profile : {},
+          data: existing.bio === null ? profile : noExtras ? extras : {},
           select: { id: true, firstName: true, lastName: true },
         })
       : await prisma.user.create({
@@ -472,7 +499,7 @@ export async function seedDemo(prisma: PrismaClient, password: string) {
     const owner = user(p.owner);
     let project = await prisma.project.findFirst({ where: { title: p.title, deletedAt: null } });
     if (!project) {
-      const status = p.status ?? 'APERTO';
+      const status = p.status ?? 'IDEA';
       const createdAt = ago(p.daysAgo);
       project = await prisma.project.create({
         data: {

@@ -115,7 +115,7 @@ describe('changeFilters (RF-13, RF-14)', () => {
 
 describe('useSearch e changeFilters con progetti e ruoli (RF-14)', () => {
   it('stessa logica per una scheda diversa: risultati di tipo diverso, filtri di tipo diverso', async () => {
-    const thumbs = { items: [{ id: 'p1', title: 'App', imageUrl: null, status: 'APERTO' as const, hidden: false, openRoles: 2 }], total: 1, page: 1, pageSize: 20 };
+    const thumbs = { items: [{ id: 'p1', title: 'App', imageUrl: null, status: 'IDEA' as const, hidden: false, openRoles: 2 }], total: 1, page: 1, pageSize: 20 };
     const fetchPage = vi.fn().mockResolvedValue(thumbs);
     const search = useSearch<ProjectThumb, ProjectFilters>(fetchPage);
     const projects = defaultExploreState().projects;

@@ -3,7 +3,7 @@ import { api, ApiError } from './client';
 
 // Tipi come li restituisce il backend (RF-08, RF-09). Date in UTC ISO 8601.
 
-export type ProjectStatus = 'APERTO' | 'IN_LAVORAZIONE' | 'CONCLUSO';
+export type ProjectStatus = 'IDEA' | 'IN_CORSO' | 'CONCLUSO' | 'ABBANDONATO';
 export type RoleStatus = 'APERTO' | 'CHIUSO';
 export type SkillLevel = 'BASE' | 'INTERMEDIO' | 'AVANZATO';
 export type Availability = 'DISPONIBILE' | 'POCO_DISPONIBILE' | 'NON_DISPONIBILE' | 'DA_AGGIORNARE';
@@ -182,10 +182,13 @@ export const closeRole = (projectId: string, roleId: string) =>
 export const reopenRole = (projectId: string, roleId: string) =>
   api<ProjectDetail>(`/projects/${projectId}/roles/${roleId}/reopen`, json('POST'));
 
+/** Progetto chiuso per sempre: sola lettura. */
+export const isFinished = (status: ProjectStatus): boolean => status === 'CONCLUSO' || status === 'ABBANDONATO';
+
 /** Stati verso cui il proprietario può portare il progetto (stesse regole del backend). */
 export function nextStatuses(status: ProjectStatus): ProjectStatus[] {
-  if (status === 'APERTO') return ['IN_LAVORAZIONE', 'CONCLUSO'];
-  if (status === 'IN_LAVORAZIONE') return ['APERTO', 'CONCLUSO'];
+  if (status === 'IDEA') return ['IN_CORSO', 'CONCLUSO', 'ABBANDONATO'];
+  if (status === 'IN_CORSO') return ['IDEA', 'CONCLUSO', 'ABBANDONATO'];
   return [];
 }
 

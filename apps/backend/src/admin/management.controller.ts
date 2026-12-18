@@ -1,10 +1,11 @@
-import { Body, Controller, Get, HttpCode, HttpStatus, Param, ParseUUIDPipe, Patch, Post, Query } from '@nestjs/common';
+import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Param, ParseUUIDPipe, Patch, Post, Query } from '@nestjs/common';
 import {
   ApiBadRequestResponse,
   ApiBearerAuth,
   ApiConflictResponse,
   ApiCreatedResponse,
   ApiForbiddenResponse,
+  ApiNoContentResponse,
   ApiNotFoundResponse,
   ApiOkResponse,
   ApiOperation,
@@ -14,8 +15,10 @@ import { type AuthUser, CurrentUser } from '../auth/decorators/current-user.deco
 import { Roles } from '../auth/decorators/roles.decorator.js';
 import { ApiErrorDto } from '../common/api-error.js';
 import { RequiredReasonDto } from '../common/reason.dto.js';
+import { AccountsService } from './accounts.service.js';
 import { AuditLogQueryService } from './audit-log-query.service.js';
 import { DomainsService } from './domains.service.js';
+import { CreatedAccountDto, CreateUserDto, PasswordLinkDto } from './dto/accounts.dto.js';
 import {
   AdminUserDto,
   AdminUsersPageDto,
@@ -38,13 +41,55 @@ const uuid = new ParseUUIDPipe({ version: '4' });
 @Roles('ADMIN')
 @Controller('admin/users')
 export class AdminUsersController {
-  constructor(private readonly users: AdminUsersService) {}
+  constructor(
+    private readonly users: AdminUsersService,
+    private readonly accounts: AccountsService,
+  ) {}
 
   @Get()
   @ApiOperation({ summary: 'Tutti gli utenti, con filtri per ruolo, stato e testo; paginazione lato server' })
   @ApiOkResponse({ type: AdminUsersPageDto })
   list(@Query() query: AdminUsersQueryDto): Promise<AdminUsersPageDto> {
     return this.users.list(query);
+  }
+
+  @Post()
+  @ApiOperation({
+    summary: 'Crea un account già attivo',
+    description: 'Risponde con un link monouso (24 ore) da consegnare alla persona, che sceglie la password. L’admin non la conosce mai.',
+  })
+  @ApiCreatedResponse({ type: CreatedAccountDto })
+  @ApiBadRequestResponse({ type: ApiErrorDto, description: 'EMAIL_DOMAIN_NOT_ALLOWED o dati non validi' })
+  @ApiConflictResponse({ type: ApiErrorDto, description: 'EMAIL_ALREADY_REGISTERED' })
+  create(@CurrentUser() admin: AuthUser, @Body() dto: CreateUserDto): Promise<CreatedAccountDto> {
+    return this.accounts.create(admin.id, dto);
+  }
+
+  @Post(':id/password-link')
+  @ApiOperation({
+    summary: 'Crea un link monouso per scegliere una nuova password (RF-04)',
+    description: 'Vale 24 ore e annulla i link precedenti. Si vede solo in questa risposta: nel database va l’hash del token.',
+  })
+  @ApiCreatedResponse({ type: PasswordLinkDto })
+  @ApiNotFoundResponse({ type: ApiErrorDto, description: 'USER_NOT_FOUND' })
+  @ApiConflictResponse({ type: ApiErrorDto, description: 'CANNOT_TARGET_SELF o USER_NOT_ACTIVE' })
+  passwordLink(@CurrentUser() admin: AuthUser, @Param('id', uuid) id: string): Promise<PasswordLinkDto> {
+    return this.accounts.createPasswordLink(admin.id, id);
+  }
+
+  @Delete(':id')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @ApiOperation({
+    summary: 'Elimina un account (motivazione obbligatoria, definitivo)',
+    description:
+      'Cancella i dati personali; al loro posto resta "Utente eliminato". I suoi progetti non finiti diventano ABBANDONATO, dagli altri team esce.',
+  })
+  @ApiNoContentResponse({ description: 'Account eliminato' })
+  @ApiBadRequestResponse({ type: ApiErrorDto, description: 'REASON_REQUIRED o REASON_TOO_LONG' })
+  @ApiNotFoundResponse({ type: ApiErrorDto, description: 'USER_NOT_FOUND' })
+  @ApiConflictResponse({ type: ApiErrorDto, description: 'CANNOT_TARGET_SELF o LAST_ADMIN' })
+  remove(@CurrentUser() admin: AuthUser, @Param('id', uuid) id: string, @Body() dto: RequiredReasonDto): Promise<void> {
+    return this.accounts.remove(admin.id, id, dto.reason);
   }
 
   @Patch(':id/role')

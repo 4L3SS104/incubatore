@@ -1,8 +1,7 @@
 name: CI
 
 on:
-  push:
-    branches: [main, develop]
+  push: # ogni push, su ogni ramo
   pull_request:
 
 concurrency:

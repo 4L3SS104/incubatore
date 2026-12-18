@@ -46,7 +46,7 @@ describe('SearchService.projects (RF-14)', () => {
 
   it('pagina nel DB: filtro di projectsWhere, dai più recenti, skip/take e totale', async () => {
     prisma.project.findMany.mockResolvedValue([
-      { id: PROJECT, title: 'App', imagePath: null, status: 'APERTO', hiddenAt: null, roles: [] },
+      { id: PROJECT, title: 'App', imagePath: null, status: 'IDEA', hiddenAt: null, roles: [] },
     ]);
     prisma.project.count.mockResolvedValue(21);
     const query = { q: 'vue', onlyOpenRoles: true, page: 2 };
@@ -63,7 +63,7 @@ describe('SearchService.projects (RF-14)', () => {
     });
     expect(prisma.project.count).toHaveBeenCalledWith({ where });
     expect(res).toEqual({
-      items: [{ id: PROJECT, title: 'App', imageUrl: null, status: 'APERTO', hidden: false, openRoles: 0 }],
+      items: [{ id: PROJECT, title: 'App', imageUrl: null, status: 'IDEA', hidden: false, openRoles: 0 }],
       total: 21,
       page: 2,
       pageSize: 20,

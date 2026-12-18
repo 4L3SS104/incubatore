@@ -59,9 +59,9 @@ export const rejectUser = (id: string, reason?: string) =>
 // ─── RF-03 · Utenti, domini e log admin ───
 
 export type UserRole = 'STUDENTE' | 'DOCENTE' | 'ADMIN';
-export type AccountStatus = 'IN_ATTESA' | 'ATTIVO' | 'RIFIUTATO' | 'SOSPESO';
+export type AccountStatus = 'IN_ATTESA' | 'ATTIVO' | 'RIFIUTATO' | 'SOSPESO' | 'ELIMINATO';
 export const USER_ROLES: UserRole[] = ['STUDENTE', 'DOCENTE', 'ADMIN'];
-export const ACCOUNT_STATUSES: AccountStatus[] = ['IN_ATTESA', 'ATTIVO', 'SOSPESO', 'RIFIUTATO'];
+export const ACCOUNT_STATUSES: AccountStatus[] = ['IN_ATTESA', 'ATTIVO', 'SOSPESO', 'RIFIUTATO', 'ELIMINATO'];
 export const ADMIN_ACTIONS = [
   'ACCOUNT_APPROVATO',
   'ACCOUNT_RIFIUTATO',
@@ -75,6 +75,9 @@ export const ADMIN_ACTIONS = [
   'SEGNALAZIONE_GESTITA',
   'CONTENUTO_NASCOSTO',
   'CONTENUTO_RIPRISTINATO',
+  'ACCOUNT_CREATO',
+  'ACCOUNT_ELIMINATO',
+  'LINK_PASSWORD_CREATO',
 ] as const;
 
 export interface Page<T> {
@@ -95,6 +98,25 @@ export interface AdminUser {
   avatarUrl: string | null;
   /** UTC ISO 8601 */
   createdAt: string;
+}
+
+export interface CreateUserInput {
+  firstName: string;
+  lastName: string;
+  email: string;
+  role: UserRole;
+}
+
+/** Link monouso per scegliere la password: arriva una volta sola. */
+export interface PasswordLink {
+  url: string;
+  /** UTC ISO 8601 */
+  expiresAt: string;
+}
+
+export interface CreatedAccount {
+  user: AdminUser;
+  passwordLink: PasswordLink;
 }
 
 export interface AdminUsersPage extends Page<AdminUser> {
@@ -143,6 +165,11 @@ export const changeUserRole = (id: string, role: UserRole) =>
   api<AdminUser>(`/admin/users/${id}/role`, { method: 'PATCH', body: JSON.stringify({ role }) });
 export const suspendUser = (id: string, reason: string) => api<AdminUser>(`/admin/users/${id}/suspend`, post({ reason }));
 export const reactivateUser = (id: string) => api<AdminUser>(`/admin/users/${id}/reactivate`, post());
+
+export const createUser = (input: CreateUserInput) => api<CreatedAccount>('/admin/users', post(input));
+export const createPasswordLink = (id: string) => api<PasswordLink>(`/admin/users/${id}/password-link`, post());
+export const deleteUser = (id: string, reason: string) =>
+  api<void>(`/admin/users/${id}`, { method: 'DELETE', body: JSON.stringify({ reason }) });
 
 export const listDomains = () => api<EmailDomain[]>('/admin/domains');
 export const addDomain = (domain: string) => api<EmailDomain>('/admin/domains', post({ domain }));

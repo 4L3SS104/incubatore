@@ -37,11 +37,12 @@ describe('form Disponibilità (RF-07)', () => {
         availableUntil: '2026-12-20T22:59:59Z',
         hoursPerWeek: 6,
         availabilityPurposes: ['SCOLASTICI', 'STARTUP'],
+        contributionTypes: ['SVILUPPO', 'DESIGN'],
       },
       t,
     );
-    expect(text).toMatch(/^Disponibile fino al 20\/12 · 6 h a settimana · per progetti scolastici e startup$/);
-    expect(describeAvailability({ availability: 'DA_AGGIORNARE', availableUntil: null, hoursPerWeek: 3, availabilityPurposes: [] }, t)).toBe(
+    expect(text).toMatch(/^Disponibile fino al 20\/12 · 6 h a settimana · per progetti scolastici e startup · contributo: sviluppo e design$/);
+    expect(describeAvailability({ availability: 'DA_AGGIORNARE', availableUntil: null, hoursPerWeek: 3, availabilityPurposes: [], contributionTypes: [] }, t)).toBe(
       'Disponibilità da aggiornare',
     );
   });

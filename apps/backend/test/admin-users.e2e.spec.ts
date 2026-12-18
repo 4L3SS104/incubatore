@@ -3,6 +3,7 @@ import { Test } from '@nestjs/testing';
 import type { NextFunction, Request, Response } from 'express';
 import request from 'supertest';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { AccountsService } from '../src/admin/accounts.service.js';
 import { AuditLogQueryService } from '../src/admin/audit-log-query.service.js';
 import { DomainsService } from '../src/admin/domains.service.js';
 import {
@@ -20,6 +21,7 @@ describe('API admin · utenti, domini e log (RF-03)', () => {
   const admin = { id: '0b6c1f43-9d2e-4a8b-b6c1-2f4e8d9a1b3c', email: 'admin@itsincom.it', role: 'ADMIN' };
   const id = '1c7d2e54-ae3f-4b9c-87d2-3a5f9e0b2c4d';
   const users = { list: vi.fn(), changeRole: vi.fn(), suspend: vi.fn(), reactivate: vi.fn() };
+  const accounts = { create: vi.fn(), createPasswordLink: vi.fn(), remove: vi.fn() };
   const domains = { list: vi.fn(), create: vi.fn(), setActive: vi.fn() };
   const log = { list: vi.fn() };
 
@@ -28,6 +30,7 @@ describe('API admin · utenti, domini e log (RF-03)', () => {
       controllers: [AdminUsersController, AdminDomainsController, AdminAuditLogController],
       providers: [
         { provide: AdminUsersService, useValue: users },
+        { provide: AccountsService, useValue: accounts },
         { provide: DomainsService, useValue: domains },
         { provide: AuditLogQueryService, useValue: log },
       ],
@@ -66,6 +69,25 @@ describe('API admin · utenti, domini e log (RF-03)', () => {
     expect(users.list).toHaveBeenCalledWith({ page: 2, pageSize: 50, role: 'DOCENTE', status: 'SOSPESO', q: 'giu' });
     await http().get('/api/admin/users?pageSize=500').expect(400);
     await http().get('/api/admin/users?role=CAPO').expect(400);
+  });
+
+  it('POST /admin/users: dati ripuliti; nome, email e ruolo obbligatori', async () => {
+    const input = { firstName: ' Giulia ', lastName: 'Rossi', email: ' Giulia@Studenti.itsincom.it ', role: 'STUDENTE' };
+    accounts.create.mockResolvedValue({ user: { id }, passwordLink: { url: 'x', expiresAt: 'y' } });
+    await http().post('/api/admin/users').send(input).expect(201);
+    expect(accounts.create).toHaveBeenCalledWith(admin.id, { firstName: 'Giulia', lastName: 'Rossi', email: 'giulia@studenti.itsincom.it', role: 'STUDENTE' });
+    await http().post('/api/admin/users').send({ ...input, email: 'non-email' }).expect(400);
+    await http().post('/api/admin/users').send({ ...input, role: undefined }).expect(400);
+    await http().post('/api/admin/users').send({ ...input, password: 'Scelta123!' }).expect(400);
+  });
+
+  it('link password ed eliminazione: motivo obbligatorio solo per eliminare', async () => {
+    accounts.createPasswordLink.mockResolvedValue({ url: 'x', expiresAt: 'y' });
+    await http().post(`/api/admin/users/${id}/password-link`).expect(201);
+    const res = await http().delete(`/api/admin/users/${id}`).send({ reason: ' ' }).expect(400);
+    expect(res.body.message).toEqual(['REASON_REQUIRED']);
+    await http().delete(`/api/admin/users/${id}`).send({ reason: 'Richiesta della persona' }).expect(204);
+    expect(accounts.remove).toHaveBeenCalledWith(admin.id, id, 'Richiesta della persona');
   });
 
   it('PATCH role: ruolo obbligatorio e valido', async () => {

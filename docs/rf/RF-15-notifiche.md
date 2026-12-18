@@ -46,3 +46,6 @@ I tipi `CANDIDATURA_SCADUTA`, `CANDIDATURA_ANNULLATA`, `INVITO_SCADUTO`, `INVITO
 - **Campanella** nella barra in alto per tutti (admin compreso), con il disegno in SVG (PrimeIcons non è installato). Il contatore è nel nome accessibile del pulsante ("Notifiche, 3 non lette") e una regione `aria-live` annuncia quando ne arrivano di nuove. Non letta = sfondo evidenziato, pallino e testo in grassetto, più "Non letta" per i lettori di schermo.
 - **Casella**: la scheda Notifiche ora è la prima e quella di default.
 
+## Aggiornamento del 18/12/2026
+Confronto con la consegna ufficiale: mancavano questi punti.
+- **Nuovi account per gli admin**: tipo `NUOVA_REGISTRAZIONE` (vedi RF-02).

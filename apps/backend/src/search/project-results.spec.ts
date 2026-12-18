@@ -16,7 +16,7 @@ function project(overrides: Partial<ProjectThumbRow> = {}): ProjectThumbRow {
     id: PROJECT,
     title: 'App aule studio',
     imagePath: 'projects/abc.png',
-    status: 'APERTO',
+    status: 'IDEA',
     hiddenAt: null,
     roles: [],
     ...overrides,
@@ -55,8 +55,8 @@ describe('toProjectThumb (RF-14)', () => {
     expect(toProjectThumb(row)).toEqual({
       id: PROJECT,
       title: 'App aule studio',
-      imageUrl: '/api/projects/2d8e3f65-bf40-4cad-98e3-4b6a0f1c3d5e/image?v=abc',
-      status: 'APERTO',
+      imageUrl: expect.stringContaining('/api/projects/2d8e3f65-bf40-4cad-98e3-4b6a0f1c3d5e/image?v=abc&exp='),
+      status: 'IDEA',
       hidden: false,
       openRoles: 2,
     });

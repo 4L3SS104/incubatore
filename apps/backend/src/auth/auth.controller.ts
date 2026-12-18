@@ -68,7 +68,7 @@ export class AuthController {
     description: "Crea l'account in stato IN_ATTESA e manda l'email di verifica. Serve poi l'approvazione dell'admin.",
   })
   @ApiCreatedResponse({ type: RegisterResponseDto })
-  @ApiBadRequestResponse({ type: ApiErrorDto, description: 'EMAIL_DOMAIN_NOT_ALLOWED, STUDY_PATH_NOT_FOUND o dati non validi' })
+  @ApiBadRequestResponse({ type: ApiErrorDto, description: 'EMAIL_DOMAIN_NOT_ALLOWED, STUDY_PATH_NOT_FOUND, PRIVACY_NOT_ACCEPTED o dati non validi' })
   @ApiConflictResponse({ type: ApiErrorDto, description: 'EMAIL_ALREADY_REGISTERED' })
   register(@Body() dto: RegisterDto): Promise<RegisterResponseDto> {
     return this.auth.register(dto);
@@ -205,10 +205,10 @@ export class AuthController {
   @ApiNoContentResponse({ description: 'Password cambiata' })
   @ApiBadRequestResponse({
     type: ApiErrorDto,
-    description: '`TOKEN_INVALID`, `TOKEN_USED`, `TOKEN_EXPIRED`, oppure password che non rispetta le regole (`PASSWORD_TOO_WEAK`, `PASSWORD_TOO_LONG`)',
+    description: '`TOKEN_INVALID`, `TOKEN_USED`, `TOKEN_EXPIRED`, `PRIVACY_NOT_ACCEPTED`, oppure password che non rispetta le regole (`PASSWORD_TOO_WEAK`, `PASSWORD_TOO_LONG`)',
   })
   async resetPassword(@Body() dto: ResetPasswordDto): Promise<void> {
-    await this.auth.resetPassword(dto.token, dto.password);
+    await this.auth.resetPassword(dto.token, dto.password, dto.acceptPrivacy);
   }
 
   /** Il browser cancella un cookie solo se nome e path sono gli stessi con cui è stato creato. */

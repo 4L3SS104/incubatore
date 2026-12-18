@@ -21,6 +21,7 @@ Serve come base per il wireframe. Stack: Vue 3 + Vue Router + Pinia + vue-i18n +
 | A3 | Verifica email | `/verifica-email?token=…` | ospite | 01 |
 | A4 | Password dimenticata | `/password-dimenticata` | ospite | 04 |
 | A5 | Reimposta password | `/reimposta-password?token=…` | ospite | 04 |
+| A6 | Informativa sulla privacy | `/privacy` | tutti | RN-05 |
 | U1 | Onboarding (3 passi) | `/benvenuto` | utente | 05, 06 |
 | U2 | **Home** (feed dei progetti, stile social) | `/` | utente, admin | 08 |
 | U2b | **Esplora** (ricerca progetti, ruoli e persone) | `/esplora` | utente, admin | 13, 14 |
@@ -95,7 +96,7 @@ Le guard del frontend servono solo per l'esperienza d'uso: i permessi veri li co
 - PrimeVue: `Card`, `InputText`, `Password` (senza indicatore di forza), `Button`, `Message`, `FloatLabel`.
 
 **A2 · Registrati** — `/registrati`
-- Contenuti: nome, cognome, email (con suggerimento "usa l'email della scuola"), password, conferma password, percorso di studio (facoltativo).
+- Contenuti: nome, cognome, email (con suggerimento "usa l'email della scuola"), password, conferma password, percorso di studio (facoltativo), casella obbligatoria "Ho letto l'informativa sulla privacy e la accetto" con il link alla pagina.
 - Azioni: Registrati → schermata di conferma nella stessa pagina: "Ti abbiamo mandato un'email di verifica. Dopo la verifica l'account dovrà essere approvato dalla segreteria".
 - Errori: dominio non ammesso, email già registrata.
 - PrimeVue: `InputText`, `Password` (con indicatore di forza), `Select`, `Button`, `Message`.
@@ -106,7 +107,9 @@ Le guard del frontend servono solo per l'esperienza d'uso: i permessi veri li co
 
 **A4 · Password dimenticata** — email → messaggio sempre uguale ("se l'email esiste ti abbiamo scritto"), per non rivelare quali account esistono.
 
-**A5 · Reimposta password** — nuova password + conferma → "Password cambiata, tutte le sessioni sono state chiuse" → Accedi.
+**A5 · Reimposta password** — nuova password + conferma → "Password cambiata, tutte le sessioni sono state chiuse" → Accedi. Con il link di un account appena creato da un admin chiede anche di accettare l'informativa.
+
+**A6 · Informativa sulla privacy** — `/privacy` — quali dati si raccolgono, perché, chi li vede, per quanto tempo. Si apre anche senza login; link da Accedi, Registrati e Modifica profilo.
 
 ### U. App (utente Studente / Docente; l'admin vede alcune pagine in sola lettura)
 
@@ -158,7 +161,7 @@ Pulsanti per chi guarda:
 | Proprietario | Modifica, Cambia stato, Gestisci ruoli e posti, Rimuovi membro, Passa proprietà, Elimina (motivazione) |
 | Admin | Nascondi / Ripristina; vede lo storico anche dei progetti eliminati |
 
-- Stati particolari: `CONCLUSO` → banner "Progetto concluso, sola lettura" e niente pulsanti di modifica; nascosto → banner per il proprietario "Nascosto dalla moderazione"; eliminato → 404 per tutti tranne l'admin.
+- Stati particolari: `CONCLUSO` e `ABBANDONATO` → banner "sola lettura" e niente pulsanti di modifica; nascosto → banner per il proprietario "Nascosto dalla moderazione"; eliminato → 404 per tutti tranne l'admin.
 - Se chi guarda ha già una candidatura in attesa su un ruolo: al posto di "Candidati" c'è "Candidatura inviata · Ritira".
 - PrimeVue: `Tabs` (`TabList`, `Tab`, `TabPanels`, `TabPanel`), `Image`, `Tag`, `MeterGroup` o `ProgressBar` (posti), `DataTable` (candidature), `Timeline` (storico), `SplitButton` (Cambia stato), `Menu` (azioni sul membro), `Dialog`.
 
@@ -188,7 +191,7 @@ Pulsanti per chi guarda:
 - PrimeVue: `Avatar`, `Tag`, `Tabs`, `Accordion` (competenze con prove), `Image` (anteprima ingrandibile), `Chip`, `Button`.
 
 **U7 · Modifica profilo** — `/profilo/modifica`
-- Sezioni (`Tabs` o colonna unica con ancore): **Dati** (nome, bio, avatar, percorso) · **Competenze** (aggiungi dal catalogo, livello, prove 0–3 con titolo, link e immagine; Proponi nuova competenza) · **Disponibilità** (semaforo, "fino al": 1 settimana / 1 mese / data, ore a settimana, per cosa) · **Account** (cambio password, rifai onboarding).
+- Sezioni (`Tabs` o colonna unica con ancore): **Dati** (nome, bio, avatar, percorso, anno di corso, fino a 5 link esterni) · **Competenze** (aggiungi dal catalogo, livello, prove 0–3 con titolo, link e immagine; Proponi nuova competenza) · **Disponibilità** (semaforo, "fino al": 1 settimana / 1 mese / data, ore a settimana, per cosa, che contributo) · **Account** (cambio password, rifai onboarding).
 - Salvataggio per sezione, non globale.
 - Admin: solo Dati e Account. **[DA CONFERMARE, già nel modello]**
 - PrimeVue: `InputText`, `Textarea`, `FileUpload`, `Select`, `AutoComplete`, `SelectButton` (semaforo e livello), `DatePicker`, `InputNumber`, `CheckboxGroup` (per cosa), `Password`, `DataTable` o lista (competenze), `Dialog` (aggiungi prova).
@@ -240,7 +243,9 @@ Raccoglie **quello che arriva a me**; quello che ho inviato sta nella modale M1.
 | Candidati | U3, ruolo aperto | ruolo (già scelto), competenze richieste, messaggio |
 | Invita nel progetto | U6 | progetto (solo i miei con ruoli aperti) → ruolo → messaggio facoltativo; avviso se la persona è 🔴 o già invitata |
 | Rispondi a candidatura / invito | U3, U8 | Accetta / Rifiuta + messaggio facoltativo |
-| Motivazione (`ReasonDialog`) | U3, AD2, AD3, AD6 | testo obbligatorio; usata per rimuovi, esci, passa proprietà, elimina, rifiuta account, sospendi |
+| Motivazione (`ReasonDialog`) | U3, AD2, AD3, AD6 | testo obbligatorio; usata per rimuovi, esci, passa proprietà, elimina (progetto o account), rifiuta account, sospendi |
+| Crea utente (`CreateUserDialog`) | AD3 | nome, cognome, email, ruolo |
+| Link password (`PasswordLinkDialog`) | AD3 | link monouso con Copia e scadenza; si vede una volta sola |
 | Passa proprietà | U3 | scelta tra i membri attivi + motivazione |
 | Gestisci ruolo / posti | U3 | posti (min = occupati), chiudi / riapri |
 | Segnala | U3, U6 (profilo e prova), U11 (messaggio) | motivo (lista) + dettagli facoltativi |
@@ -264,7 +269,7 @@ Tutta sotto `/admin`, layout con menu laterale; il menu mostra i contatori delle
 
 **AD3 · Gestione utenti** — `/admin/utenti`
 - Contenuti: tutti gli utenti, filtri per ruolo, stato, testo; colonne nome, email, ruolo, stato, data.
-- Azioni: Cambia ruolo (Studente ↔ Docente ↔ Admin), Sospendi / Riattiva (motivazione), Apri profilo. Il proprio account e l'ultimo admin attivo non si possono sospendere o declassare (pulsanti disattivati con spiegazione).
+- Azioni: Crea utente, Cambia ruolo (Studente ↔ Docente ↔ Admin), Sospendi / Riattiva (motivazione), Link password, Elimina (motivazione), Apri profilo. Il proprio account e l'ultimo admin attivo non si possono sospendere, declassare o eliminare (pulsanti disattivati con spiegazione).
 - PrimeVue: `DataTable` con filtri e paginazione lato server, `Select`, `Tag`, `Menu` (azioni per riga), `IconField`.
 
 **AD4 · Domini email** — `/admin/domini`

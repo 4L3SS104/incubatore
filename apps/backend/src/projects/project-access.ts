@@ -2,7 +2,7 @@ import { HttpStatus, Injectable } from '@nestjs/common';
 import type { Prisma, Project } from '@prisma/client';
 import type { AuthUser } from '../auth/decorators/current-user.decorator.js';
 import { apiError } from '../common/api-error.js';
-import { notOwner, projectConcluded, projectNotFound } from './project-rules.js';
+import { isFinished, notOwner, projectConcluded, projectNotFound } from './project-rules.js';
 
 type Db = Prisma.TransactionClient;
 type Viewer = Pick<AuthUser, 'id' | 'role'>;
@@ -13,7 +13,7 @@ type Viewer = Pick<AuthUser, 'id' | 'role'>;
  *
  * - eliminato → esiste solo per l'admin (404 per gli altri);
  * - nascosto dalla moderazione → solo admin e proprietario;
- * - azioni di gestione → solo il proprietario, e non su un progetto CONCLUSO.
+ * - azioni di gestione → solo il proprietario, e non su un progetto CONCLUSO o ABBANDONATO.
  */
 @Injectable()
 export class ProjectAccess {
@@ -38,10 +38,10 @@ export class ProjectAccess {
     return project;
   }
 
-  /** Come `owner`, ma il progetto deve essere modificabile (non CONCLUSO). */
+  /** Come `owner`, ma il progetto deve essere modificabile (non CONCLUSO né ABBANDONATO). */
   async ownerEditable(db: Db, projectId: string, userId: string): Promise<Project> {
     const project = await this.owner(db, projectId, userId);
-    if (project.status === 'CONCLUSO') throw projectConcluded();
+    if (isFinished(project.status)) throw projectConcluded();
     return project;
   }
 

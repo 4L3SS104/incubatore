@@ -121,7 +121,7 @@ describe('toPersonResult (RF-13)', () => {
     // Vue è cercata, quindi viene prima di SQL anche se in ordine alfabetico verrebbe dopo.
     const thumbs = toPersonResult(row, [VUE], NOW).proofThumbnails;
     expect(thumbs.map((t) => t.id)).toEqual(['p1', 'p2', 'p3']);
-    expect(thumbs[1].imageUrl).toBe('/api/proofs/p2/image?v=aaa');
+    expect(thumbs[1].imageUrl).toContain('/api/proofs/p2/image?v=aaa&exp=');
   });
 
   it('disponibilità effettiva anche nella card ("fino al" scaduto = DA_AGGIORNARE)', () => {

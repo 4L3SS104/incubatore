@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { Prisma, type SkillLevel } from '@prisma/client';
+import { Prisma, type ProjectStatus, type SkillLevel } from '@prisma/client';
 import type { AuthUser } from '../auth/decorators/current-user.decorator.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { toUserChip, userChipSelect } from '../profile/user-chip.js';
@@ -12,7 +12,7 @@ import type {
   ProjectRoleDto,
 } from './dto/project-output.dto.js';
 import { ProjectAccess } from './project-access.js';
-import { decodeCursor, encodeCursor, matchesRole, projectImageUrl } from './project-rules.js';
+import { decodeCursor, encodeCursor, isFinished, matchesRole, projectImageUrl } from './project-rules.js';
 
 type Viewer = Pick<AuthUser, 'id' | 'role'>;
 type Db = Prisma.TransactionClient;
@@ -105,7 +105,7 @@ export class ProjectViewService {
       owner: toUserChip(p.owner),
       hidden: p.hiddenAt !== null,
       openRoles:
-        p.status === 'CONCLUSO'
+        isFinished(p.status)
           ? []
           : p.roles
               .map((r) => toRole(r, p.ownerId === viewer.id ? EMPTY : mine))
@@ -219,11 +219,11 @@ export function permissions(v: {
   isAdmin: boolean;
   isOwner: boolean;
   isMember: boolean;
-  status: string;
+  status: ProjectStatus;
   deleted: boolean;
 }): ProjectPermissionsDto {
   const ownerActive = v.isOwner && !v.deleted;
-  const editable = ownerActive && v.status !== 'CONCLUSO';
+  const editable = ownerActive && !isFinished(v.status);
   const outsider = !v.isMember && !v.isOwner && !v.isAdmin && !v.deleted;
   return {
     canEdit: editable,
@@ -232,7 +232,7 @@ export function permissions(v: {
     canDelete: ownerActive,
     canViewLog: v.isAdmin || v.isOwner || v.isMember,
     canViewApplications: ownerActive,
-    canApply: outsider && v.status !== 'CONCLUSO',
+    canApply: outsider && !isFinished(v.status),
     canLeave: v.isMember && !v.isOwner && !v.deleted,
     canReport: outsider,
     canModerate: v.isAdmin && !v.deleted,

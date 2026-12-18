@@ -9,6 +9,7 @@ import { MySkillsService } from '../src/profile/my-skills.service.js';
 import { MeController, ProfileMediaController, UsersController } from '../src/profile/profile.controller.js';
 import { ProfileService } from '../src/profile/profile.service.js';
 import { setupApp } from '../src/setup.js';
+import { signedImageUrl } from '../src/storage/signed-url.js';
 
 /** Rotte di RF-06/07 con i service finti: percorsi, validazione dei DTO, ruoli dichiarati, rotte pubbliche. */
 describe('API profilo e disponibilità (RF-06, RF-07)', () => {
@@ -79,6 +80,17 @@ describe('API profilo e disponibilità (RF-06, RF-07)', () => {
     expect(res.body.message).toContain('NAME_REQUIRED');
   });
 
+  it('PATCH /me/profile: anno 1–3, al massimo 5 link e solo http/https', async () => {
+    const link = { label: ' GitHub ', url: 'https://github.com/x' };
+    await http().patch('/api/me/profile').send({ studyYear: 2, links: [link] }).expect(200);
+    expect(profiles.update.mock.calls[0][1]).toEqual({ studyYear: 2, links: [{ label: 'GitHub', url: 'https://github.com/x' }] });
+    await http().patch('/api/me/profile').send({ studyYear: 4 }).expect(400);
+    await http().patch('/api/me/profile').send({ links: null }).expect(400);
+    await http().patch('/api/me/profile').send({ links: Array(6).fill(link) }).expect(400);
+    const bad = await http().patch('/api/me/profile').send({ links: [{ label: 'X', url: 'javascript:alert(1)' }] }).expect(400);
+    expect(JSON.stringify(bad.body.message)).toContain('URL_INVALID');
+  });
+
   it('PATCH /me/availability: DA_AGGIORNARE non si sceglie, ore 1–40, data come Date', async () => {
     await http().patch('/api/me/availability').send({ availability: 'DA_AGGIORNARE', purposes: [] }).expect(400);
     const bad = await http().patch('/api/me/availability').send({ availability: 'DISPONIBILE', hoursPerWeek: 41, purposes: [] });
@@ -86,8 +98,9 @@ describe('API profilo e disponibilità (RF-06, RF-07)', () => {
     expect(bad.body.message).toContain('HOURS_INVALID');
     await http()
       .patch('/api/me/availability')
-      .send({ availability: 'DISPONIBILE', until: '2027-01-10T00:00:00.000Z', hoursPerWeek: 6, purposes: ['STARTUP'] })
+      .send({ availability: 'DISPONIBILE', until: '2027-01-10T00:00:00.000Z', hoursPerWeek: 6, purposes: ['STARTUP'], contributions: ['SVILUPPO', 'DESIGN'] })
       .expect(200);
+    await http().patch('/api/me/availability').send({ availability: 'DISPONIBILE', purposes: [], contributions: ['ALTRO'] }).expect(400);
     expect(profiles.updateAvailability.mock.calls[0][1].until).toBeInstanceOf(Date);
   });
 
@@ -120,7 +133,8 @@ describe('API profilo e disponibilità (RF-06, RF-07)', () => {
     expect(Reflect.getMetadata(IS_PUBLIC_KEY, ProfileMediaController.prototype.avatar)).toBe(true);
     expect(Reflect.getMetadata(IS_PUBLIC_KEY, ProfileMediaController.prototype.proofImage)).toBe(true);
     profiles.avatar.mockResolvedValue({ data: Buffer.from('x'), mime: 'image/png' });
-    const res = await http().get(`/api/users/${id}/avatar?v=1`).expect(200);
+    await http().get(`/api/users/${id}/avatar?v=1`).expect(403); // senza firma
+    const res = await http().get(signedImageUrl(`/api/users/${id}/avatar`, 'x/1.png')).expect(200);
     expect(res.headers['content-type']).toBe('image/png');
   });
 });

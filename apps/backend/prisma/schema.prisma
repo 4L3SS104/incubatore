@@ -21,6 +21,7 @@ enum AccountStatus {
   ATTIVO
   RIFIUTATO
   SOSPESO
+  ELIMINATO // da un admin: dati personali cancellati, resta solo la riga
 }
 
 enum Availability {
@@ -36,6 +37,16 @@ enum AvailabilityPurpose {
   STARTUP
 }
 
+// RF-07: che tipo di contributo offre la persona
+enum ContributionType {
+  SVILUPPO
+  DESIGN
+  CONTENUTI
+  MARKETING
+  ORGANIZZAZIONE
+  CONSULENZA
+}
+
 enum SkillLevel {
   BASE
   INTERMEDIO
@@ -49,9 +60,10 @@ enum SkillStatus {
 }
 
 enum ProjectStatus {
-  APERTO
-  IN_LAVORAZIONE
-  CONCLUSO
+  IDEA
+  IN_CORSO
+  CONCLUSO // definitivo, sola lettura
+  ABBANDONATO // definitivo, sola lettura
 }
 
 enum ProjectRoleStatus {
@@ -103,6 +115,7 @@ enum NotificationType {
   ACCOUNT_RIFIUTATO
   COMPETENZA_APPROVATA
   COMPETENZA_RIFIUTATA
+  NUOVA_REGISTRAZIONE // agli admin: account verificato, da approvare
 }
 
 enum ReportTarget {
@@ -137,37 +150,44 @@ enum AdminAction {
   SEGNALAZIONE_GESTITA
   CONTENUTO_NASCOSTO
   CONTENUTO_RIPRISTINATO
+  ACCOUNT_CREATO
+  ACCOUNT_ELIMINATO
+  LINK_PASSWORD_CREATO
 }
 
 // ─── Utenti e autenticazione ──────────────────────────
 
 model User {
-  id               String        @id @default(uuid()) @db.Uuid
-  email            String        @unique
-  passwordHash     String
-  firstName        String
-  lastName         String
-  role             UserRole      @default(STUDENTE)
-  status           AccountStatus @default(IN_ATTESA)
-  statusReason     String? // motivo rifiuto/sospensione
-  emailVerifiedAt  DateTime?     @db.Timestamptz(3)
-  bio              String?
-  avatarPath       String? // percorso nel volume Docker
-  profileHiddenAt  DateTime?     @db.Timestamptz(3) // profilo nascosto dalla moderazione
-  studyPathId      String?       @db.Uuid
-  onboardingDoneAt DateTime?     @db.Timestamptz(3)
+  id                String        @id @default(uuid()) @db.Uuid
+  email             String        @unique
+  passwordHash      String
+  firstName         String
+  lastName          String
+  role              UserRole      @default(STUDENTE)
+  status            AccountStatus @default(IN_ATTESA)
+  statusReason      String? // motivo rifiuto/sospensione
+  emailVerifiedAt   DateTime?     @db.Timestamptz(3)
+  bio               String?
+  avatarPath        String? // percorso nel volume Docker
+  profileHiddenAt   DateTime?     @db.Timestamptz(3) // profilo nascosto dalla moderazione
+  studyPathId       String?       @db.Uuid
+  studyYear         Int? // anno di corso, 1–3
+  onboardingDoneAt  DateTime?     @db.Timestamptz(3)
+  privacyAcceptedAt DateTime?     @db.Timestamptz(3) // RN-05: informativa accettata (null: account creati dal seed o da un admin)
 
   // Disponibilità (RF-07), 1:1 → tenuta nella stessa tabella
   availability         Availability          @default(DA_AGGIORNARE)
   availableUntil       DateTime?             @db.Timestamptz(3)
   hoursPerWeek         Int?
   availabilityPurposes AvailabilityPurpose[]
+  contributionTypes    ContributionType[]
 
   createdAt DateTime @default(now()) @db.Timestamptz(3)
   updatedAt DateTime @updatedAt @db.Timestamptz(3)
 
   studyPath       StudyPath?                @relation(fields: [studyPathId], references: [id])
   skills          UserSkill[]
+  links           ProfileLink[]
   refreshTokens   RefreshToken[]
   authTokens      AuthToken[]
   ownedProjects   Project[]                 @relation("ProjectOwner")
@@ -287,6 +307,20 @@ model UserSkill {
   @@map("user_skills")
 }
 
+/// Link esterni del profilo (portfolio, GitHub…): al massimo 5, controllo lato applicazione.
+model ProfileLink {
+  id       String @id @default(uuid()) @db.Uuid
+  userId   String @db.Uuid
+  label    String
+  url      String // solo http o https
+  position Int // ordine scelto dalla persona
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("profile_links")
+}
+
 model SkillProof {
   id          String    @id @default(uuid()) @db.Uuid
   userSkillId String    @db.Uuid
@@ -310,11 +344,11 @@ model Project {
   title          String
   description    String
   imagePath      String?
-  status         ProjectStatus @default(APERTO)
+  status         ProjectStatus @default(IDEA)
   hiddenAt       DateTime?     @db.Timestamptz(3) // moderazione
   deletedAt      DateTime?     @db.Timestamptz(3) // eliminazione logica da parte del proprietario
   deletionReason String? // obbligatoria, comunicata ai membri
-  concludedAt    DateTime?     @db.Timestamptz(3)
+  concludedAt    DateTime?     @db.Timestamptz(3) // quando è diventato CONCLUSO o ABBANDONATO
   createdAt      DateTime      @default(now()) @db.Timestamptz(3)
   updatedAt      DateTime      @updatedAt @db.Timestamptz(3)
 
@@ -556,7 +590,7 @@ model Report {
   reporter     User        @relation("Reporter", fields: [reporterId], references: [id])
   project      Project?    @relation(fields: [projectId], references: [id])
   reportedUser User?       @relation("ReportedUser", fields: [reportedUserId], references: [id])
-  proof        SkillProof? @relation(fields: [proofId], references: [id])
+  proof        SkillProof? @relation(fields: [proofId], references: [id], onDelete: Cascade)
   message      Message?    @relation(fields: [messageId], references: [id])
   handledBy    User?       @relation("ReportHandler", fields: [handledById], references: [id])
 

@@ -97,7 +97,7 @@ export class ProjectsSearchQueryDto extends SearchQueryDto implements ProjectFil
   @IsUUID('4')
   areaId?: string;
 
-  @ApiPropertyOptional({ enum: ProjectStatus, description: 'Senza stato: solo progetti non conclusi' })
+  @ApiPropertyOptional({ enum: ProjectStatus, description: 'Senza stato: solo progetti non conclusi né abbandonati' })
   @IsOptional()
   @IsEnum(ProjectStatus)
   status?: ProjectStatus;

@@ -11,7 +11,7 @@ import type { CreateProjectDto, UpdateProjectDto } from './dto/project-input.dto
 import type { ProjectDetailDto } from './dto/project-output.dto.js';
 import { ProjectAccess } from './project-access.js';
 import { assertSkillsSelectable, roleSkillsData } from './project-roles.service.js';
-import { canTransition, projectConcluded, projectNotFound } from './project-rules.js';
+import { canTransition, isFinished, projectConcluded, projectNotFound } from './project-rules.js';
 import { ProjectViewService } from './project-view.service.js';
 import { RoleSeatsService } from './role-seats.service.js';
 
@@ -68,7 +68,7 @@ export class ProjectsService {
     });
   }
 
-  /** Titolo e descrizione; non su un progetto CONCLUSO. */
+  /** Titolo e descrizione; non su un progetto CONCLUSO o ABBANDONATO. */
   async update(user: AuthUser, projectId: string, dto: UpdateProjectDto): Promise<ProjectDetailDto> {
     return this.prisma.$transaction(async (tx) => {
       await this.access.ownerEditable(tx, projectId, user.id);
@@ -126,34 +126,34 @@ export class ProjectsService {
   }
 
   /**
-   * APERTO ↔ IN_LAVORAZIONE → CONCLUSO (definitivo).
+   * IDEA ↔ IN_CORSO → CONCLUSO o ABBANDONATO (definitivi).
    * Riga CAMBIO_STATO nello storico, notifica ai membri (non al proprietario).
-   * A CONCLUSO: ruoli chiusi e richieste in attesa annullate.
+   * A CONCLUSO o ABBANDONATO: ruoli chiusi e richieste in attesa annullate.
    */
   async changeStatus(user: AuthUser, projectId: string, status: ProjectStatus): Promise<ProjectDetailDto> {
     return this.prisma.$transaction(async (tx) => {
       const project = await this.access.owner(tx, projectId, user.id);
-      if (project.status === 'CONCLUSO') throw projectConcluded();
+      if (isFinished(project.status)) throw projectConcluded();
       if (!canTransition(project.status, status)) {
         throw apiError(HttpStatus.CONFLICT, 'INVALID_STATUS_TRANSITION', 'Cambio di stato non permesso');
       }
 
-      const concluded = status === 'CONCLUSO';
+      const finished = isFinished(status);
       await tx.project.update({
         where: { id: projectId },
-        data: { status, ...(concluded ? { concludedAt: new Date() } : {}) },
+        data: { status, ...(finished ? { concludedAt: new Date() } : {}) },
       });
       await tx.projectLog.create({
         data: { projectId, action: 'CAMBIO_STATO', actorId: user.id, fromStatus: project.status, toStatus: status },
       });
 
-      if (concluded) {
+      if (finished) {
         const roles = await tx.projectRole.findMany({ where: { projectId }, select: { id: true, title: true } });
         await tx.projectRole.updateMany({ where: { projectId }, data: { status: 'CHIUSO' } });
         await this.seats.cancelPending(
           tx,
           roles.map((r) => ({ ...r, project: { id: projectId, title: project.title } })),
-          'PROJECT_CONCLUDED',
+          status === 'ABBANDONATO' ? 'PROJECT_ABANDONED' : 'PROJECT_CONCLUDED',
           { notify: true, actorId: user.id },
         );
       }
