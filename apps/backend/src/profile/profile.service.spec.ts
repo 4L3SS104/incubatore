@@ -25,6 +25,7 @@ const userRow = (over: object = {}) => ({
   availableUntil: null,
   hoursPerWeek: 6,
   availabilityPurposes: ['SCOLASTICI'],
+  contributionTypes: ['SVILUPPO'],
   studyPath: { id: 'sp1', name: 'Web Developer' },
   studyYear: 2,
   links: [{ label: 'GitHub', url: 'https://github.com/giulia' }],
@@ -198,10 +199,10 @@ describe('ProfileService · onboarding e disponibilità (RF-06, RF-07)', () => {
 
   it('disponibilità valida: salvata', async () => {
     const until = new Date(Date.now() + 7 * 86400_000);
-    await t.profiles.updateAvailability(ME, { availability: 'POCO_DISPONIBILE', until, hoursPerWeek: 4, purposes: ['STARTUP'] });
+    await t.profiles.updateAvailability(ME, { availability: 'POCO_DISPONIBILE', until, hoursPerWeek: 4, purposes: ['STARTUP'], contributions: ['DESIGN'] });
     expect(t.prisma.user.update.mock.calls[0][0]).toEqual({
       where: { id: 'me' },
-      data: { availability: 'POCO_DISPONIBILE', availableUntil: until, hoursPerWeek: 4, availabilityPurposes: ['STARTUP'] },
+      data: { availability: 'POCO_DISPONIBILE', availableUntil: until, hoursPerWeek: 4, availabilityPurposes: ['STARTUP'], contributionTypes: ['DESIGN'] },
     });
   });
 });

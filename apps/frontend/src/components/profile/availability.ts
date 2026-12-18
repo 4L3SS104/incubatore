@@ -1,4 +1,4 @@
-import type { AvailabilityInput, AvailabilityPurpose, ChoosableAvailability, Profile } from '@/api/profile';
+import type { AvailabilityInput, AvailabilityPurpose, ChoosableAvailability, ContributionType, Profile } from '@/api/profile';
 
 type Translate = (key: string, params?: Record<string, unknown>) => string;
 
@@ -11,19 +11,21 @@ export interface AvailabilityDraft {
   untilDate: Date | null;
   hoursPerWeek: number | null;
   purposes: AvailabilityPurpose[];
+  contributions: ContributionType[];
 }
 
 export function emptyAvailability(): AvailabilityDraft {
-  return { availability: null, untilMode: 'none', untilDate: null, hoursPerWeek: null, purposes: [] };
+  return { availability: null, untilMode: 'none', untilDate: null, hoursPerWeek: null, purposes: [], contributions: [] };
 }
 
-export function availabilityFromProfile(p: Pick<Profile, 'availability' | 'availableUntil' | 'hoursPerWeek' | 'availabilityPurposes'>): AvailabilityDraft {
+export function availabilityFromProfile(p: Pick<Profile, 'availability' | 'availableUntil' | 'hoursPerWeek' | 'availabilityPurposes' | 'contributionTypes'>): AvailabilityDraft {
   return {
     availability: p.availability === 'DA_AGGIORNARE' ? null : p.availability,
     untilMode: p.availableUntil ? 'date' : 'none',
     untilDate: p.availableUntil ? new Date(p.availableUntil) : null,
     hoursPerWeek: p.hoursPerWeek,
     purposes: [...p.availabilityPurposes],
+    contributions: [...p.contributionTypes],
   };
 }
 
@@ -62,6 +64,7 @@ export function availabilityInput(d: AvailabilityDraft, now: Date = new Date()):
     until: untilDate(d, now)?.toISOString() ?? null,
     hoursPerWeek: d.hoursPerWeek,
     purposes: d.purposes,
+    contributions: d.contributions,
   };
 }
 
@@ -69,7 +72,7 @@ const shortDate = new Intl.DateTimeFormat('it-IT', { day: 'numeric', month: 'num
 
 /** "Disponibile fino al 20/12 · 6 h/sett. · per progetti scolastici e startup" (profilo, Home). */
 export function describeAvailability(
-  p: Pick<Profile, 'availability' | 'availableUntil' | 'hoursPerWeek' | 'availabilityPurposes'>,
+  p: Pick<Profile, 'availability' | 'availableUntil' | 'hoursPerWeek' | 'availabilityPurposes' | 'contributionTypes'>,
   t: Translate,
 ): string {
   const parts = [t(`availability.${p.availability}`)];
@@ -79,6 +82,10 @@ export function describeAvailability(
   if (p.availabilityPurposes.length) {
     const list = p.availabilityPurposes.map((x) => t(`availabilityPurpose.${x}`));
     parts.push(t('availabilityForm.forShort', { list: new Intl.ListFormat('it-IT', { type: 'conjunction' }).format(list) }));
+  }
+  if (p.contributionTypes.length) {
+    const list = p.contributionTypes.map((x) => t(`contributionType.${x}`));
+    parts.push(t('availabilityForm.contributionShort', { list: new Intl.ListFormat('it-IT', { type: 'conjunction' }).format(list) }));
   }
   return parts.join(' · ');
 }

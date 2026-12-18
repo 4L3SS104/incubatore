@@ -76,7 +76,7 @@ const proof = reactive<{ open: boolean; skill: ProfileSkill | null; proof: Skill
 const confirm = reactive<{ open: boolean; text: string; run: (() => Promise<Profile>) | null }>({ open: false, text: '', run: null });
 
 // ─── Disponibilità ───
-const availability = ref<AvailabilityDraft>({ availability: null, untilMode: 'none', untilDate: null, hoursPerWeek: null, purposes: [] });
+const availability = ref<AvailabilityDraft>({ availability: null, untilMode: 'none', untilDate: null, hoursPerWeek: null, purposes: [], contributions: [] });
 const availabilityErrors = ref<Record<string, string>>({});
 
 const initials = computed(() => `${data.firstName[0] ?? ''}${data.lastName[0] ?? ''}`.toUpperCase());

@@ -1,5 +1,5 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { Availability, AvailabilityPurpose, ProjectStatus, SkillLevel, UserRole } from '@prisma/client';
+import { Availability, AvailabilityPurpose, ContributionType, ProjectStatus, SkillLevel, UserRole } from '@prisma/client';
 import { Transform, Type } from 'class-transformer';
 import {
   ArrayMaxSize,
@@ -142,6 +142,9 @@ export class ProfileDto {
 
   @ApiProperty({ enum: AvailabilityPurpose, isArray: true })
   availabilityPurposes: AvailabilityPurpose[];
+
+  @ApiProperty({ enum: ContributionType, isArray: true, description: 'Tipo di contributo offerto (RF-07)' })
+  contributionTypes: ContributionType[];
 
   @ApiProperty({ type: ProfileSkillDto, isArray: true })
   skills: ProfileSkillDto[];
@@ -314,6 +317,13 @@ export class AvailabilityDto {
   @ArrayUnique()
   @IsEnum(AvailabilityPurpose, { each: true })
   purposes: AvailabilityPurpose[];
+
+  @ApiPropertyOptional({ enum: ContributionType, isArray: true, default: [], description: 'Tipo di contributo offerto; se manca, nessuno' })
+  @IsOptional()
+  @IsArray()
+  @ArrayUnique()
+  @IsEnum(ContributionType, { each: true })
+  contributions?: ContributionType[];
 }
 
 export class OnboardingSkillDto {

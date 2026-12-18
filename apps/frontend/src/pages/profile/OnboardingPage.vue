@@ -46,7 +46,7 @@ const studyPathId = ref<string | null>(null);
 const areaIds = ref<string[]>([]);
 const levels = reactive<Record<string, SkillLevel | null>>({});
 const withAvailability = ref(false);
-const availability = ref<AvailabilityDraft>(availabilityFromProfile({ availability: 'DA_AGGIORNARE', availableUntil: null, hoursPerWeek: null, availabilityPurposes: [] }));
+const availability = ref<AvailabilityDraft>(availabilityFromProfile({ availability: 'DA_AGGIORNARE', availableUntil: null, hoursPerWeek: null, availabilityPurposes: [], contributionTypes: [] }));
 const availabilityErrors = ref<Record<string, string>>({});
 const proposeOpen = ref(false);
 

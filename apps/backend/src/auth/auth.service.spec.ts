@@ -34,6 +34,7 @@ function makeUser(overrides: Partial<User> = {}): User {
     availableUntil: null,
     hoursPerWeek: null,
     availabilityPurposes: [],
+    contributionTypes: [],
     createdAt: new Date('2026-12-01T09:00:00Z'),
     updatedAt: new Date('2026-12-01T09:00:00Z'),
     ...overrides,

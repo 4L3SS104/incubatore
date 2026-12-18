@@ -750,7 +750,9 @@
     "errors": {
       "required": "Scegli uno stato",
       "dateRequired": "Scegli la data"
-    }
+    },
+    "contributions": "Che contributo puoi dare (facoltativo)",
+    "contributionShort": "contributo: {list}"
   },
   "profile": {
     "loading": "Caricamento del profilo",
@@ -1319,5 +1321,13 @@
         ]
       }
     ]
+  },
+  "contributionType": {
+    "SVILUPPO": "sviluppo",
+    "DESIGN": "design",
+    "CONTENUTI": "contenuti e testi",
+    "MARKETING": "marketing e comunicazione",
+    "ORGANIZZAZIONE": "organizzazione",
+    "CONSULENZA": "consulenza e supporto"
   }
 }

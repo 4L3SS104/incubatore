@@ -3,10 +3,12 @@ import { api, ApiError } from './client';
 import type { Availability, ProjectStatus, SkillLevel } from './projects';
 
 export type AvailabilityPurpose = 'SCOLASTICI' | 'PERSONALI' | 'STARTUP';
+export type ContributionType = 'SVILUPPO' | 'DESIGN' | 'CONTENUTI' | 'MARKETING' | 'ORGANIZZAZIONE' | 'CONSULENZA';
 export type ChoosableAvailability = Exclude<Availability, 'DA_AGGIORNARE'>;
 
 export const AVAILABILITY_CHOICES: ChoosableAvailability[] = ['DISPONIBILE', 'POCO_DISPONIBILE', 'NON_DISPONIBILE'];
 export const AVAILABILITY_PURPOSES: AvailabilityPurpose[] = ['SCOLASTICI', 'PERSONALI', 'STARTUP'];
+export const CONTRIBUTION_TYPES: ContributionType[] = ['SVILUPPO', 'DESIGN', 'CONTENUTI', 'MARKETING', 'ORGANIZZAZIONE', 'CONSULENZA'];
 export const PROFILE_LIMITS = { nameMax: 60, bioMax: 500, proofsPerSkill: 3, proofTitleMax: 100, urlMax: 500, studyYearMax: 3, links: 5, linkLabelMax: 40 } as const;
 
 export interface Ref {
@@ -52,6 +54,7 @@ export interface Profile {
   availableUntil: string | null;
   hoursPerWeek: number | null;
   availabilityPurposes: AvailabilityPurpose[];
+  contributionTypes: ContributionType[];
   skills: ProfileSkill[];
   counts: { skills: number; projects: number; proposals: number };
   isMe: boolean;
@@ -76,6 +79,7 @@ export interface AvailabilityInput {
   until: string | null;
   hoursPerWeek: number | null;
   purposes: AvailabilityPurpose[];
+  contributions: ContributionType[];
 }
 
 export interface OnboardingInput {

@@ -97,8 +97,9 @@ describe('API profilo e disponibilità (RF-06, RF-07)', () => {
     expect(bad.body.message).toContain('HOURS_INVALID');
     await http()
       .patch('/api/me/availability')
-      .send({ availability: 'DISPONIBILE', until: '2027-01-10T00:00:00.000Z', hoursPerWeek: 6, purposes: ['STARTUP'] })
+      .send({ availability: 'DISPONIBILE', until: '2027-01-10T00:00:00.000Z', hoursPerWeek: 6, purposes: ['STARTUP'], contributions: ['SVILUPPO', 'DESIGN'] })
       .expect(200);
+    await http().patch('/api/me/availability').send({ availability: 'DISPONIBILE', purposes: [], contributions: ['ALTRO'] }).expect(400);
     expect(profiles.updateAvailability.mock.calls[0][1].until).toBeInstanceOf(Date);
   });
 

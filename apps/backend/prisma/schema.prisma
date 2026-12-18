@@ -36,6 +36,16 @@ enum AvailabilityPurpose {
   STARTUP
 }
 
+// RF-07: che tipo di contributo offre la persona
+enum ContributionType {
+  SVILUPPO
+  DESIGN
+  CONTENUTI
+  MARKETING
+  ORGANIZZAZIONE
+  CONSULENZA
+}
+
 enum SkillLevel {
   BASE
   INTERMEDIO
@@ -164,6 +174,7 @@ model User {
   availableUntil       DateTime?             @db.Timestamptz(3)
   hoursPerWeek         Int?
   availabilityPurposes AvailabilityPurpose[]
+  contributionTypes    ContributionType[]
 
   createdAt DateTime @default(now()) @db.Timestamptz(3)
   updatedAt DateTime @updatedAt @db.Timestamptz(3)

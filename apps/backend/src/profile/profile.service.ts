@@ -37,6 +37,7 @@ const profileSelect = {
   availableUntil: true,
   hoursPerWeek: true,
   availabilityPurposes: true,
+  contributionTypes: true,
   studyPath: { select: { id: true, name: true } },
   studyYear: true,
   links: { select: { label: true, url: true }, orderBy: { position: 'asc' } },
@@ -125,6 +126,7 @@ export class ProfileService {
       availableUntil: full && availability !== 'DA_AGGIORNARE' ? (u.availableUntil?.toISOString() ?? null) : null,
       hoursPerWeek: full ? u.hoursPerWeek : null,
       availabilityPurposes: full ? u.availabilityPurposes : [],
+      contributionTypes: full ? u.contributionTypes : [],
       skills,
       counts: full ? { ...counts, skills: skills.length } : { skills: 0, projects: 0, proposals: 0 },
       isMe,
@@ -231,7 +233,7 @@ export class ProfileService {
     return this.profile(user.id, user);
   }
 
-  /** RF-07: stato a semaforo, "fino al" (futuro, max 1 anno), ore a settimana, per cosa. */
+  /** RF-07: stato a semaforo, "fino al" (futuro, max 1 anno), ore a settimana, per cosa e tipo di contributo. */
   async setAvailability(user: AuthUser, dto: AvailabilityDto, db: Db = this.prisma): Promise<void> {
     const until = dto.until ?? null;
     if (until) {
@@ -246,6 +248,7 @@ export class ProfileService {
         availableUntil: until,
         hoursPerWeek: dto.hoursPerWeek ?? null,
         availabilityPurposes: dto.purposes,
+        contributionTypes: dto.contributions ?? [],
       },
     });
   }
