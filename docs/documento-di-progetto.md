@@ -119,9 +119,9 @@ Le regole che valgono ovunque:
 
 ## 8. Test e qualità
 
-| Livello | Strumento | Situazione al 17/12/2026 |
+| Livello | Strumento | Situazione al 18/12/2026 |
 |---|---|---|
-| Unità e rotte | Vitest | 717 test: 529 backend, 188 frontend, tutti superati |
+| Unità e rotte | Vitest | 719 test: 530 backend, 189 frontend, tutti superati |
 | End-to-end | Playwright | percorso principale completo e chat base tra due browser in tempo reale, su desktop e mobile |
 | Analisi del codice | ESLint, TypeScript | nessun avviso ammesso |
 
