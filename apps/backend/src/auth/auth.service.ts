@@ -42,6 +42,10 @@ export interface AuthTokens {
   refreshToken: string;
 }
 
+/** Hash di una password che nessuno conosce, con gli stessi parametri di quelli veri. Si calcola una volta sola. */
+let fakeHashPromise: Promise<string> | undefined;
+const fakeHash = () => (fakeHashPromise ??= argon2.hash(randomBytes(32).toString('base64url')));
+
 @Injectable()
 export class AuthService {
   private readonly logger = new Logger(AuthService.name);
@@ -201,7 +205,9 @@ export class AuthService {
 
     // Stesso errore per email inesistente e password sbagliata:
     // chi prova non scopre quali email sono registrate.
-    if (!user || !(await argon2.verify(user.passwordHash, password))) {
+    // Anche il tempo di risposta deve essere lo stesso: senza utente si confronta con un hash finto.
+    const matches = await argon2.verify(user?.passwordHash ?? (await fakeHash()), password);
+    if (!user || !matches) {
       throw apiError(HttpStatus.UNAUTHORIZED, 'INVALID_CREDENTIALS', 'Email o password non corrette');
     }
 
@@ -333,11 +339,10 @@ export class AuthService {
       }),
     ]);
 
-    try {
-      await this.mail.sendResetPassword(email, user.firstName, token);
-    } catch (err) {
-      this.logger.error(`Invio dell'email di reset non riuscito: ${(err as Error).message}`);
-    }
+    // Senza `await`: l'invio dura molto più del resto, e il tempo di risposta direbbe se l'email è registrata.
+    void this.mail.sendResetPassword(email, user.firstName, token).catch((err: Error) => {
+      this.logger.error(`Invio dell'email di reset non riuscito: ${err.message}`);
+    });
   }
 
   /**
