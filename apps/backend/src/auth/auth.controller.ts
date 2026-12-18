@@ -205,10 +205,10 @@ export class AuthController {
   @ApiNoContentResponse({ description: 'Password cambiata' })
   @ApiBadRequestResponse({
     type: ApiErrorDto,
-    description: '`TOKEN_INVALID`, `TOKEN_USED`, `TOKEN_EXPIRED`, oppure password che non rispetta le regole (`PASSWORD_TOO_WEAK`, `PASSWORD_TOO_LONG`)',
+    description: '`TOKEN_INVALID`, `TOKEN_USED`, `TOKEN_EXPIRED`, `PRIVACY_NOT_ACCEPTED`, oppure password che non rispetta le regole (`PASSWORD_TOO_WEAK`, `PASSWORD_TOO_LONG`)',
   })
   async resetPassword(@Body() dto: ResetPasswordDto): Promise<void> {
-    await this.auth.resetPassword(dto.token, dto.password);
+    await this.auth.resetPassword(dto.token, dto.password, dto.acceptPrivacy);
   }
 
   /** Il browser cancella un cookie solo se nome e path sono gli stessi con cui è stato creato. */

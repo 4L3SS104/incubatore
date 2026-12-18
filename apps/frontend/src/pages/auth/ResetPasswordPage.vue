@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import Button from 'primevue/button';
+import Checkbox from 'primevue/checkbox';
 import Message from 'primevue/message';
 import Password from 'primevue/password';
 import { computed, nextTick, reactive, ref } from 'vue';
@@ -9,13 +10,15 @@ import { resetPassword } from '@/api/auth';
 import { ApiError } from '@/api/client';
 import { type FieldErrors, validateNewPassword } from './password-forms';
 
-type Field = 'password' | 'confirmPassword';
+type Field = 'password' | 'confirmPassword' | 'acceptPrivacy';
 
 const { t, te } = useI18n();
 const route = useRoute();
 
 const token = computed(() => (typeof route.query.token === 'string' ? route.query.token : ''));
-const form = reactive({ password: '', confirmPassword: '' });
+const form = reactive({ password: '', confirmPassword: '', acceptPrivacy: false });
+/** RN-05: account creato da un admin, l'informativa si accetta qui. Altrimenti lo dice il backend. */
+const needsPrivacy = ref(route.query.nuovo === '1');
 const errors = ref<FieldErrors<Field>>({});
 const formError = ref<string | null>(null);
 /** Link non valido, usato o scaduto: serve chiederne uno nuovo. */
@@ -35,7 +38,8 @@ function aria(field: Field, hintId?: string) {
 async function submit() {
   formError.value = null;
   errors.value = validateNewPassword(form);
-  const firstInvalid = (['password', 'confirmPassword'] as const).find((f) => errors.value[f]);
+  if (needsPrivacy.value && !form.acceptPrivacy) errors.value.acceptPrivacy = 'auth.validation.privacy';
+  const firstInvalid = (['password', 'confirmPassword', 'acceptPrivacy'] as const).find((f) => errors.value[f]);
   if (firstInvalid) {
     document.getElementById(firstInvalid)?.focus();
     return;
@@ -43,7 +47,7 @@ async function submit() {
 
   submitting.value = true;
   try {
-    await resetPassword(token.value, form.password);
+    await resetPassword(token.value, form.password, needsPrivacy.value ? form.acceptPrivacy : undefined);
     done.value = true;
     await nextTick();
     doneHeading.value?.focus();
@@ -67,6 +71,12 @@ function handleError(err: unknown) {
   if (err.code === 'PASSWORD_TOO_WEAK' || err.code === 'PASSWORD_TOO_LONG') {
     errors.value = { password: `auth.errors.${err.code}` };
     document.getElementById('password')?.focus();
+    return;
+  }
+  if (err.code === 'PRIVACY_NOT_ACCEPTED') {
+    needsPrivacy.value = true;
+    errors.value = { acceptPrivacy: 'auth.validation.privacy' };
+    void nextTick(() => document.getElementById('acceptPrivacy')?.focus());
     return;
   }
   const key = `auth.errors.${err.code}`;
@@ -126,6 +136,21 @@ function handleError(err: unknown) {
           </small>
         </div>
 
+        <div v-if="needsPrivacy" class="field">
+          <div class="check">
+            <Checkbox
+              v-model="form.acceptPrivacy"
+              input-id="acceptPrivacy"
+              binary
+              :invalid="!!errors.acceptPrivacy"
+              :pt="{ input: { required: true, ...aria('acceptPrivacy') } }"
+            />
+            <label for="acceptPrivacy">{{ t('auth.register.acceptPrivacy') }}</label>
+          </div>
+          <RouterLink :to="{ name: 'privacy' }" target="_blank">{{ t('auth.register.readPrivacy') }}</RouterLink>
+          <small v-if="errors.acceptPrivacy" id="acceptPrivacy-error" class="error">{{ t(errors.acceptPrivacy) }}</small>
+        </div>
+
         <div aria-live="polite">
           <Message v-if="formError" severity="error" :closable="false">{{ formError }}</Message>
         </div>
@@ -176,6 +201,14 @@ form {
 }
 label {
   font-weight: 600;
+}
+.check {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+}
+.check label {
+  font-weight: 400;
 }
 .error {
   color: var(--nido-danger-text);

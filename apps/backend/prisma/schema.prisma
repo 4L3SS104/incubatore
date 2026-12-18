@@ -21,6 +21,7 @@ enum AccountStatus {
   ATTIVO
   RIFIUTATO
   SOSPESO
+  ELIMINATO // da un admin: dati personali cancellati, resta solo la riga
 }
 
 enum Availability {
@@ -114,6 +115,7 @@ enum NotificationType {
   ACCOUNT_RIFIUTATO
   COMPETENZA_APPROVATA
   COMPETENZA_RIFIUTATA
+  NUOVA_REGISTRAZIONE // agli admin: account verificato, da approvare
 }
 
 enum ReportTarget {
@@ -148,6 +150,9 @@ enum AdminAction {
   SEGNALAZIONE_GESTITA
   CONTENUTO_NASCOSTO
   CONTENUTO_RIPRISTINATO
+  ACCOUNT_CREATO
+  ACCOUNT_ELIMINATO
+  LINK_PASSWORD_CREATO
 }
 
 // ─── Utenti e autenticazione ──────────────────────────
@@ -585,7 +590,7 @@ model Report {
   reporter     User        @relation("Reporter", fields: [reporterId], references: [id])
   project      Project?    @relation(fields: [projectId], references: [id])
   reportedUser User?       @relation("ReportedUser", fields: [reportedUserId], references: [id])
-  proof        SkillProof? @relation(fields: [proofId], references: [id])
+  proof        SkillProof? @relation(fields: [proofId], references: [id], onDelete: Cascade)
   message      Message?    @relation(fields: [messageId], references: [id])
   handledBy    User?       @relation("ReportHandler", fields: [handledById], references: [id])
 

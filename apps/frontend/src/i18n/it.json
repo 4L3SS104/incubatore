@@ -390,7 +390,10 @@
         "COMPETENZA_RIFIUTATA": "Competenza rifiutata",
         "SEGNALAZIONE_GESTITA": "Segnalazione gestita",
         "CONTENUTO_NASCOSTO": "Contenuto nascosto",
-        "CONTENUTO_RIPRISTINATO": "Contenuto ripristinato"
+        "CONTENUTO_RIPRISTINATO": "Contenuto ripristinato",
+        "ACCOUNT_CREATO": "Account creato",
+        "ACCOUNT_ELIMINATO": "Account eliminato",
+        "LINK_PASSWORD_CREATO": "Link password creato"
       },
       "title": "Log admin",
       "filters": {
@@ -443,14 +446,16 @@
       "USER_NOT_PENDING": "L'account non è più in attesa: forse un altro admin l'ha già gestito.",
       "EMAIL_NOT_VERIFIED": "L'utente non ha ancora verificato l'email.",
       "NETWORK_ERROR": "Il server non risponde. Controlla la connessione e riprova.",
-      "CANNOT_TARGET_SELF": "Non puoi cambiare il ruolo o sospendere il tuo account.",
+      "CANNOT_TARGET_SELF": "Non puoi fare questa azione sul tuo account.",
       "LAST_ADMIN": "Deve restare almeno un admin attivo.",
-      "USER_NOT_ACTIVE": "Si può sospendere solo un account attivo.",
+      "USER_NOT_ACTIVE": "Questa azione vale solo per un account attivo.",
       "USER_NOT_SUSPENDED": "L'account non è sospeso: forse un altro admin l'ha già riattivato.",
       "FORBIDDEN": "Non hai più i permessi da admin.",
       "DOMAIN_INVALID": "Scrivi un dominio valido, per esempio studenti.itsincom.it.",
       "DOMAIN_EXISTS": "Il dominio è già nella lista.",
-      "DOMAIN_NOT_FOUND": "Dominio non trovato."
+      "DOMAIN_NOT_FOUND": "Dominio non trovato.",
+      "EMAIL_DOMAIN_NOT_ALLOWED": "Il dominio dell'email non è tra quelli ammessi: aggiungilo prima da Domini.",
+      "EMAIL_ALREADY_REGISTERED": "Esiste già un account con questa email."
     },
     "users": {
       "title": "Gestione utenti",
@@ -470,7 +475,8 @@
         "IN_ATTESA": "In attesa",
         "ATTIVO": "Attivo",
         "SOSPESO": "Sospeso",
-        "RIFIUTATO": "Rifiutato"
+        "RIFIUTATO": "Rifiutato",
+        "ELIMINATO": "Eliminato"
       },
       "columns": {
         "user": "Utente",
@@ -490,7 +496,12 @@
         "reactivate": "Riattiva",
         "reactivateFor": "Riattiva {name}",
         "profile": "Profilo",
-        "profileFor": "Apri il profilo di {name}"
+        "profileFor": "Apri il profilo di {name}",
+        "create": "Crea utente",
+        "link": "Link password",
+        "linkFor": "Crea un link per la password di {name}",
+        "delete": "Elimina",
+        "deleteFor": "Elimina l'account di {name}"
       },
       "locked": {
         "self": "È il tuo account: un altro admin può cambiarlo.",
@@ -512,7 +523,29 @@
       "done": {
         "role": "{name} ora è {role}.",
         "suspended": "Account di {name} sospeso.",
-        "reactivated": "Account di {name} riattivato."
+        "reactivated": "Account di {name} riattivato.",
+        "created": "Account di {name} creato.",
+        "deleted": "Account di {name} eliminato."
+      },
+      "createDialog": {
+        "title": "Crea utente",
+        "text": "L'account è subito attivo. Dopo la creazione ricevi un link da consegnare alla persona, che sceglie la password.",
+        "confirm": "Crea utente"
+      },
+      "linkDialog": {
+        "title": "Link per la password di {name}",
+        "text": "Consegna questo link alla persona: si usa una volta sola e vale fino al {date}.",
+        "label": "Link monouso",
+        "copy": "Copia",
+        "ok": "Link copiato.",
+        "failed": "Copia non riuscita: il link è selezionato, copialo a mano.",
+        "warning": "Chi ha il link può scegliere la password di questo account: mandalo solo alla persona giusta. Dopo la chiusura non si può rivedere.",
+        "close": "Ho finito"
+      },
+      "deleteDialog": {
+        "title": "Elimina l'account di {name}",
+        "text": "L'azione è definitiva. I dati personali si cancellano e al loro posto resta «Utente eliminato». I suoi progetti non ancora conclusi diventano abbandonati e negli altri team il posto si libera.",
+        "confirm": "Elimina account"
       }
     },
     "domains": {
@@ -1085,7 +1118,8 @@
       "ACCOUNT_RIFIUTATO": "La tua richiesta di registrazione non è stata accettata.",
       "COMPETENZA_APPROVATA": "La competenza «{skill}» che hai proposto è stata approvata.",
       "COMPETENZA_APPROVATA_RENAMED": "La competenza «{proposed}» che hai proposto è stata approvata come «{skill}».",
-      "COMPETENZA_RIFIUTATA": "La competenza «{skill}» che hai proposto non è stata approvata."
+      "COMPETENZA_RIFIUTATA": "La competenza «{skill}» che hai proposto non è stata approvata.",
+      "NUOVA_REGISTRAZIONE": "{actor} ha chiesto di registrarsi: l'account aspetta la tua approvazione."
     }
   },
   "members": {
@@ -1320,8 +1354,9 @@
       {
         "title": "Per quanto tempo li conserviamo",
         "items": [
-          "Finché l'account esiste.",
-          "Puoi modificare o togliere i dati del profilo quando vuoi."
+          "Finché l'account esiste. Puoi modificare o togliere i dati del profilo quando vuoi.",
+          "Se l'account viene eliminato, cancelliamo nome, email, password, foto, bio, link, competenze, prove e notifiche. Progetti e messaggi restano per le altre persone, con il nome «Utente eliminato».",
+          "Il registro delle azioni degli admin conserva nome ed email delle persone coinvolte, come prova di chi ha fatto cosa."
         ]
       },
       {

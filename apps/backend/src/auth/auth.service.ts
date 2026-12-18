@@ -11,6 +11,7 @@ import { createHmac, randomBytes } from 'node:crypto';
 import { apiError } from '../common/api-error.js';
 import { APP_CONFIG, type AppConfig } from '../config/env.js';
 import { MailService } from '../mail/mail.service.js';
+import { NotificationsService } from '../notifications/notifications.service.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { avatarUrl } from '../profile/user-chip.js';
 import type { RegisterDto, RegisterResponseDto } from './dto/register.dto.js';
@@ -50,6 +51,7 @@ export class AuthService {
     private readonly jwt: JwtService,
     @Inject(APP_CONFIG) private readonly config: AppConfig,
     private readonly mail: MailService,
+    private readonly notifications: NotificationsService,
   ) {}
 
   // ─── RF-01 · Registrazione e verifica email (Russo) ───
@@ -104,7 +106,7 @@ export class AuthService {
   async verifyEmail(token: string): Promise<VerifyEmailResponseDto> {
     const record = await this.prisma.authToken.findUnique({
       where: { tokenHash: hashToken(token) },
-      include: { user: { select: { status: true, emailVerifiedAt: true } } },
+      include: { user: { select: { status: true, emailVerifiedAt: true, firstName: true, lastName: true } } },
     });
 
     if (!record || record.type !== 'VERIFICA_EMAIL') {
@@ -122,6 +124,17 @@ export class AuthService {
       const { count } = await tx.authToken.updateMany({ where: { id: record.id, usedAt: null }, data: { usedAt: now } });
       if (count === 0) throw tokenUsed();
       await tx.user.update({ where: { id: record.userId }, data: { emailVerifiedAt } });
+      // RF-02: da adesso l'account si può approvare, quindi gli admin ricevono la notifica (e non prima).
+      if (record.user.status === 'IN_ATTESA' && !record.user.emailVerifiedAt) {
+        const admins = await tx.user.findMany({ where: { role: 'ADMIN', status: 'ATTIVO' }, select: { id: true } });
+        const actorName = `${record.user.firstName} ${record.user.lastName}`;
+        for (const { id } of admins) {
+          await this.notifications.notify(
+            { recipientId: id, type: 'NUOVA_REGISTRAZIONE', payload: { actorId: record.userId, actorName } },
+            tx,
+          );
+        }
+      }
     });
 
     return { emailVerifiedAt: emailVerifiedAt.toISOString(), status: record.user.status };
@@ -332,8 +345,11 @@ export class AuthService {
    * Consuma il token, salva il nuovo hash e chiude tutte le sessioni:
    * chi conosceva la vecchia password resta fuori.
    */
-  async resetPassword(token: string, newPassword: string): Promise<void> {
-    const record = await this.prisma.authToken.findUnique({ where: { tokenHash: hashToken(token) } });
+  async resetPassword(token: string, newPassword: string, acceptPrivacy = false): Promise<void> {
+    const record = await this.prisma.authToken.findUnique({
+      where: { tokenHash: hashToken(token) },
+      include: { user: { select: { privacyAcceptedAt: true } } },
+    });
 
     if (!record || record.type !== 'RESET_PASSWORD') {
       throw apiError(HttpStatus.BAD_REQUEST, 'TOKEN_INVALID', 'Il link per reimpostare la password non è valido');
@@ -343,13 +359,18 @@ export class AuthService {
       throw apiError(HttpStatus.BAD_REQUEST, 'TOKEN_EXPIRED', 'Il link per reimpostare la password è scaduto');
     }
 
+    // RN-05: chi ha l'account creato da un admin non è passato dalla registrazione, quindi accetta qui.
+    if (!record.user.privacyAcceptedAt && !acceptPrivacy) {
+      throw apiError(HttpStatus.BAD_REQUEST, 'PRIVACY_NOT_ACCEPTED', "Serve accettare l'informativa sulla privacy");
+    }
+
     const passwordHash = await argon2.hash(newPassword);
     const now = new Date();
     await this.prisma.$transaction(async (tx) => {
       // Condizione su usedAt: se due richieste arrivano insieme, solo una consuma il token.
       const { count } = await tx.authToken.updateMany({ where: { id: record.id, usedAt: null }, data: { usedAt: now } });
       if (count === 0) throw resetTokenUsed();
-      await tx.user.update({ where: { id: record.userId }, data: { passwordHash } });
+      await tx.user.update({ where: { id: record.userId }, data: { passwordHash, privacyAcceptedAt: record.user.privacyAcceptedAt ?? now } });
       await tx.refreshToken.updateMany({ where: { userId: record.userId, revokedAt: null }, data: { revokedAt: now } });
     });
   }

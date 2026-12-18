@@ -23,6 +23,7 @@ export const NOTIFICATION_TYPES = [
   'ACCOUNT_RIFIUTATO',
   'COMPETENZA_APPROVATA',
   'COMPETENZA_RIFIUTATA',
+  'NUOVA_REGISTRAZIONE',
 ] as const;
 
 export type NotificationType = (typeof NOTIFICATION_TYPES)[number];

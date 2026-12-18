@@ -30,8 +30,8 @@ export const resendVerification = (email: string) =>
 export const forgotPassword = (email: string) =>
   api<void>('/auth/forgot-password', { method: 'POST', body: JSON.stringify({ email }) });
 
-export const resetPassword = (token: string, password: string) =>
-  api<void>('/auth/reset-password', { method: 'POST', body: JSON.stringify({ token, password }) });
+export const resetPassword = (token: string, password: string, acceptPrivacy?: boolean) =>
+  api<void>('/auth/reset-password', { method: 'POST', body: JSON.stringify({ token, password, acceptPrivacy }) });
 
 /** Risponde con un access token nuovo: le altre sessioni sono chiuse, questa resta aperta. */
 export const changePassword = (currentPassword: string, newPassword: string) =>

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
  * AD3 · Gestione utenti (RF-03): tutti gli utenti con filtri e paginazione lato server;
- * cambia ruolo, sospendi (motivazione) / riattiva, apri profilo.
+ * crea un account, cambia ruolo, sospendi (motivazione) / riattiva, link per la password (RF-04), elimina, apri profilo.
  * Il proprio account e l'ultimo admin attivo hanno i pulsanti disattivati con la spiegazione
  * (le regole vere le controlla il backend).
  */
@@ -20,13 +20,19 @@ import {
   type AccountStatus,
   type AdminUser,
   changeUserRole,
+  type CreatedAccount,
+  createPasswordLink,
+  deleteUser,
   listAdminUsers,
+  type PasswordLink,
   reactivateUser,
   suspendUser,
   USER_ROLES,
   type UserRole,
 } from '@/api/admin';
 import { ApiError } from '@/api/client';
+import CreateUserDialog from '@/components/admin/CreateUserDialog.vue';
+import PasswordLinkDialog from '@/components/admin/PasswordLinkDialog.vue';
 import ReasonDialog from '@/components/ReasonDialog.vue';
 import { useAuthStore } from '@/stores/auth';
 
@@ -57,6 +63,7 @@ const STATUS_SEVERITY: Record<AccountStatus, string> = {
   IN_ATTESA: 'warn',
   SOSPESO: 'danger',
   RIFIUTATO: 'secondary',
+  ELIMINATO: 'secondary',
 };
 
 onMounted(load);
@@ -197,6 +204,67 @@ async function confirmSuspend(reason: string | undefined) {
   }
 }
 
+// ─── Crea account e link per la password ───
+const creating = ref(false);
+const passwordLink = ref<PasswordLink | null>(null);
+const linkName = ref('');
+
+async function onCreated(account: CreatedAccount) {
+  linkName.value = fullName(account.user);
+  passwordLink.value = account.passwordLink;
+  status.value = t('admin.users.done.created', { name: linkName.value });
+  error.value = null;
+  page.value = 1;
+  await load();
+}
+
+async function newPasswordLink(u: AdminUser) {
+  busyId.value = u.id;
+  try {
+    passwordLink.value = await createPasswordLink(u.id);
+    linkName.value = fullName(u);
+    error.value = null;
+  } catch (err) {
+    error.value = errorText(err);
+    status.value = null;
+  } finally {
+    busyId.value = null;
+  }
+}
+
+// ─── Elimina ───
+const deleting = ref<AdminUser | null>(null);
+const deleteBusy = ref(false);
+const deleteError = ref<string | null>(null);
+const deleteVisible = computed({
+  get: () => deleting.value !== null,
+  set: (open: boolean) => {
+    if (!open) deleting.value = null;
+  },
+});
+
+function openDelete(u: AdminUser) {
+  deleting.value = u;
+  deleteError.value = null;
+}
+
+async function confirmDelete(reason: string | undefined) {
+  const target = deleting.value;
+  if (!target || !reason) return;
+  deleteBusy.value = true;
+  try {
+    await deleteUser(target.id, reason);
+    deleting.value = null;
+    status.value = t('admin.users.done.deleted', { name: fullName(target) });
+    error.value = null;
+    await load();
+  } catch (err) {
+    deleteError.value = errorText(err);
+  } finally {
+    deleteBusy.value = false;
+  }
+}
+
 const busyId = ref<string | null>(null);
 async function reactivate(u: AdminUser) {
   busyId.value = u.id;
@@ -217,7 +285,10 @@ async function reactivate(u: AdminUser) {
 
 <template>
   <section class="users">
-    <h1>{{ t('admin.users.title') }}</h1>
+    <div class="title-row">
+      <h1>{{ t('admin.users.title') }}</h1>
+      <Button :label="t('admin.users.actions.create')" @click="creating = true" />
+    </div>
 
     <form class="filters" role="search" @submit.prevent="load">
       <div class="field search">
@@ -303,7 +374,7 @@ async function reactivate(u: AdminUser) {
       </Column>
       <Column :header="t('admin.users.columns.actions')" :pt="{ bodyCell: { 'data-label': t('admin.users.columns.actions') } }">
         <template #body="{ data: u }">
-          <div class="actions">
+          <div v-if="u.status !== 'ELIMINATO'" class="actions">
             <Button
               :label="t('admin.users.actions.role')"
               size="small"
@@ -335,6 +406,26 @@ async function reactivate(u: AdminUser) {
               :aria-label="t('admin.users.actions.suspendFor', { name: fullName(u) })"
               :aria-describedby="lockedReason(u) ? `${id}-locked-${u.id}` : undefined"
               @click="openSuspend(u)"
+            />
+            <Button
+              v-if="u.status === 'ATTIVO' && !isMe(u)"
+              :label="t('admin.users.actions.link')"
+              size="small"
+              severity="secondary"
+              outlined
+              :loading="busyId === u.id"
+              :aria-label="t('admin.users.actions.linkFor', { name: fullName(u) })"
+              @click="newPasswordLink(u)"
+            />
+            <Button
+              :label="t('admin.users.actions.delete')"
+              size="small"
+              severity="danger"
+              text
+              :disabled="!!lockedReason(u)"
+              :aria-label="t('admin.users.actions.deleteFor', { name: fullName(u) })"
+              :aria-describedby="lockedReason(u) ? `${id}-locked-${u.id}` : undefined"
+              @click="openDelete(u)"
             />
             <RouterLink
               :to="{ name: 'user-profile', params: { id: u.id } }"
@@ -385,6 +476,18 @@ async function reactivate(u: AdminUser) {
       :error="suspendError"
       @confirm="confirmSuspend"
     />
+    <ReasonDialog
+      v-model:visible="deleteVisible"
+      :title="t('admin.users.deleteDialog.title', { name: deleting ? fullName(deleting) : '' })"
+      :description="t('admin.users.deleteDialog.text')"
+      :confirm-label="t('admin.users.deleteDialog.confirm')"
+      required
+      :loading="deleteBusy"
+      :error="deleteError"
+      @confirm="confirmDelete"
+    />
+    <CreateUserDialog v-model:visible="creating" @created="onCreated" />
+    <PasswordLinkDialog :link="passwordLink" :name="linkName" @close="passwordLink = null" />
   </section>
 </template>
 
@@ -397,6 +500,13 @@ async function reactivate(u: AdminUser) {
 h1 {
   margin: 0;
   font-size: var(--nido-fs-xl);
+}
+.title-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
 }
 .filters {
   display: flex;

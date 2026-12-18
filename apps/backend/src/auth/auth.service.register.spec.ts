@@ -4,6 +4,7 @@ import { Prisma } from '@prisma/client';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { AppConfig } from '../config/env.js';
 import type { MailService } from '../mail/mail.service.js';
+import type { NotificationsService } from '../notifications/notifications.service.js';
 import type { PrismaService } from '../prisma/prisma.service.js';
 import { AuthService, RESEND_COOLDOWN_MS } from './auth.service.js';
 import { hashToken } from './tokens.js';
@@ -24,6 +25,7 @@ function makePrisma() {
       findUnique: vi.fn().mockResolvedValue(null),
       create: vi.fn().mockResolvedValue({ id: 'u1' }),
       update: vi.fn().mockResolvedValue({}),
+      findMany: vi.fn().mockResolvedValue([{ id: 'admin1' }, { id: 'admin2' }]),
     },
     authToken: {
       findUnique: vi.fn(),
@@ -53,10 +55,12 @@ async function errorCode(promise: Promise<unknown>): Promise<string> {
 describe('AuthService', () => {
   let prisma: ReturnType<typeof makePrisma>;
   let mail: { sendVerifyEmail: ReturnType<typeof vi.fn> };
+  let notifications: { notify: ReturnType<typeof vi.fn> };
   let service: AuthService;
 
   beforeEach(() => {
     prisma = makePrisma();
+    notifications = { notify: vi.fn().mockResolvedValue(undefined) };
     mail = { sendVerifyEmail: vi.fn().mockResolvedValue(undefined) };
     // JwtService e config servono solo al login (RF-04): qui bastano dei valori vuoti.
     service = new AuthService(
@@ -64,6 +68,7 @@ describe('AuthService', () => {
       new JwtService(),
       {} as AppConfig,
       mail as unknown as MailService,
+      notifications as unknown as NotificationsService,
     );
   });
 
@@ -131,7 +136,7 @@ describe('AuthService', () => {
       type: 'VERIFICA_EMAIL',
       usedAt: null,
       expiresAt: new Date(Date.now() + 60_000),
-      user: { status: 'IN_ATTESA', emailVerifiedAt: null },
+      user: { status: 'IN_ATTESA', emailVerifiedAt: null, firstName: 'Giulia', lastName: 'Rossi' },
     });
 
     it("verifica l'email, consuma il token e restituisce lo stato dell'account", async () => {
@@ -147,6 +152,25 @@ describe('AuthService', () => {
       expect(prisma.user.update).toHaveBeenCalledWith({ where: { id: 'u1' }, data: { emailVerifiedAt: expect.any(Date) } });
       expect(res.status).toBe('IN_ATTESA');
       expect(new Date(res.emailVerifiedAt).toISOString()).toBe(res.emailVerifiedAt);
+    });
+
+    it('avvisa ogni admin attivo che c’è un account da approvare (RF-02, RF-15)', async () => {
+      prisma.authToken.findUnique.mockResolvedValue(validRecord());
+      await service.verifyEmail(token);
+      expect(prisma.user.findMany.mock.calls[0][0].where).toEqual({ role: 'ADMIN', status: 'ATTIVO' });
+      expect(notifications.notify.mock.calls.map(([n]) => n)).toEqual(
+        ['admin1', 'admin2'].map((recipientId) => ({
+          recipientId,
+          type: 'NUOVA_REGISTRAZIONE',
+          payload: { actorId: 'u1', actorName: 'Giulia Rossi' },
+        })),
+      );
+    });
+
+    it('nessuna notifica se l’account non è più in attesa', async () => {
+      prisma.authToken.findUnique.mockResolvedValue({ ...validRecord(), user: { ...validRecord().user, status: 'RIFIUTATO' } });
+      await service.verifyEmail(token);
+      expect(notifications.notify).not.toHaveBeenCalled();
     });
 
     it('token sconosciuto o di un altro tipo: non valido', async () => {

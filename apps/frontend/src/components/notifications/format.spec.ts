@@ -71,6 +71,12 @@ describe('notifiche · link (RF-15)', () => {
     expect(notificationLink({ type: 'CANDIDATURA_ACCETTATA', payload })).toEqual({ name: 'project-detail', params: { id: PROJECT } });
   });
 
+  it('nuova registrazione: porta gli admin alle approvazioni', () => {
+    const n = { type: 'NUOVA_REGISTRAZIONE' as const, payload: { actorId: ME, actorName: 'Giulia Bianchi' } };
+    expect(notificationLink(n)).toEqual({ name: 'admin-approvals' });
+    expect(notificationText(n, t).params.actor).toBe('Giulia Bianchi');
+  });
+
   it('progetto eliminato: nessun link; competenze: modifica profilo', () => {
     expect(notificationLink({ type: 'PROGETTO_ELIMINATO', payload })).toBeNull();
     expect(notificationLink({ type: 'COMPETENZA_RIFIUTATA', payload: { skillName: 'X' } })).toEqual({ name: 'profile-edit' });

@@ -8,7 +8,7 @@ import type { AdminUserDto, AdminUsersPageDto, AdminUsersQueryDto } from './dto/
 
 export const DEFAULT_PAGE_SIZE = 20;
 
-const adminUserSelect = {
+export const adminUserSelect = {
   id: true,
   firstName: true,
   lastName: true,
@@ -67,6 +67,7 @@ export class AdminUsersService {
       await lockActiveAdmins(tx);
       await assertStillAdmin(tx, adminId);
       const user = await findUser(tx, userId);
+      if (user.status === 'ELIMINATO') throw apiError(HttpStatus.NOT_FOUND, 'USER_NOT_FOUND', 'Utente non trovato');
       if (user.role === role) return toAdminUser(user);
       if (user.role === 'ADMIN' && user.status === 'ATTIVO') await assertNotLastAdmin(tx);
 
@@ -143,7 +144,8 @@ export function usersWhere(query: Pick<AdminUsersQueryDto, 'role' | 'status' | '
   const words = (query.q ?? '').split(/\s+/).filter(Boolean).slice(0, 5);
   return {
     ...(query.role ? { role: query.role } : {}),
-    ...(query.status ? { status: query.status } : {}),
+    // Gli account eliminati si vedono solo scegliendo quello stato.
+    status: query.status ?? { not: 'ELIMINATO' },
     ...(words.length > 0
       ? {
           AND: words.map((word) => ({
@@ -159,48 +161,48 @@ export function usersWhere(query: Pick<AdminUsersQueryDto, 'role' | 'status' | '
 }
 
 /** Blocca le righe degli admin attivi fino alla fine della transazione. */
-async function lockActiveAdmins(tx: Tx) {
+export async function lockActiveAdmins(tx: Tx) {
   await tx.$queryRaw`SELECT id FROM users WHERE role = 'ADMIN' AND status = 'ATTIVO' FOR UPDATE`;
 }
 
 /** Chi fa l'azione è ancora admin attivo (un altro admin potrebbe averlo appena declassato). */
-async function assertStillAdmin(tx: Tx, adminId: string) {
+export async function assertStillAdmin(tx: Tx, adminId: string) {
   const admin = await tx.user.findUnique({ where: { id: adminId }, select: { role: true, status: true } });
   if (admin?.role !== 'ADMIN' || admin.status !== 'ATTIVO') {
     throw apiError(HttpStatus.FORBIDDEN, 'FORBIDDEN', 'Solo admin');
   }
 }
 
-async function assertNotLastAdmin(tx: Tx) {
+export async function assertNotLastAdmin(tx: Tx) {
   const activeAdmins = await tx.user.count({ where: { role: 'ADMIN', status: 'ATTIVO' } });
   if (activeAdmins <= 1) {
     throw apiError(HttpStatus.CONFLICT, 'LAST_ADMIN', 'Deve restare almeno un admin attivo');
   }
 }
 
-async function findUser(tx: Tx, userId: string): Promise<AdminUserRow> {
+export async function findUser(tx: Tx, userId: string): Promise<AdminUserRow> {
   const user = await tx.user.findUnique({ where: { id: userId }, select: adminUserSelect });
   if (!user) throw apiError(HttpStatus.NOT_FOUND, 'USER_NOT_FOUND', 'Utente non trovato');
   return user;
 }
 
 /** Candidature inviate e inviti ricevuti ancora in attesa → ANNULLATA, senza notifiche. */
-async function cancelPendingRequests(tx: Tx, userId: string) {
+export async function cancelPendingRequests(tx: Tx, userId: string) {
   await tx.application.updateMany({ where: { applicantId: userId, status: 'IN_ATTESA' }, data: { status: 'ANNULLATA' } });
   await tx.invitation.updateMany({ where: { inviteeId: userId, status: 'IN_ATTESA' }, data: { status: 'ANNULLATA' } });
 }
 
-function selfError() {
-  return apiError(HttpStatus.CONFLICT, 'CANNOT_TARGET_SELF', 'Un admin non può cambiare ruolo o sospendere sé stesso');
+export function selfError() {
+  return apiError(HttpStatus.CONFLICT, 'CANNOT_TARGET_SELF', 'Un admin non può fare questa azione sul proprio account');
 }
 
 /** Nome ed email nel log: resta leggibile anche senza cercare l'utente. */
-const who = (user: Pick<AdminUserRow, 'email' | 'firstName' | 'lastName'>) => ({
+export const who = (user: Pick<AdminUserRow, 'email' | 'firstName' | 'lastName'>) => ({
   email: user.email,
   name: `${user.firstName} ${user.lastName}`,
 });
 
-function toAdminUser(row: AdminUserRow): AdminUserDto {
+export function toAdminUser(row: AdminUserRow): AdminUserDto {
   return {
     id: row.id,
     firstName: row.firstName,
