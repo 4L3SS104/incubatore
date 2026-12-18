@@ -155,7 +155,7 @@ flowchart LR
 | Database | PostgreSQL 16 con Prisma; ID UUID, date `timestamptz` esposte in UTC ISO 8601 |
 | Autenticazione | JWT: access token 15 min in memoria, refresh token 7 giorni in cookie httpOnly, ruotato e salvato come hash; password con argon2 |
 | File e immagini | volume Docker `uploads`; nel DB solo il percorso relativo |
-| Test | 746 test con Vitest (552 backend, 194 frontend) ed E2E con Playwright, su desktop e mobile |
+| Test | 748 test con Vitest (554 backend, 194 frontend) ed E2E con Playwright, su desktop e mobile |
 | CI | GitHub Actions: lint, build, test ed E2E a ogni push |
 
 Il perché di ogni scelta, con le alternative scartate, è negli ADR in [`docs/adr`](docs/adr/README.md).
@@ -218,7 +218,10 @@ Il comando `sed` prepara la configurazione per lavorare fuori da Docker: indiriz
 |---|---|
 | [`docs/documento-di-progetto.md`](docs/documento-di-progetto.md) | il progetto in breve: obiettivo, requisiti, architettura, organizzazione, rischi |
 | [`docs/elenco-requisiti.md`](docs/elenco-requisiti.md) | stato di ogni requisito della consegna e limiti noti |
-| [`docs/wbs-gantt.xlsx`](docs/wbs-gantt.xlsx) | WBS e Gantt con date previste e reali, ruoli, rischi |
+| [`docs/consegna/`](docs/consegna) | documento di progetto (DOCX), sicurezza (PDF), presentazione (PPTX) |
+| [`docs/sicurezza.md`](docs/sicurezza.md) | misure adottate, attacchi provati prima e dopo, limiti |
+| [`docs/api/`](docs/api/README.md) | copia della documentazione OpenAPI e indice delle rotte |
+| [`docs/wbs-gantt.xlsx`](docs/wbs-gantt.xlsx) | WBS e Gantt con responsabile, dipendenze, date previste e reali, ruoli, rischi |
 | [`docs/piano-di-lavoro.md`](docs/piano-di-lavoro.md) | i passi del Gantt fino alla consegna |
 | [`docs/rf/`](docs/rf/README.md) | un file per requisito con passi, test e "fatto quando" |
 | [`docs/mappa-pagine.md`](docs/mappa-pagine.md) | pagine, rotte e componenti |
