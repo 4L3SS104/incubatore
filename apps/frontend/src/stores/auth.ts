@@ -15,6 +15,8 @@ export interface CurrentUser {
   status: AccountStatus;
   /** UTC ISO 8601; `null` = onboarding non ancora fatto. */
   onboardingDoneAt: string | null;
+  /** Foto profilo; `null` = si mostrano le iniziali. */
+  avatarUrl: string | null;
 }
 
 interface AccessToken {

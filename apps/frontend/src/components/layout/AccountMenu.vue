@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** Avatar con le iniziali che apre il menu dell'account: profilo, modifica, le mie richieste, esci. */
+/** Avatar (foto profilo, o iniziali se manca) che apre il menu dell'account: profilo, modifica, le mie richieste, esci. */
 import Menu from 'primevue/menu';
 import type { MenuItem } from 'primevue/menuitem';
 import { computed, ref } from 'vue';
@@ -44,7 +44,8 @@ async function logout() {
     aria-controls="account-menu"
     @click="menu?.toggle($event)"
   >
-    <span aria-hidden="true">{{ initials }}</span>
+    <img v-if="auth.user?.avatarUrl" :src="auth.user.avatarUrl" alt="">
+    <span v-else aria-hidden="true">{{ initials }}</span>
   </button>
   <Menu id="account-menu" ref="menu" :model="items" popup />
 </template>
@@ -64,6 +65,13 @@ async function logout() {
   font-size: var(--nido-fs-sm);
   font-weight: 600;
   cursor: pointer;
+}
+.avatar img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  object-fit: cover;
 }
 .avatar:focus-visible {
   outline: 2px solid var(--nido-accent);

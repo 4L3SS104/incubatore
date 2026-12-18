@@ -106,7 +106,8 @@ onBeforeUnmount(() => observer?.disconnect());
         <div v-if="me" class="box me-box">
           <div class="me">
             <span class="avatar big" aria-hidden="true">
-              {{ initials }}
+              <img v-if="auth.user?.avatarUrl" :src="auth.user.avatarUrl" alt="">
+              <template v-else>{{ initials }}</template>
               <AvailabilityDot class="dot" :value="me.availability" />
             </span>
             <span class="me-text">
@@ -129,7 +130,8 @@ onBeforeUnmount(() => observer?.disconnect());
           <ul class="people">
             <li v-for="p in people" :key="p.id">
               <span class="avatar" aria-hidden="true">
-                {{ personInitials(p) }}
+                <img v-if="p.avatarUrl" :src="p.avatarUrl" alt="">
+                <template v-else>{{ personInitials(p) }}</template>
                 <AvailabilityDot class="dot" :value="p.availability" />
               </span>
               <span class="person">
@@ -280,6 +282,12 @@ onBeforeUnmount(() => observer?.disconnect());
   height: 48px;
   background: var(--nido-accent-soft);
   font-size: var(--nido-fs-lg);
+}
+.avatar img {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  object-fit: cover;
 }
 .avatar .dot {
   position: absolute;

@@ -62,7 +62,10 @@ const initials = computed(() => `${auth.user?.firstName[0] ?? ''}${auth.user?.la
       </span>
     </RouterLink>
     <RouterLink v-if="!isAdmin" :to="{ name: 'my-profile' }" class="item" active-class="active">
-      <span class="avatar" aria-hidden="true">{{ initials }}</span>
+      <span class="avatar" aria-hidden="true">
+        <img v-if="auth.user.avatarUrl" :src="auth.user.avatarUrl" alt="">
+        <template v-else>{{ initials }}</template>
+      </span>
       <span>{{ t('nav.profile') }}</span>
     </RouterLink>
   </nav>
@@ -136,6 +139,12 @@ const initials = computed(() => `${auth.user?.firstName[0] ?? ''}${auth.user?.la
   color: var(--nido-text);
   font-size: var(--nido-fs-2xs);
   font-weight: 700;
+}
+.avatar img {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  object-fit: cover;
 }
 .sr-only {
   position: absolute;

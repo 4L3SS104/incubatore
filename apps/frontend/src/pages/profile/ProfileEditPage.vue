@@ -83,6 +83,8 @@ function apply(p: Profile) {
   if (auth.user) {
     auth.user.firstName = p.firstName;
     auth.user.lastName = p.lastName;
+    // Profilo nascosto dalla moderazione: la rotta dell'avatar risponde 404, quindi restano le iniziali.
+    auth.user.avatarUrl = p.hidden ? null : p.avatarUrl;
   }
 }
 

@@ -10,6 +10,7 @@ const me: CurrentUser = {
   role: 'STUDENTE',
   status: 'ATTIVO',
   onboardingDoneAt: null,
+  avatarUrl: null,
 };
 
 const json = (status: number, body?: unknown) =>
