@@ -410,6 +410,8 @@ function saveAvailability() {
         </template>
       </section>
 
+      <RouterLink :to="{ name: 'privacy' }">{{ t('privacy.title') }}</RouterLink>
+
       <ProofDialog
         v-if="proof.skill"
         v-model:visible="proof.open"

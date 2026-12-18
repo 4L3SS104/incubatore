@@ -13,6 +13,7 @@ const input = {
   lastName: 'Rossi',
   email: 'Giulia.Rossi@Studenti.ItsIncom.it',
   password: 'Prova123!',
+  acceptPrivacy: true,
 };
 
 function makePrisma() {

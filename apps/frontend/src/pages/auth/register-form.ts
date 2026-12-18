@@ -6,6 +6,7 @@ export interface RegisterForm {
   password: string;
   confirmPassword: string;
   studyPathId: string | null;
+  acceptPrivacy: boolean;
 }
 
 export type RegisterField = keyof RegisterForm;
@@ -39,6 +40,7 @@ export function validateRegister(form: RegisterForm): RegisterErrors {
   else if (!isValidPassword(form.password)) errors.password = 'auth.validation.passwordRule';
   if (!form.confirmPassword) errors.confirmPassword = 'auth.validation.required';
   else if (form.confirmPassword !== form.password) errors.confirmPassword = 'auth.validation.passwordMismatch';
+  if (!form.acceptPrivacy) errors.acceptPrivacy = 'auth.validation.privacy';
   return errors;
 }
 

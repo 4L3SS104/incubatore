@@ -68,7 +68,7 @@ export class AuthController {
     description: "Crea l'account in stato IN_ATTESA e manda l'email di verifica. Serve poi l'approvazione dell'admin.",
   })
   @ApiCreatedResponse({ type: RegisterResponseDto })
-  @ApiBadRequestResponse({ type: ApiErrorDto, description: 'EMAIL_DOMAIN_NOT_ALLOWED, STUDY_PATH_NOT_FOUND o dati non validi' })
+  @ApiBadRequestResponse({ type: ApiErrorDto, description: 'EMAIL_DOMAIN_NOT_ALLOWED, STUDY_PATH_NOT_FOUND, PRIVACY_NOT_ACCEPTED o dati non validi' })
   @ApiConflictResponse({ type: ApiErrorDto, description: 'EMAIL_ALREADY_REGISTERED' })
   register(@Body() dto: RegisterDto): Promise<RegisterResponseDto> {
     return this.auth.register(dto);

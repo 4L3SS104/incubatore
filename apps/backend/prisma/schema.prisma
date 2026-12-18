@@ -142,20 +142,21 @@ enum AdminAction {
 // ─── Utenti e autenticazione ──────────────────────────
 
 model User {
-  id               String        @id @default(uuid()) @db.Uuid
-  email            String        @unique
-  passwordHash     String
-  firstName        String
-  lastName         String
-  role             UserRole      @default(STUDENTE)
-  status           AccountStatus @default(IN_ATTESA)
-  statusReason     String? // motivo rifiuto/sospensione
-  emailVerifiedAt  DateTime?     @db.Timestamptz(3)
-  bio              String?
-  avatarPath       String? // percorso nel volume Docker
-  profileHiddenAt  DateTime?     @db.Timestamptz(3) // profilo nascosto dalla moderazione
-  studyPathId      String?       @db.Uuid
-  onboardingDoneAt DateTime?     @db.Timestamptz(3)
+  id                String        @id @default(uuid()) @db.Uuid
+  email             String        @unique
+  passwordHash      String
+  firstName         String
+  lastName          String
+  role              UserRole      @default(STUDENTE)
+  status            AccountStatus @default(IN_ATTESA)
+  statusReason      String? // motivo rifiuto/sospensione
+  emailVerifiedAt   DateTime?     @db.Timestamptz(3)
+  bio               String?
+  avatarPath        String? // percorso nel volume Docker
+  profileHiddenAt   DateTime?     @db.Timestamptz(3) // profilo nascosto dalla moderazione
+  studyPathId       String?       @db.Uuid
+  onboardingDoneAt  DateTime?     @db.Timestamptz(3)
+  privacyAcceptedAt DateTime?     @db.Timestamptz(3) // RN-05: informativa accettata (null: account creati dal seed o da un admin)
 
   // Disponibilità (RF-07), 1:1 → tenuta nella stessa tabella
   availability         Availability          @default(DA_AGGIORNARE)

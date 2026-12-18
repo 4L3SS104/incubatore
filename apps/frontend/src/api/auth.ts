@@ -8,6 +8,7 @@ export interface RegisterInput {
   email: string;
   password: string;
   studyPathId?: string;
+  acceptPrivacy: boolean;
 }
 
 export interface VerifyEmailResult {

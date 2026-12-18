@@ -28,6 +28,7 @@ function makeUser(overrides: Partial<User> = {}): User {
     profileHiddenAt: null,
     studyPathId: null,
     onboardingDoneAt: null,
+  privacyAcceptedAt: null,
     availability: 'DA_AGGIORNARE',
     availableUntil: null,
     hoursPerWeek: null,

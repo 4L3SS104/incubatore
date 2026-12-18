@@ -84,6 +84,7 @@ export class AuthService {
           firstName: dto.firstName,
           lastName: dto.lastName,
           studyPathId: dto.studyPathId ?? null,
+          privacyAcceptedAt: new Date(), // il DTO accetta solo acceptPrivacy = true
           authTokens: {
             create: { type: 'VERIFICA_EMAIL', tokenHash: hash, expiresAt: new Date(Date.now() + VERIFY_EMAIL_TTL_MS) },
           },
