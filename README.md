@@ -68,11 +68,13 @@ I 16 requisiti (RF-01…RF-16) sono tutti realizzati. Ognuno ha il suo file in [
 
 **Chi la usa.** Studente e Docente hanno gli stessi permessi; il docente ha un'etichetta accanto al nome. L'Amministratore (segreteria) gestisce la piattaforma e non partecipa ai progetti. La matrice completa è in [`modello-dati-e-permessi.md`](docs/modello-dati-e-permessi.md), §5.
 
+**Cosa manca.** Allegati e modifica dei messaggi in chat, Reel, notifiche in tempo reale (si aggiornano ogni 45 secondi). L'elenco completo è nel [documento di progetto](docs/documento-di-progetto.md#11-limiti-e-prossimi-passi), §11.
+
 ## Demo online
 
 **https://ubox.tail300866.ts.net**
 
-Le credenziali sono consegnate a parte: il repository è pubblico e **gli account qui sotto valgono solo in locale**. La demo gira su un mini PC a casa nostra: se non risponde, Nido si prova in locale con i due comandi qui sotto.
+Le credenziali sono consegnate a parte: il repository è pubblico e **le password qui sotto valgono solo in locale**. La demo gira su un mini PC a casa nostra: se non risponde, Nido si prova in locale con i due comandi qui sotto.
 
 ## Avvio rapido (Docker)
 
@@ -89,7 +91,7 @@ docker compose up --build
 | Documentazione API (OpenAPI / Swagger) | http://localhost:8080/api/docs |
 | Email di prova (Mailpit) | http://localhost:8025 |
 
-All'avvio il backend applica le migrazioni e lancia il seed (idempotente: si può riavviare senza duplicare dati). Se Nido deve essere raggiungibile da altri, cambiate prima in `.env` le password e i segreti JWT.
+All'avvio il backend applica le migrazioni e lancia il seed (idempotente: si può riavviare senza duplicare dati). Se Nido deve essere raggiungibile da altri, cambiate prima in `.env` le password e i due segreti JWT (`JWT_ACCESS_SECRET` e `JWT_REFRESH_SECRET`): sono le chiavi con cui il server protegge le sessioni di login. Con i valori di esempio, che sono pubblici, qualcuno potrebbe entrare come un altro utente. Si generano con `openssl rand -base64 48`, una diversa per ciascuno. Da un altro dispositivo serve anche HTTPS: su `http://` la sessione non si rinnova, perché il cookie è `secure`.
 
 ### Account demo (solo in locale)
 
@@ -100,14 +102,16 @@ All'avvio il backend applica le migrazioni e lancia il seed (idempotente: si pu�
 | Studente | `studente@studenti.itsincom.it` | `Demo123!` |
 | Studente | `studente2@studenti.itsincom.it` | `Demo123!` |
 
-Con `SEED_DEMO=true` ci sono anche altre persone con la stessa password demo, progetti con foto, team, prove, candidature e inviti in attesa. L'elenco è in [`seed-demo.ts`](apps/backend/prisma/seed-demo.ts). Le password si cambiano in `.env` (`SEED_ADMIN_PASSWORD`, `SEED_DEMO_PASSWORD`). Con `SEED_DEMO=false` il seed crea solo admin, domini ammessi e cataloghi.
+Con `SEED_DEMO=true` ci sono anche altre persone con la stessa password demo, progetti con foto, team, prove, candidature e inviti in attesa. L'elenco è in [`seed-demo.ts`](apps/backend/prisma/seed-demo.ts). Le password si scelgono in `.env` (`SEED_ADMIN_PASSWORD`, `SEED_DEMO_PASSWORD`) **prima del primo avvio**: il seed non tocca gli account già creati, dopo si cambiano dal profilo. Con `SEED_DEMO=false` il seed crea solo admin, domini ammessi e cataloghi.
 
 <details>
 <summary><b>Email vere con Gmail</b> (facoltativo)</summary>
 
 <br>
 
-Di base le email restano in Mailpit. Per inviarle davvero serve un account Gmail con la verifica in due passaggi e una [password per le app](https://myaccount.google.com/apppasswords). In `.env`:
+**La demo online invia email vere** da un account Gmail creato per il progetto. In locale, invece, le email non partono: le raccoglie Mailpit, una casella finta che si apre su http://localhost:8025, così chiunque può provare Nido senza configurare nulla.
+
+Per inviare email vere anche dalla propria copia serve un account Gmail con la verifica in due passaggi e una [password per le app](https://myaccount.google.com/apppasswords). In `.env`:
 
 ```bash
 SMTP_HOST=smtp.gmail.com
@@ -222,6 +226,7 @@ Il comando `sed` prepara la configurazione per lavorare fuori da Docker: indiriz
 | [`docs/deploy.md`](docs/deploy.md) | pubblicazione online, aggiornamenti e backup |
 | [`docs/mini-pc.md`](docs/mini-pc.md) | installazione e aggiornamenti sul mini PC, da dare a Claude |
 | [`docs/wireframe/`](docs/wireframe/README.md) | wireframe esportati da Figma |
+| [`docs/diario/parte-a.md`](docs/diario/parte-a.md) | diario di lavoro di Testi: passi, scelte e imprevisti |
 | [`CONTRIBUTING.md`](CONTRIBUTING.md) · [`CLAUDE.md`](CLAUDE.md) | come lavoriamo in due, regole per Claude |
 
 ## Uso dell'intelligenza artificiale
