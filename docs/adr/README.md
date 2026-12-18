@@ -11,3 +11,4 @@ Stato: **Proposta**, **Accettata**, **Sostituita da ADR-NNN**.
 | [004](004-database-postgres-prisma.md) | Database: PostgreSQL con Prisma | Accettata |
 | [005](005-autenticazione-jwt.md) | Autenticazione: JWT con refresh token ruotato | Accettata |
 | [006](006-file-volume-docker.md) | Immagini e file su volume Docker | Accettata |
+| [007](007-design-e-interfaccia.md) | Design e interfaccia: mobile prima, modalità notte, variabili del tema | Accettata |
