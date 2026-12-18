@@ -12,6 +12,7 @@ import { apiError } from '../common/api-error.js';
 import { APP_CONFIG, type AppConfig } from '../config/env.js';
 import { MailService } from '../mail/mail.service.js';
 import { PrismaService } from '../prisma/prisma.service.js';
+import { avatarUrl } from '../profile/user-chip.js';
 import type { RegisterDto, RegisterResponseDto } from './dto/register.dto.js';
 import type { VerifyEmailResponseDto } from './dto/verify-email.dto.js';
 import { createOneTimeToken, hashToken } from './tokens.js';
@@ -32,7 +33,7 @@ const REFRESH_TOKEN_TTL_MS = 7 * 24 * 60 * 60 * 1000; // 7 giorni
 export type Me = Pick<
   User,
   'id' | 'email' | 'firstName' | 'lastName' | 'role' | 'status' | 'onboardingDoneAt'
->;
+> & { avatarUrl: string | null };
 
 /** Coppia di token restituita dopo login e refresh. */
 export interface AuthTokens {
@@ -253,7 +254,7 @@ export class AuthService {
 
     // Copiamo i campi uno per uno: un campo nuovo dello schema non finisce nella risposta per sbaglio.
     const { id, email, firstName, lastName, role, status, onboardingDoneAt } = user;
-    return { id, email, firstName, lastName, role, status, onboardingDoneAt };
+    return { id, email, firstName, lastName, role, status, onboardingDoneAt, avatarUrl: avatarUrl(user) };
   }
 
   /**

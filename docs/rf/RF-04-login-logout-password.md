@@ -28,7 +28,7 @@ Accesso con email e password, uscita, recupero e cambio della password.
 5. `POST /api/auth/logout` → revoca il refresh corrente, cancella il cookie.
 6. `POST /api/auth/forgot-password`, `POST /api/auth/reset-password` `{ token, password }`.
 7. `POST /api/auth/change-password` `{ current, new }` (utente loggato).
-8. `GET /api/auth/me` → utente corrente (ruolo, stato, `onboardingDoneAt`).
+8. `GET /api/auth/me` → utente corrente (ruolo, stato, `onboardingDoneAt`, `avatarUrl`).
 
 ## Frontend · passi
 1. `api/client.ts`: aggiunge il Bearer; su 401 prova **una** volta `/auth/refresh` e ripete la richiesta; se fallisce → `/accedi?redirect=…`.
