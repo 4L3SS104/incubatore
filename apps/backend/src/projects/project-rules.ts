@@ -1,6 +1,7 @@
 import { HttpStatus } from '@nestjs/common';
 import type { ProjectStatus, SkillLevel } from '@prisma/client';
 import { apiError } from '../common/api-error.js';
+import { signedImageUrl } from '../storage/signed-url.js';
 
 /**
  * Regole pure di RF-08 e RF-09 (niente database): si testano da sole.
@@ -55,11 +56,9 @@ export function decodeCursor(cursor: string): { createdAt: Date; id: string } {
   return { createdAt, id };
 }
 
-/** URL dell'immagine di copertina; `v` cambia a ogni nuova immagine, così il browser non usa la vecchia in cache. */
+/** URL firmato dell'immagine di copertina; `v` cambia a ogni nuova immagine, così il browser non usa la vecchia in cache. */
 export function projectImageUrl(projectId: string, imagePath: string | null): string | null {
-  if (!imagePath) return null;
-  const version = imagePath.split('/').pop()?.split('.')[0] ?? '';
-  return `/api/projects/${projectId}/image?v=${version}`;
+  return imagePath && signedImageUrl(`/api/projects/${projectId}/image`, imagePath);
 }
 
 // ─── Errori comuni ───

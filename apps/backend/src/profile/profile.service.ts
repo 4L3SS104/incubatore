@@ -3,8 +3,10 @@ import type { Prisma } from '@prisma/client';
 import type { AuthUser } from '../auth/decorators/current-user.decorator.js';
 import { apiError } from '../common/api-error.js';
 import { PrismaService } from '../prisma/prisma.service.js';
+import { projectImageUrl } from '../projects/project-rules.js';
 import { MIME_TYPES } from '../storage/file-type.js';
 import { checkImage, type UploadedImage } from '../storage/image-upload.js';
+import { signedImageUrl } from '../storage/signed-url.js';
 import { StorageService } from '../storage/storage.service.js';
 import { effectiveAvailability } from './availability.js';
 import type {
@@ -14,7 +16,7 @@ import type {
   ProfileProjectDto,
   UpdateProfileDto,
 } from './dto/profile.dto.js';
-import { avatarUrl, fileVersion } from './user-chip.js';
+import { avatarUrl } from './user-chip.js';
 
 type Viewer = Pick<AuthUser, 'id' | 'role'>;
 type Db = Prisma.TransactionClient;
@@ -57,9 +59,9 @@ const profileSelect = {
 
 export const userNotFound = () => apiError(HttpStatus.NOT_FOUND, 'USER_NOT_FOUND', 'Utente non trovato');
 
-/** URL dell'immagine di una prova (rotta pubblica, come la copertina dei progetti). */
+/** URL dell'immagine di una prova (firmato, come la copertina dei progetti). */
 export const proofImageUrl = (id: string, imagePath: string | null) =>
-  imagePath ? `/api/proofs/${id}/image?v=${fileVersion(imagePath)}` : null;
+  imagePath && signedImageUrl(`/api/proofs/${id}/image`, imagePath);
 
 /**
  * RF-06 profilo e RF-07 disponibilità: lettura del profilo (3 schede), dati base, avatar,
@@ -152,7 +154,7 @@ export class ProfileService {
       id: m.project.id,
       title: m.project.title,
       status: m.project.status,
-      imageUrl: m.project.imagePath ? `/api/projects/${m.project.id}/image?v=${fileVersion(m.project.imagePath)}` : null,
+      imageUrl: projectImageUrl(m.project.id, m.project.imagePath),
       roleTitle: m.role?.title ?? null,
       isOwner: m.project.ownerId === userId && m.leftAt === null,
       current: m.leftAt === null,
@@ -173,7 +175,7 @@ export class ProfileService {
       id: p.id,
       title: p.title,
       status: p.status,
-      imageUrl: p.imagePath ? `/api/projects/${p.id}/image?v=${fileVersion(p.imagePath)}` : null,
+      imageUrl: projectImageUrl(p.id, p.imagePath),
       roleTitle: null,
       isOwner: true,
       current: true,

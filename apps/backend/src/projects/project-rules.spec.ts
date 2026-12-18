@@ -81,7 +81,7 @@ describe('RF-08 · cursore del feed', () => {
 
 describe('copertina', () => {
   it('URL con la versione presa dal nome del file; null senza immagine', () => {
-    expect(projectImageUrl('p1', 'projects/abc-123.webp')).toBe('/api/projects/p1/image?v=abc-123');
+    expect(projectImageUrl('p1', 'projects/abc-123.webp')).toContain('/api/projects/p1/image?v=abc-123&exp=');
     expect(projectImageUrl('p1', null)).toBeNull();
   });
 });

@@ -13,6 +13,7 @@ import {
   Put,
   StreamableFile,
   UploadedFile,
+  UseGuards,
   UseInterceptors,
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
@@ -49,6 +50,7 @@ import {
   UpdateProofDto,
 } from './dto/profile.dto.js';
 import { MySkillsService } from './my-skills.service.js';
+import { SignedImageGuard } from '../storage/signed-url.js';
 import { ProfileService } from './profile.service.js';
 
 const uuid = new ParseUUIDPipe({ version: '4' });
@@ -104,6 +106,7 @@ export class ProfileMediaController {
   ) {}
 
   @Public()
+  @UseGuards(SignedImageGuard)
   @Get('users/:id/avatar')
   @Header('Cache-Control', 'private, max-age=86400')
   @ApiOperation({ summary: 'Avatar (404 se manca o se il profilo è nascosto)' })
@@ -116,6 +119,7 @@ export class ProfileMediaController {
   }
 
   @Public()
+  @UseGuards(SignedImageGuard)
   @Get('proofs/:id/image')
   @Header('Cache-Control', 'private, max-age=86400')
   @ApiOperation({ summary: 'Immagine di una prova (404 se la prova o il profilo sono nascosti)' })

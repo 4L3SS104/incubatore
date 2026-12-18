@@ -13,6 +13,7 @@ import {
   Query,
   StreamableFile,
   UploadedFile,
+  UseGuards,
   UseInterceptors,
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
@@ -39,6 +40,7 @@ import { RequiredReasonDto } from '../common/reason.dto.js';
 import { ChangeStatusDto, CreateProjectDto, FeedQueryDto, UpdateProjectDto } from './dto/project-input.dto.js';
 import { FeedPageDto, ProjectDetailDto, ProjectLogEntryDto } from './dto/project-output.dto.js';
 import { ProjectViewService } from './project-view.service.js';
+import { SignedImageGuard } from '../storage/signed-url.js';
 import { PROJECT_IMAGE_MAX_BYTES, ProjectsService, type UploadedImage } from './projects.service.js';
 
 const uuid = new ParseUUIDPipe({ version: '4' });
@@ -132,13 +134,14 @@ export class ProjectsController {
   }
 
   @Public()
+  @UseGuards(SignedImageGuard)
   @Get(':id/image')
   @Header('Cache-Control', 'private, max-age=86400')
   @ApiOperation({
     summary: 'Copertina del progetto',
     description:
-      'Senza login, perché il tag <img> non manda il token. Il nome del file è un UUID non indovinabile; ' +
-      'per i progetti eliminati o nascosti risponde 404.',
+      'Il tag <img> non manda il token, quindi serve l’URL firmato (`exp`, `sig`) che arriva nelle risposte dell’API: ' +
+      'senza, o scaduto, 403. Per i progetti eliminati o nascosti risponde 404.',
   })
   @ApiProduces('image/jpeg', 'image/png', 'image/webp')
   @ApiOkResponse({ description: 'L’immagine' })

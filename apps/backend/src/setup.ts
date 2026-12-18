@@ -11,6 +11,7 @@ export function setupApp(app: INestApplication) {
   // Davanti al backend c'è nginx (un "hop"), online anche un tunnel: l'IP vero del client arriva in
   // X-Forwarded-For. Serve al limite dei tentativi di login, altrimenti tutti avrebbero l'IP del proxy.
   app.getHttpAdapter().getInstance().set('trust proxy', config.trustProxyHops);
+  app.getHttpAdapter().getInstance().disable('x-powered-by'); // non dire a tutti quale framework c'è
   app.enableCors({ origin: config.corsOrigin, credentials: true });
   app.useGlobalPipes(new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true, transform: true }));
 

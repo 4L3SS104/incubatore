@@ -355,7 +355,7 @@ describe('AuthService.getMe', () => {
 
   it('con una foto profilo: avatarUrl per la barra in alto, null se il profilo è nascosto', async () => {
     const user = makeUser({ avatarPath: 'avatars/foto-1.webp' });
-    expect((await makeService([user]).getMe(user.id)).avatarUrl).toBe(`/api/users/${user.id}/avatar?v=foto-1`);
+    expect((await makeService([user]).getMe(user.id)).avatarUrl).toContain(`/api/users/${user.id}/avatar?v=foto-1&exp=`);
 
     const hidden = makeUser({ avatarPath: 'avatars/foto-1.webp', profileHiddenAt: new Date() });
     expect((await makeService([hidden]).getMe(hidden.id)).avatarUrl).toBeNull();

@@ -9,6 +9,7 @@ import { MySkillsService } from '../src/profile/my-skills.service.js';
 import { MeController, ProfileMediaController, UsersController } from '../src/profile/profile.controller.js';
 import { ProfileService } from '../src/profile/profile.service.js';
 import { setupApp } from '../src/setup.js';
+import { signedImageUrl } from '../src/storage/signed-url.js';
 
 /** Rotte di RF-06/07 con i service finti: percorsi, validazione dei DTO, ruoli dichiarati, rotte pubbliche. */
 describe('API profilo e disponibilità (RF-06, RF-07)', () => {
@@ -132,7 +133,8 @@ describe('API profilo e disponibilità (RF-06, RF-07)', () => {
     expect(Reflect.getMetadata(IS_PUBLIC_KEY, ProfileMediaController.prototype.avatar)).toBe(true);
     expect(Reflect.getMetadata(IS_PUBLIC_KEY, ProfileMediaController.prototype.proofImage)).toBe(true);
     profiles.avatar.mockResolvedValue({ data: Buffer.from('x'), mime: 'image/png' });
-    const res = await http().get(`/api/users/${id}/avatar?v=1`).expect(200);
+    await http().get(`/api/users/${id}/avatar?v=1`).expect(403); // senza firma
+    const res = await http().get(signedImageUrl(`/api/users/${id}/avatar`, 'x/1.png')).expect(200);
     expect(res.headers['content-type']).toBe('image/png');
   });
 });

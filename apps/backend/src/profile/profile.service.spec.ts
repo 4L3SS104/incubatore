@@ -94,7 +94,7 @@ describe('ProfileService · lettura (RF-06)', () => {
     const vue = p.skills.find((s) => s.name === 'Vue')!;
     expect(vue.proofs.map((x) => x.id)).toEqual(['p2']);
     expect(vue.proven).toBe(true);
-    expect(vue.proofs[0].imageUrl).toBe('/api/proofs/p2/image?v=i2');
+    expect(vue.proofs[0].imageUrl).toContain('/api/proofs/p2/image?v=i2&exp=');
     expect(p.skills.find((s) => s.name === 'Figma')!.proven).toBe(false);
     expect(p.counts).toEqual({ skills: 2, projects: 2, proposals: 1 });
     expect(p.onboardingDoneAt).toBeNull();
