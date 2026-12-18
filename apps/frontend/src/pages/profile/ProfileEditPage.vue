@@ -18,6 +18,7 @@ import { listSkills, listStudyPaths, type Skill, type StudyPath } from '@/api/ca
 import {
   getMyProfile,
   type Profile,
+  type ProfileLink,
   PROFILE_LIMITS,
   profileErrorKey,
   type ProfileSkill,
@@ -34,6 +35,7 @@ import type { SkillLevel } from '@/api/projects';
 import ChangePasswordForm from '@/components/account/ChangePasswordForm.vue';
 import AvailabilityForm from '@/components/profile/AvailabilityForm.vue';
 import { availabilityFromProfile, availabilityInput, type AvailabilityDraft, validateAvailability } from '@/components/profile/availability';
+import { cleanLinks, linksError } from '@/components/profile/links';
 import ProofDialog from '@/components/profile/ProofDialog.vue';
 import ProposeSkillDialog from '@/components/ProposeSkillDialog.vue';
 import { imageError } from '@/pages/projects/project-form';
@@ -62,7 +64,8 @@ const status = reactive<Record<'data' | 'skills' | 'availability', { ok: boolean
 const busy = reactive({ data: false, avatar: false, skills: false, availability: false });
 
 // ─── Dati ───
-const data = reactive({ firstName: '', lastName: '', bio: '', studyPathId: null as string | null });
+const data = reactive({ firstName: '', lastName: '', bio: '', studyPathId: null as string | null, studyYear: null as number | null, links: [] as ProfileLink[] });
+const yearOptions = Array.from({ length: PROFILE_LIMITS.studyYearMax }, (_, i) => ({ value: i + 1, label: t('profile.year', { n: i + 1 }) }));
 
 // ─── Competenze ───
 const newSkill = ref<Skill | string | null>(null);
@@ -93,6 +96,8 @@ function fillForms(p: Profile) {
   data.lastName = p.lastName;
   data.bio = p.bio ?? '';
   data.studyPathId = p.studyPath?.id ?? null;
+  data.studyYear = p.studyYear;
+  data.links = p.links.map((l) => ({ ...l }));
   availability.value = availabilityFromProfile(p);
 }
 
@@ -130,9 +135,20 @@ async function run(section: keyof typeof status, action: () => Promise<Profile>,
   }
 }
 
+async function addLink() {
+  data.links.push({ label: '', url: '' });
+  await nextTick();
+  document.getElementById(`link-label-${data.links.length - 1}`)?.focus();
+}
+
 function saveData() {
   if (!data.firstName.trim() || !data.lastName.trim()) {
     status.data = { ok: false, text: t('profile.errors.NAME_REQUIRED') };
+    return;
+  }
+  const problem = linksError(data.links);
+  if (problem) {
+    status.data = { ok: false, text: t(problem) };
     return;
   }
   void run('data', () =>
@@ -140,7 +156,8 @@ function saveData() {
       firstName: data.firstName,
       lastName: data.lastName,
       bio: data.bio.trim() || null,
-      ...(isAdmin.value ? {} : { studyPathId: data.studyPathId }),
+      ...(isAdmin.value ? {} : { studyPathId: data.studyPathId, studyYear: data.studyYear }),
+      links: cleanLinks(data.links),
     }),
   );
 }
@@ -288,6 +305,49 @@ function saveAvailability() {
               :placeholder="t('profile.editPage.noStudyPath')"
             />
           </div>
+          <div v-if="!isAdmin" class="field">
+            <label for="study-year">{{ t('profile.editPage.studyYear') }}</label>
+            <Select
+              v-model="data.studyYear"
+              input-id="study-year"
+              :options="yearOptions"
+              option-label="label"
+              option-value="value"
+              show-clear
+              :placeholder="t('profile.editPage.noStudyYear')"
+            />
+          </div>
+          <fieldset class="links">
+            <legend>{{ t('profile.editPage.links') }}</legend>
+            <small class="hint">{{ t('profile.editPage.linksHint', { max: PROFILE_LIMITS.links }) }}</small>
+            <div v-for="(link, i) in data.links" :key="i" class="link-row">
+              <div class="field">
+                <label :for="`link-label-${i}`">{{ t('profile.editPage.linkLabel', { n: i + 1 }) }}</label>
+                <InputText :id="`link-label-${i}`" v-model="link.label" :maxlength="PROFILE_LIMITS.linkLabelMax" />
+              </div>
+              <div class="field grow">
+                <label :for="`link-url-${i}`">{{ t('profile.editPage.linkUrl', { n: i + 1 }) }}</label>
+                <InputText :id="`link-url-${i}`" v-model="link.url" type="url" :maxlength="PROFILE_LIMITS.urlMax" />
+              </div>
+              <Button
+                :label="t('profile.editPage.removeLink')"
+                :aria-label="t('profile.editPage.removeLinkOf', { n: i + 1 })"
+                severity="danger"
+                text
+                size="small"
+                @click="data.links.splice(i, 1)"
+              />
+            </div>
+            <Button
+              v-if="data.links.length < PROFILE_LIMITS.links"
+              :label="t('profile.editPage.addLink')"
+              severity="secondary"
+              outlined
+              size="small"
+              class="self-start"
+              @click="addLink"
+            />
+          </fieldset>
           <div class="save">
             <span aria-live="polite">
               <small v-if="status.data" :class="status.data.ok ? 'ok' : 'error'">{{ status.data.text }}</small>
@@ -473,6 +533,24 @@ h1 {
 }
 .field label {
   font-weight: 600;
+}
+.links {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+.links legend {
+  padding: 0;
+  font-weight: 600;
+}
+.link-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.75rem;
 }
 .grow {
   flex: 1;

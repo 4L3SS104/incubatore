@@ -65,6 +65,10 @@ const canModerate = computed(
 const reduced = computed(() => !!profile.value?.hidden && !profile.value.isMe && !isAdmin.value);
 
 const initials = computed(() => (profile.value ? `${profile.value.firstName[0] ?? ''}${profile.value.lastName[0] ?? ''}`.toUpperCase() : ''));
+/** Percorso e anno: "Web Developer · 2° anno". */
+const studyText = computed(() =>
+  [profile.value?.studyPath?.name, profile.value?.studyYear && t('profile.year', { n: profile.value.studyYear })].filter(Boolean).join(' · '),
+);
 const availabilityText = computed(() => (profile.value ? describeAvailability(profile.value, t) : ''));
 /** Competenze raggruppate per area, in ordine alfabetico. */
 const skillGroups = computed(() => {
@@ -138,7 +142,7 @@ watch(userId, load, { immediate: true });
             {{ profile.firstName }} {{ profile.lastName }}
             <Tag v-if="profile.role === 'DOCENTE'" :value="t('profile.teacher')" severity="info" />
           </h1>
-          <p v-if="profile.studyPath" class="path">{{ profile.studyPath.name }}</p>
+          <p v-if="studyText" class="path">{{ studyText }}</p>
         </div>
         <div class="head-actions">
           <RouterLink v-if="profile.isMe" v-slot="{ navigate, href }" :to="{ name: 'profile-edit' }" custom>
@@ -168,6 +172,13 @@ watch(userId, load, { immediate: true });
 
         <p class="bio">{{ profile.bio || t('profile.noBio') }}</p>
         <p v-if="profile.email" class="email">{{ profile.email }}</p>
+        <ul v-if="profile.links.length" class="links" :aria-label="t('profile.links')">
+          <li v-for="link in profile.links" :key="`${link.label}-${link.url}`">
+            <a :href="link.url" target="_blank" rel="noopener noreferrer nofollow">
+              {{ link.label }}<span class="sr-only"> {{ t('profile.newTab') }}</span>
+            </a>
+          </li>
+        </ul>
 
         <p v-if="profile.role !== 'ADMIN'" class="availability" :class="profile.availability">
           <AvailabilityDot :value="profile.availability" />
@@ -332,6 +343,14 @@ h1 {
 .email {
   margin: 0.2rem 0 0;
   color: var(--p-text-muted-color);
+}
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
 .bio {
   margin: 0;

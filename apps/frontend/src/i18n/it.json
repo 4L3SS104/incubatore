@@ -825,7 +825,16 @@
       "adminOnly": "L'account amministratore ha solo dati base e account.",
       "redoOnboarding": "Rifai l'onboarding",
       "redoOnboardingHint": "Ripercorri i passi iniziali per aggiungere percorso e competenze.",
-      "level": "Livello"
+      "level": "Livello",
+      "studyYear": "Anno di corso",
+      "noStudyYear": "Non indicato",
+      "links": "Link esterni",
+      "linksHint": "Portfolio, GitHub, LinkedIn… Al massimo {max}. Devono iniziare con https:// o http://",
+      "linkLabel": "Nome del link {n}",
+      "linkUrl": "Indirizzo {n}",
+      "addLink": "Aggiungi link",
+      "removeLink": "Togli",
+      "removeLinkOf": "Togli il link {n}"
     },
     "proofDialog": {
       "newTitle": "Nuova prova · {skill}",
@@ -858,8 +867,14 @@
       "IMAGE_REQUIRED": "Scegli un'immagine.",
       "FORBIDDEN": "Non hai i permessi per questa azione.",
       "NETWORK_ERROR": "Connessione assente: riprova.",
-      "generic": "Qualcosa non ha funzionato. Riprova."
-    }
+      "generic": "Qualcosa non ha funzionato. Riprova.",
+      "LINK_LABEL_REQUIRED": "Scrivi il nome di ogni link.",
+      "TOO_MANY_LINKS": "Al massimo 5 link.",
+      "STUDY_YEAR_INVALID": "L'anno di corso va da 1 a 3."
+    },
+    "year": "{n}° anno",
+    "links": "Link",
+    "newTab": "(si apre in un'altra scheda)"
   },
   "onboarding": {
     "title": "Benvenuto su Nido",
@@ -1257,7 +1272,7 @@
         "title": "Quali dati raccogliamo",
         "items": [
           "Dati dell'account: nome, cognome, email della scuola e password. La password non si salva mai in chiaro, ma solo come hash.",
-          "Dati del profilo, che scegli tu se inserire: foto, bio, percorso di studio, competenze con le relative prove e disponibilità.",
+          "Dati del profilo, che scegli tu se inserire: foto, bio, percorso e anno di studio, link esterni, competenze con le relative prove e disponibilità.",
           "Attività: progetti, candidature, inviti, messaggi della chat, notifiche e segnalazioni.",
           "Dati tecnici: indirizzo IP nei log del server e nel limite ai tentativi di accesso."
         ]

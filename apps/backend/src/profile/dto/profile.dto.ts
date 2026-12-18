@@ -24,7 +24,7 @@ import {
 const trim = ({ value }: { value: unknown }) => (typeof value === 'string' ? value.trim() : value);
 const trimOrNull = ({ value }: { value: unknown }) => (typeof value === 'string' ? value.trim() || null : value);
 
-export const PROFILE_LIMITS = { nameMax: 60, bioMax: 500, proofsPerSkill: 3, proofTitleMax: 100, urlMax: 500 } as const;
+export const PROFILE_LIMITS = { nameMax: 60, bioMax: 500, proofsPerSkill: 3, proofTitleMax: 100, urlMax: 500, studyYearMax: 3, links: 5, linkLabelMax: 40 } as const;
 
 // ─── Uscita ───
 
@@ -34,6 +34,22 @@ export class StudyPathRefDto {
 
   @ApiProperty({ example: 'Web Developer' })
   name: string;
+}
+
+/** Link esterno del profilo (portfolio, GitHub…): stessa forma in entrata e in uscita. */
+export class ProfileLinkDto {
+  @ApiProperty({ example: 'GitHub', maxLength: PROFILE_LIMITS.linkLabelMax })
+  @Transform(trim)
+  @IsString()
+  @IsNotEmpty({ message: 'LINK_LABEL_REQUIRED' })
+  @MaxLength(PROFILE_LIMITS.linkLabelMax)
+  label: string;
+
+  @ApiProperty({ example: 'https://github.com/giulia', description: 'Solo http o https', maxLength: PROFILE_LIMITS.urlMax })
+  @Transform(trim)
+  @IsUrl({ protocols: ['http', 'https'], require_protocol: true }, { message: 'URL_INVALID' })
+  @MaxLength(PROFILE_LIMITS.urlMax)
+  url: string;
 }
 
 export class SkillProofDto {
@@ -108,6 +124,12 @@ export class ProfileDto {
 
   @ApiProperty({ type: StudyPathRefDto, nullable: true })
   studyPath: StudyPathRefDto | null;
+
+  @ApiProperty({ nullable: true, type: Number, example: 2, description: 'Anno di corso' })
+  studyYear: number | null;
+
+  @ApiProperty({ type: ProfileLinkDto, isArray: true, description: 'Link esterni, nell’ordine scelto dalla persona' })
+  links: ProfileLinkDto[];
 
   @ApiProperty({ enum: Availability, description: 'Effettiva: DA_AGGIORNARE se "fino al" è passato' })
   availability: Availability;
@@ -201,6 +223,21 @@ export class UpdateProfileDto {
   @ValidateIf((_o, v) => v !== null)
   @IsUUID()
   studyPathId?: string | null;
+
+  @ApiPropertyOptional({ nullable: true, minimum: 1, maximum: PROFILE_LIMITS.studyYearMax, description: 'Anno di corso; null = non indicato' })
+  @IsOptional()
+  @IsInt({ message: 'STUDY_YEAR_INVALID' })
+  @Min(1, { message: 'STUDY_YEAR_INVALID' })
+  @Max(PROFILE_LIMITS.studyYearMax, { message: 'STUDY_YEAR_INVALID' })
+  studyYear?: number | null;
+
+  @ApiPropertyOptional({ type: ProfileLinkDto, isArray: true, description: 'Sostituisce tutti i link del profilo' })
+  @ValidateIf((_o, v) => v !== undefined)
+  @IsArray()
+  @ArrayMaxSize(PROFILE_LIMITS.links, { message: 'TOO_MANY_LINKS' })
+  @ValidateNested({ each: true })
+  @Type(() => ProfileLinkDto)
+  links?: ProfileLinkDto[];
 }
 
 export class SetSkillDto {

@@ -79,6 +79,17 @@ describe('API profilo e disponibilità (RF-06, RF-07)', () => {
     expect(res.body.message).toContain('NAME_REQUIRED');
   });
 
+  it('PATCH /me/profile: anno 1–3, al massimo 5 link e solo http/https', async () => {
+    const link = { label: ' GitHub ', url: 'https://github.com/x' };
+    await http().patch('/api/me/profile').send({ studyYear: 2, links: [link] }).expect(200);
+    expect(profiles.update.mock.calls[0][1]).toEqual({ studyYear: 2, links: [{ label: 'GitHub', url: 'https://github.com/x' }] });
+    await http().patch('/api/me/profile').send({ studyYear: 4 }).expect(400);
+    await http().patch('/api/me/profile').send({ links: null }).expect(400);
+    await http().patch('/api/me/profile').send({ links: Array(6).fill(link) }).expect(400);
+    const bad = await http().patch('/api/me/profile').send({ links: [{ label: 'X', url: 'javascript:alert(1)' }] }).expect(400);
+    expect(JSON.stringify(bad.body.message)).toContain('URL_INVALID');
+  });
+
   it('PATCH /me/availability: DA_AGGIORNARE non si sceglie, ore 1–40, data come Date', async () => {
     await http().patch('/api/me/availability').send({ availability: 'DA_AGGIORNARE', purposes: [] }).expect(400);
     const bad = await http().patch('/api/me/availability').send({ availability: 'DISPONIBILE', hoursPerWeek: 41, purposes: [] });

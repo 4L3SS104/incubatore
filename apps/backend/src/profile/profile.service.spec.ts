@@ -26,6 +26,8 @@ const userRow = (over: object = {}) => ({
   hoursPerWeek: 6,
   availabilityPurposes: ['SCOLASTICI'],
   studyPath: { id: 'sp1', name: 'Web Developer' },
+  studyYear: 2,
+  links: [{ label: 'GitHub', url: 'https://github.com/giulia' }],
   skills: [
     {
       skillId: 's-vue',
@@ -95,6 +97,7 @@ describe('ProfileService · lettura (RF-06)', () => {
     expect(p.skills.find((s) => s.name === 'Figma')!.proven).toBe(false);
     expect(p.counts).toEqual({ skills: 2, projects: 2, proposals: 1 });
     expect(p.onboardingDoneAt).toBeNull();
+    expect(p).toMatchObject({ studyYear: 2, links: [{ label: 'GitHub', url: 'https://github.com/giulia' }] });
   });
 
   it('il proprio profilo ha email e onboarding; l’admin vede anche le prove nascoste', async () => {
@@ -106,7 +109,7 @@ describe('ProfileService · lettura (RF-06)', () => {
   it('profilo nascosto: gli altri non vedono bio, avatar, competenze e disponibilità', async () => {
     t.prisma.user.findUnique.mockResolvedValue(userRow({ profileHiddenAt: new Date() }));
     const p = await t.profiles.profile('me', OTHER);
-    expect(p).toMatchObject({ hidden: true, bio: null, avatarUrl: null, skills: [], studyPath: null, availability: 'DA_AGGIORNARE' });
+    expect(p).toMatchObject({ hidden: true, bio: null, avatarUrl: null, skills: [], studyPath: null, studyYear: null, links: [], availability: 'DA_AGGIORNARE' });
     expect(p.firstName).toBe('Giulia');
     // La persona stessa lo vede intero (e può modificarlo).
     expect((await t.profiles.profile('me', ME)).bio).toBe('Mi piace Vue');
@@ -153,6 +156,28 @@ describe('ProfileService · onboarding e disponibilità (RF-06, RF-07)', () => {
   it('percorso disattivato: 400 STUDY_PATH_NOT_AVAILABLE', async () => {
     t.prisma.studyPath.count.mockResolvedValue(0);
     expect(await code(t.profiles.update(ME, { studyPathId: 'old' }))).toBe('STUDY_PATH_NOT_AVAILABLE');
+  });
+
+  it('anno e link: i link nuovi sostituiscono i vecchi, nell’ordine dato; senza il campo non si toccano', async () => {
+    await t.profiles.update(ME, {
+      studyYear: 1,
+      links: [
+        { label: 'GitHub', url: 'https://github.com/g' },
+        { label: 'Portfolio', url: 'https://g.dev' },
+      ],
+    });
+    expect(t.prisma.user.update.mock.calls[0][0].data).toEqual({
+      studyYear: 1,
+      links: {
+        deleteMany: {},
+        create: [
+          { label: 'GitHub', url: 'https://github.com/g', position: 0 },
+          { label: 'Portfolio', url: 'https://g.dev', position: 1 },
+        ],
+      },
+    });
+    await t.profiles.update(ME, { bio: 'x' });
+    expect(t.prisma.user.update.mock.calls[1][0].data).toEqual({ bio: 'x' });
   });
 
   it('salta: imposta onboardingDoneAt solo se era vuoto', async () => {

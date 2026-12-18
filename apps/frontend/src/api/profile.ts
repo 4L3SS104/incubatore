@@ -7,11 +7,17 @@ export type ChoosableAvailability = Exclude<Availability, 'DA_AGGIORNARE'>;
 
 export const AVAILABILITY_CHOICES: ChoosableAvailability[] = ['DISPONIBILE', 'POCO_DISPONIBILE', 'NON_DISPONIBILE'];
 export const AVAILABILITY_PURPOSES: AvailabilityPurpose[] = ['SCOLASTICI', 'PERSONALI', 'STARTUP'];
-export const PROFILE_LIMITS = { nameMax: 60, bioMax: 500, proofsPerSkill: 3, proofTitleMax: 100, urlMax: 500 } as const;
+export const PROFILE_LIMITS = { nameMax: 60, bioMax: 500, proofsPerSkill: 3, proofTitleMax: 100, urlMax: 500, studyYearMax: 3, links: 5, linkLabelMax: 40 } as const;
 
 export interface Ref {
   id: string;
   name: string;
+}
+
+/** Link esterno del profilo (portfolio, GitHub…). */
+export interface ProfileLink {
+  label: string;
+  url: string;
 }
 
 export interface SkillProof {
@@ -40,6 +46,8 @@ export interface Profile {
   avatarUrl: string | null;
   bio: string | null;
   studyPath: Ref | null;
+  studyYear: number | null;
+  links: ProfileLink[];
   availability: Availability;
   availableUntil: string | null;
   hoursPerWeek: number | null;
@@ -92,7 +100,16 @@ export const getMyProfile = () => api<Profile>('/me/profile');
 export const getUserProjects = (id: string) => api<ProfileProject[]>(`/users/${id}/projects`);
 export const getUserProposals = (id: string) => api<ProfileProject[]>(`/users/${id}/proposals`);
 
-export const updateProfile = (changes: { firstName?: string; lastName?: string; bio?: string | null; studyPathId?: string | null }) =>
+export interface ProfileChanges {
+  firstName?: string;
+  lastName?: string;
+  bio?: string | null;
+  studyPathId?: string | null;
+  studyYear?: number | null;
+  links?: ProfileLink[];
+}
+
+export const updateProfile = (changes: ProfileChanges) =>
   api<Profile>('/me/profile', json('PATCH', changes));
 export const uploadAvatar = (file: File) => upload('/me/avatar', file);
 export const removeAvatar = () => api<Profile>('/me/avatar', { method: 'DELETE' });
@@ -121,6 +138,9 @@ const KNOWN_ERRORS = new Set([
   'PROOF_NOT_FOUND',
   'PROOF_TITLE_REQUIRED',
   'URL_INVALID',
+  'LINK_LABEL_REQUIRED',
+  'TOO_MANY_LINKS',
+  'STUDY_YEAR_INVALID',
   'NAME_REQUIRED',
   'UNTIL_IN_PAST',
   'UNTIL_TOO_FAR',

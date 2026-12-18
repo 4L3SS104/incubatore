@@ -38,6 +38,8 @@ const profileSelect = {
   hoursPerWeek: true,
   availabilityPurposes: true,
   studyPath: { select: { id: true, name: true } },
+  studyYear: true,
+  links: { select: { label: true, url: true }, orderBy: { position: 'asc' } },
   skills: {
     select: {
       skillId: true,
@@ -117,6 +119,8 @@ export class ProfileService {
       avatarUrl: full ? avatarUrl({ ...u, profileHiddenAt: null }) : null,
       bio: full ? u.bio : null,
       studyPath: full ? u.studyPath : null,
+      studyYear: full ? u.studyYear : null,
+      links: full ? u.links : [],
       availability: full ? availability : 'DA_AGGIORNARE',
       availableUntil: full && availability !== 'DA_AGGIORNARE' ? (u.availableUntil?.toISOString() ?? null) : null,
       hoursPerWeek: full ? u.hoursPerWeek : null,
@@ -185,7 +189,7 @@ export class ProfileService {
 
   // ─── Scrittura ───
 
-  /** Dati base: nome, cognome, bio, percorso di studio (deve essere attivo). */
+  /** Dati base: nome, cognome, bio, percorso di studio (deve essere attivo), anno e link esterni (si sostituiscono tutti). */
   async update(user: AuthUser, dto: UpdateProfileDto): Promise<ProfileDto> {
     if (dto.studyPathId) await ensureStudyPathActive(this.prisma, dto.studyPathId);
     await this.prisma.user.update({
@@ -195,6 +199,10 @@ export class ProfileService {
         ...(dto.lastName !== undefined ? { lastName: dto.lastName } : {}),
         ...(dto.bio !== undefined ? { bio: dto.bio } : {}),
         ...(dto.studyPathId !== undefined ? { studyPathId: dto.studyPathId } : {}),
+        ...(dto.studyYear !== undefined ? { studyYear: dto.studyYear } : {}),
+        ...(dto.links !== undefined
+          ? { links: { deleteMany: {}, create: dto.links.map(({ label, url }, position) => ({ label, url, position })) } }
+          : {}),
       },
     });
     return this.profile(user.id, user);

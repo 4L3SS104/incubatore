@@ -25,6 +25,8 @@ interface DemoPerson {
   lastName: string;
   role?: UserRole;
   studyPath: string;
+  studyYear?: number;
+  links?: { label: string; url: string }[];
   bio?: string;
   availability?: Exclude<Availability, 'DA_AGGIORNARE'>;
   /** Giorni da oggi per "disponibile fino al"; senza, nessuna scadenza. */
@@ -61,6 +63,8 @@ const PEOPLE: DemoPerson[] = [
     firstName: 'Giulia',
     lastName: 'Bianchi',
     studyPath: 'Web Developer',
+    studyYear: 2,
+    links: [{ label: 'GitHub', url: 'https://github.com/' }, { label: 'Portfolio', url: 'https://example.com/' }],
     bio: 'Frontend e un po’ di design. Mi piace trasformare un’idea in un’interfaccia che si capisce al primo colpo.',
     availability: 'DISPONIBILE',
     untilDays: 20,
@@ -77,6 +81,8 @@ const PEOPLE: DemoPerson[] = [
     firstName: 'Marco',
     lastName: 'Rossi',
     studyPath: 'Web Developer',
+    studyYear: 1,
+    links: [{ label: 'GitHub', url: 'https://github.com/' }],
     bio: 'Backend con Node e NestJS. Database, API e test sono la mia comfort zone.',
     availability: 'DISPONIBILE',
     hoursPerWeek: 8,
@@ -406,20 +412,30 @@ export async function seedDemo(prisma: PrismaClient, password: string) {
   // Persone: i dati del profilo si scrivono solo alla creazione (le modifiche fatte durante la demo restano).
   const users = new Map<string, { id: string; firstName: string; lastName: string }>();
   for (const p of PEOPLE) {
+    // Campi arrivati dopo: si completano anche sugli account demo già creati, se sono tutti vuoti.
+    const extras = {
+      studyYear: p.studyYear ?? null,
+      links: { create: (p.links ?? []).map((l, position) => ({ ...l, position })) },
+    };
     const profile = {
       studyPathId: studyPaths.get(p.studyPath) ?? null,
       bio: p.bio ?? null,
+      ...extras,
       availability: (p.availability ?? 'DA_AGGIORNARE') as Availability,
       availableUntil: p.untilDays ? new Date(Date.now() + p.untilDays * DAY) : null,
       hoursPerWeek: p.hoursPerWeek ?? null,
       availabilityPurposes: p.purposes ?? [],
     };
-    const existing = await prisma.user.findUnique({ where: { email: p.email }, select: { id: true, bio: true } });
+    const existing = await prisma.user.findUnique({
+      where: { email: p.email },
+      select: { id: true, bio: true, studyYear: true, _count: { select: { links: true } } },
+    });
+    const noExtras = existing?.studyYear === null && existing._count.links === 0;
     const user = existing
       ? await prisma.user.update({
           where: { email: p.email },
           // Account demo creati dal seed di prima (senza bio): si completano una volta sola.
-          data: existing.bio === null ? profile : {},
+          data: existing.bio === null ? profile : noExtras ? extras : {},
           select: { id: true, firstName: true, lastName: true },
         })
       : await prisma.user.create({
